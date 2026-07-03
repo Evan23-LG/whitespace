@@ -9,7 +9,8 @@ This guide covers everything it can do and how to use it.
 
 ```bash
 swift build            # or: open Package.swift in Xcode
-./make_app.sh          # assembles Whitespace.app (release build, ad-hoc signed)
+./make_app.sh          # assembles Whitespace.app (Developer ID-signed if a cert
+                       # is available, else ad-hoc)
 cp -R Whitespace.app /Applications/
 open -a Whitespace
 ```
@@ -211,6 +212,51 @@ cells compute p50/p95/error-rate and decide a health verdict).
 
 ---
 
+## AI assistant
+
+A built-in assistant that operates **every tool on the board** — ask it to draw,
+diagram, chart, or reorganize, and it produces real, editable elements (not an
+image). Press **⌘I** (or click the magic-crayon bubble) to summon a floating
+Liquid Glass prompt; **Esc** or the ✕ closes it.
+
+### Bring your own key
+
+Open the prompt's **gear** and pick a provider. Your key is stored in the macOS
+**Keychain** — never in plaintext, settings, or saved boards — and is only ever
+sent to the provider you choose.
+
+| Provider | Needs a key? | Notes |
+|----------|--------------|-------|
+| **Anthropic** | yes | Default model `claude-opus-4-8`; set any model id (e.g. `claude-sonnet-4-6` — cheaper). |
+| **OpenAI-compatible** | yes | OpenAI, OpenRouter, Groq, LM Studio, … — any `…/v1` endpoint. |
+| **Ollama (local)** | no | Points at `http://localhost:11434/v1`; set a model you've pulled (`ollama list`). Nothing leaves your machine. |
+| **Custom** | optional | Any base URL, OpenAI- or Anthropic-protocol. |
+
+### What it can do
+
+- **Design, then draw.** It steps into the right role (architect, UX designer,
+  analyst…), opens with a short design spec explaining its choices, then draws.
+- **Uses the library.** It prefers the built-in [System Design stencils](#tools)
+  over hand-drawn boxes, and reaches for charts, tables, and code cells when they
+  fit.
+- **Connected diagrams in one shot.** It draws all shapes and their bound arrows
+  in a single step, choosing straight / curved / elbow connectors deliberately.
+- **Your notes for context.** When you reference your own projects or notes, it
+  searches your `~/Notes` Obsidian vault (routed to the relevant folder, not
+  ingested wholesale) and grounds the diagram in what it finds.
+- **Edit a selection.** Select elements (click or marquee), **right-click → Ask
+  AI About This…**, and your prompt is scoped to exactly those elements.
+
+While it works, the prompt shows a morphing-shape loading glyph and a live status;
+the reply appears above the prompt as formatted Markdown, with a per-run token
+count so you can see cost. It keeps a short memory of the last couple of exchanges
+(so "make it bigger" works) — the 🗑 clears it.
+
+> The assistant only reads your vault and only calls the provider you configured.
+> With a local Ollama model, no data leaves your machine.
+
+---
+
 ## Settings (palette gear)
 
 - **When idle / When editing** — board backdrop: transparent · light wash · solid white.
@@ -227,6 +273,7 @@ cells compute p50/p95/error-rate and decide a health verdict).
 |----------|--------|
 | ⌥⌘W | Toggle Edit Mode (show/hide the board) |
 | ⌥⌘Q | Show/hide the tool palette |
+| ⌘I | Summon / dismiss the AI assistant |
 | `V H R O D A L P T E` / `F K Q` | Select tools |
 | ⌘G / ⌘⇧G | Group / ungroup |
 | ⌘A | Select all |
@@ -248,5 +295,9 @@ Headless flags for rendering and tests (used in development):
 - `--export-test <dir>` — render a sample scene to PNG/SVG.
 - `--run-cell-test <dir>` — execute sample cells and render them.
 - `--build-arch <dir>` — generate the Live-Architecture `.excalidraw` + preview.
+- `--test-agent-tools <png>` — run scripted AI tool calls through the real board
+  executor and render the result (no network).
+- `--test-agent-live <model> <png>` — full end-to-end against a local Ollama
+  model: real tool-use loop, real executor, rendered board.
 
 See [`docs/LIVE_CELLS_PLAN.md`](LIVE_CELLS_PLAN.md) for the live-cells roadmap.

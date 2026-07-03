@@ -34,6 +34,10 @@ Glass tool palette; toggle it off and your drawings sit quietly behind your icon
 Files and notes can be dropped in as linked nodes, and everything reads/writes the
 `.excalidraw` format so it interoperates with Excalidraw itself.
 
+There's also a built-in **AI assistant** (bring your own key, or a local model)
+that can operate every tool on the board — ask it to draw, diagram, chart, or
+reorganize, and it does it as real, editable elements.
+
 It's **fully native** — custom Core Graphics rendering with the rough.js sketchy
 look re-implemented in pure Swift. No web view, no Electron.
 
@@ -67,6 +71,12 @@ look re-implemented in pure Swift. No web view, no Electron.
 - **Live cells** — runnable code nodes (shell/Python/JS/Ruby); connect two cells
   and the **arrow becomes a live data pipe** that flows output → stdin when you run
   the graph (**⌘↵** / **⌘⇧↵**).
+- **AI assistant** (**⌘I**) — a magic-crayon prompt that drives every board tool.
+  **Bring your own key** (Anthropic or any OpenAI-compatible provider) stored in
+  the **macOS Keychain**, or point it at a local **Ollama** model — no key, no
+  cloud. It designs before it draws, prefers the built-in component library, can
+  pull context from your `~/Notes` vault, and draws a whole diagram in one shot.
+  **Right-click a selection → Ask AI** to scope an edit to what you picked.
 - **Export** — to **PNG** (raster) and **SVG** (vector), matching the canvas.
 - **Liquid Glass palette** — native macOS 26 `glassEffect`, docked left.
 - **Excalidraw-compatible** — reads/writes `.excalidraw` JSON; autosaves to
@@ -78,6 +88,7 @@ look re-implemented in pure Swift. No web view, no Electron.
 |---|---|
 | Toggle whiteboard (drawing mode) | **⌥⌘W** |
 | Hide / show tool palette | **⌥⌘Q** |
+| AI assistant | **⌘I** |
 | Tools | V · R · O · D · A · E · L · P · T |
 | File-link search | **/** |
 | Copy / Cut / Paste / Select all | ⌘C · ⌘X · ⌘V · ⌘A |
@@ -106,20 +117,24 @@ swift build && .build/debug/Whitespace      # quick dev run
 | `Model/` | Excalidraw-compatible `Element`/document, scene state, undo, arrow binding |
 | `Rough/` | Swift port of the rough.js renderer + hachure fill |
 | `Render/` | element renderer (per-element CGPath cache) + PNG/SVG export |
-| `UI/` | SwiftUI tool palette, Liquid Glass, file-search palette |
+| `AI/` | BYOK assistant: provider-agnostic client, board tools, Keychain, Notes routing |
+| `UI/` | SwiftUI tool palette, Liquid Glass, file-search palette, AI chat |
 
 ## Roadmap
 
-- Rotation handles
 - Multi-line in-place text editing (the editor is currently single-line)
 - Editable mid-segments for elbow arrows
 - Richer file nodes (real file icons, drag-and-drop from Finder)
 
 ## Security note
 
-Live cells execute the code they contain (shell, Python, JavaScript, Ruby) with
-your user's permissions — treat boards from other people like scripts: read the
-cells before running them.
+- **Live cells** execute the code they contain (shell, Python, JavaScript, Ruby)
+  with your user's permissions — treat boards from other people like scripts:
+  read the cells before running them.
+- The **AI assistant** key is stored in the macOS **Keychain**, never in plaintext
+  or in saved boards, and is only ever sent to the provider you choose (nothing at
+  all leaves your machine with a local Ollama model). The assistant can read your
+  `~/Notes` vault for context when you ask it to.
 
 ## License
 
