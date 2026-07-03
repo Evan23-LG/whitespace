@@ -346,14 +346,12 @@ final class CanvasView: NSView {
             for i in 1..<4 { ctx.addLine(to: cornersV[i]) }
             ctx.closePath(); ctx.strokePath()
 
-            // Resize handles only when unrotated (axis-aligned).
-            if abs(e.angle) < 0.0001 {
-                let r = viewRect(rect).insetBy(dx: -4, dy: -4)
-                for h in Handle.allCases {
-                    let hr = handleRect(h, in: r)
-                    ctx.setFillColor(NSColor.white.cgColor); ctx.fill(hr)
-                    ctx.setStrokeColor(purple); ctx.stroke(hr)
-                }
+            // Resize handles at the (possibly rotated) corner + edge positions.
+            for h in Handle.allCases {
+                let cpt = rotatedHandleView(h, e)
+                let hr = CGRect(x: cpt.x - 4, y: cpt.y - 4, width: 8, height: 8)
+                ctx.setFillColor(NSColor.white.cgColor); ctx.fill(hr)
+                ctx.setStrokeColor(purple); ctx.stroke(hr)
             }
             // Rotation handle above the top edge.
             let topMid = camera.sceneToView(rotatePoint(CGPoint(x: rect.midX, y: rect.minY), around: c, by: a))
@@ -389,6 +387,17 @@ final class CanvasView: NSView {
         let c = CGPoint(x: rect.midX, y: rect.midY)
         let above = CGPoint(x: rect.midX, y: rect.minY - 26 / camera.zoom)
         return camera.sceneToView(rotatePoint(above, around: c, by: CGFloat(e.angle)))
+    }
+
+    /// View-space center of resize handle `h` on element `e`, rotated with the
+    /// element and slightly outset from its box.
+    private func rotatedHandleView(_ h: Handle, _ e: Element) -> CGPoint {
+        let box = e.boundingRect
+        let r = box.insetBy(dx: -4 / camera.zoom, dy: -4 / camera.zoom)
+        let x = h.movesLeft ? r.minX : (h.movesRight ? r.maxX : r.midX)
+        let y = h.movesTop ? r.minY : (h.movesBottom ? r.maxY : r.midY)
+        let c = CGPoint(x: box.midX, y: box.midY)
+        return camera.sceneToView(rotatePoint(CGPoint(x: x, y: y), around: c, by: CGFloat(e.angle)))
     }
 
     private func drawLasso(in ctx: CGContext) {
@@ -791,12 +800,12 @@ final class CanvasView: NSView {
                 }
             }
         }
-        // Resize handle hit (single selection, box-shaped elements).
-        if scene.selection.count == 1, let sb = selectionBounds(),
-           let e = scene.element(scene.selection.first!), e.type != "line", e.type != "arrow" {
-            let r = viewRect(sb).insetBy(dx: -4, dy: -4)
-            for h in Handle.allCases where handleRect(h, in: r).insetBy(dx: -3, dy: -3).contains(viewPt) {
-                if let id = scene.selection.first {
+        // Resize handle hit (single non-linear element) — rotation-aware.
+        if scene.selection.count == 1, let id = scene.selection.first,
+           let e = scene.element(id), e.type != "line", e.type != "arrow" {
+            for h in Handle.allCases {
+                let hp = rotatedHandleView(h, e)
+                if hypot(viewPt.x - hp.x, viewPt.y - hp.y) <= 7 {
                     scene.beginEdit()
                     drag = .resize(id: id, handle: h, start: e.boundingRect)
                     return
@@ -1063,20 +1072,32 @@ final class CanvasView: NSView {
     }
 
     private func resize(id: String, handle: Handle, start: CGRect, to p: CGPoint) {
-        var r = start
-        if handle.movesLeft { let nx = min(p.x, r.maxX - 4); r.size.width = r.maxX - nx; r.origin.x = nx }
-        if handle.movesRight { r.size.width = max(4, p.x - r.minX) }
-        if handle.movesTop { let ny = min(p.y, r.maxY - 4); r.size.height = r.maxY - ny; r.origin.y = ny }
-        if handle.movesBottom { r.size.height = max(4, p.y - r.minY) }
-
         guard let element = scene.element(id) else { return }
+        let theta = CGFloat(element.angle)
+        let cOld = CGPoint(x: start.midX, y: start.midY)
+        // Work in the shape's unrotated frame: bring the pointer into it, move the
+        // dragged edges, clamp to a minimum size.
+        let pLocal = theta == 0 ? p : rotatePoint(p, around: cOld, by: -theta)
+        var r = start
+        if handle.movesLeft { let nx = min(pLocal.x, r.maxX - 4); r.size.width = r.maxX - nx; r.origin.x = nx }
+        if handle.movesRight { r.size.width = max(4, pLocal.x - r.minX) }
+        if handle.movesTop { let ny = min(pLocal.y, r.maxY - 4); r.size.height = r.maxY - ny; r.origin.y = ny }
+        if handle.movesBottom { r.size.height = max(4, pLocal.y - r.minY) }
+
+        // Pin the opposite edge/corner in WORLD space so a rotated shape grows
+        // from the side you grabbed, not from its center.
+        let ax = handle.movesLeft ? start.maxX : (handle.movesRight ? start.minX : start.midX)
+        let ay = handle.movesTop ? start.maxY : (handle.movesBottom ? start.minY : start.midY)
+        let anchorWorld = theta == 0 ? CGPoint(x: ax, y: ay)
+                                     : rotatePoint(CGPoint(x: ax, y: ay), around: cOld, by: theta)
+        let m = CGPoint(x: r.midX, y: r.midY)
+        let off = CGPoint(x: ax - m.x, y: ay - m.y)
+        let rot = theta == 0 ? off : CGPoint(x: off.x * cos(theta) - off.y * sin(theta),
+                                             y: off.x * sin(theta) + off.y * cos(theta))
+        let cNew = CGPoint(x: anchorWorld.x - rot.x, y: anchorWorld.y - rot.y)
+        let newX = cNew.x - r.width / 2, newY = cNew.y - r.height / 2
+
         switch element.type {
-        case "text":
-            // Resize the BOX only — keep the font size. The renderer shrinks the
-            // text to fit if the box becomes too small (it never scales up).
-            scene.update(id: id) { e in
-                e.x = r.minX; e.y = r.minY; e.width = r.width; e.height = r.height
-            }
         case "freedraw":
             // Remap every point from the old bounding box to the new one.
             let sx = start.width > 0.5 ? r.width / start.width : 1
@@ -1091,8 +1112,10 @@ final class CanvasView: NSView {
                 e.points = pts.map { [Double($0.x - origin.x), Double($0.y - origin.y)] }
             }
         default:
+            // Rectangle / ellipse / diamond / image / text. Text keeps its font;
+            // the renderer shrinks it to fit a smaller box.
             scene.update(id: id) { e in
-                e.x = r.minX; e.y = r.minY; e.width = r.width; e.height = r.height
+                e.x = newX; e.y = newY; e.width = r.width; e.height = r.height
             }
         }
         renderer.invalidate(id)

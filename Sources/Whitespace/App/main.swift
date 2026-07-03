@@ -51,6 +51,35 @@ if let idx = CommandLine.arguments.firstIndex(of: "--render-dmg-bg"),
     DMGBackground.run(to: CommandLine.arguments[idx + 1])
     exit(0)
 }
+if CommandLine.arguments.contains("--test-resize") {
+    func rot(_ p: CGPoint, _ c: CGPoint, _ a: CGFloat) -> CGPoint {
+        let s = sin(a), co = cos(a), dx = p.x - c.x, dy = p.y - c.y
+        return CGPoint(x: c.x + dx * co - dy * s, y: c.y + dx * s + dy * co)
+    }
+    // Rotated 100×60 box; drag its bottom-right corner outward. Top-left must stay put.
+    let start = CGRect(x: 0, y: 0, width: 100, height: 60)
+    let theta = CGFloat.pi / 6   // 30°
+    let cOld = CGPoint(x: start.midX, y: start.midY)
+    let anchorOldWorld = rot(CGPoint(x: start.minX, y: start.minY), cOld, theta)   // top-left, world
+    // Pointer = drag BR to a new spot, expressed in world space then the resize math.
+    let pWorld = rot(CGPoint(x: 160, y: 100), cOld, theta)                          // BR pulled out
+    let pLocal = rot(pWorld, cOld, -theta)
+    var r = start
+    r.size.width = max(4, pLocal.x - r.minX)      // movesRight
+    r.size.height = max(4, pLocal.y - r.minY)     // movesBottom
+    let ax = start.minX, ay = start.minY          // anchor = top-left
+    let anchorWorld = rot(CGPoint(x: ax, y: ay), cOld, theta)
+    let m = CGPoint(x: r.midX, y: r.midY)
+    let off = CGPoint(x: ax - m.x, y: ay - m.y)
+    let rotOff = CGPoint(x: off.x * cos(theta) - off.y * sin(theta), y: off.x * sin(theta) + off.y * cos(theta))
+    let cNew = CGPoint(x: anchorWorld.x - rotOff.x, y: anchorWorld.y - rotOff.y)
+    let newBox = CGRect(x: cNew.x - r.width / 2, y: cNew.y - r.height / 2, width: r.width, height: r.height)
+    let anchorNewWorld = rot(CGPoint(x: newBox.minX, y: newBox.minY), CGPoint(x: newBox.midX, y: newBox.midY), theta)
+    let drift = hypot(anchorNewWorld.x - anchorOldWorld.x, anchorNewWorld.y - anchorOldWorld.y)
+    FileHandle.standardError.write(Data(String(format: "new size: %.1f×%.1f\n", newBox.width, newBox.height).utf8))
+    FileHandle.standardError.write(Data(String(format: "top-left drift after rotated resize: %.5f pt  (want ~0)\n", drift).utf8))
+    exit(0)
+}
 if CommandLine.arguments.contains("--test-bind") {
     // A shape with a centered bound label; probe a point over the label.
     var rect = Element(type: "rectangle", x: 100, y: 100, width: 160, height: 90, seed: 1)
