@@ -112,16 +112,34 @@ enum AgentError: LocalizedError {
 enum AgentClient {
     /// One request→response round trip (non-streaming; local models can be slow,
     /// so the timeout is generous).
+    /// Cap the response body so a malicious/misconfigured endpoint can't OOM the
+    /// app by streaming an unbounded reply.
+    private static let maxResponseBytes = 32 * 1024 * 1024   // 32 MB
+
     static func complete(config: AgentConfig, system: String, turns: [AgentTurn],
                          tools: [AgentToolDef]) async throws -> AgentResponse {
+        // The key is sent as a request header — refuse to transmit it (or any
+        // request) in cleartext to a non-loopback host.
+        if config.baseURL.scheme?.lowercased() == "http",
+           !["localhost", "127.0.0.1", "::1", "[::1]"].contains(config.baseURL.host ?? "") {
+            throw AgentError.badResponse("refusing to send credentials over plain HTTP to \(config.baseURL.host ?? "a remote host") — use https://")
+        }
         let request = try buildRequest(config: config, system: system, turns: turns, tools: tools)
         let session = URLSession(configuration: {
             let c = URLSessionConfiguration.ephemeral
             c.timeoutIntervalForRequest = 300
             return c
         }())
-        let (data, resp) = try await session.data(for: request)
+        // Stream with a hard byte cap instead of buffering the whole body blindly.
+        let (bytes, resp) = try await session.bytes(for: request)
         guard let http = resp as? HTTPURLResponse else { throw AgentError.badResponse("no HTTP response") }
+        var data = Data()
+        for try await byte in bytes {
+            data.append(byte)
+            if data.count > maxResponseBytes {
+                throw AgentError.badResponse("provider response exceeded \(maxResponseBytes / 1_048_576) MB — aborting")
+            }
+        }
         guard (200..<300).contains(http.statusCode) else {
             throw AgentError.http(http.statusCode, String(data: data, encoding: .utf8) ?? "")
         }

@@ -26,6 +26,34 @@ final class BoardTools {
         return refMap[v] ?? v
     }
 
+    /// Block on an explicit user confirmation before the assistant executes
+    /// code. Shows the language and a preview of what will run. Returns true
+    /// only if the user clicks Run.
+    private static func confirmRun(language: String, code: String) -> Bool {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "Let the assistant run \(language) code?"
+        alert.informativeText = "The AI wants to execute code on your Mac:\n\n"
+            + String(code.prefix(600)) + (code.count > 600 ? "\n…" : "")
+        alert.addButton(withTitle: "Run")
+        alert.addButton(withTitle: "Don't Run")
+        NSApp.activate(ignoringOtherApps: true)
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    /// Schemes the assistant is allowed to plant as clickable links. Blocks
+    /// javascript:, osascript:, and other app-deeplink traps that would run on
+    /// a double-click. Local file paths (no scheme) and https/obsidian are fine.
+    private static func linkAllowed(_ target: String) -> Bool {
+        guard let sep = target.range(of: "://") else {
+            // No scheme → treated as a local file path; allowed.
+            return !target.lowercased().hasPrefix("javascript:")
+                && !target.lowercased().hasPrefix("data:")
+        }
+        let scheme = target[..<sep.lowerBound].lowercased()
+        return ["https", "http", "obsidian", "file", "mailto"].contains(String(scheme))
+    }
+
     init(canvas: CanvasView, controller: CanvasController,
          listBoards: @escaping () -> [String],
          currentBoard: @escaping () -> Int,
@@ -294,6 +322,9 @@ final class BoardTools {
 
         case "add_link":
             guard let target = s("target") else { return "error: missing target" }
+            guard Self.linkAllowed(target) else {
+                return "error: refused to add a link with that scheme (only https, file paths, obsidian, mailto allowed)"
+            }
             let center = (d("x") != nil && d("y") != nil)
                 ? CGPoint(x: d("x")!, y: d("y")!) : canvas.sceneCenter()
             canvas.addLink(link: target, name: s("name") ?? (target as NSString).lastPathComponent, at: center)
@@ -311,10 +342,22 @@ final class BoardTools {
             guard let id = realId(s("id")), let e = scene.element(id), e.type == "cell" else {
                 return "error: no cell with that id"
             }
+            // Executing code the model wrote or chose is the one irreversible,
+            // security-sensitive action it can take — gate it behind an explicit
+            // user confirmation so prompt-injected content can't silently run
+            // code on the user's machine.
+            guard Self.confirmRun(language: e.cellLanguage ?? "code", code: e.text ?? "") else {
+                return "user declined to run the cell"
+            }
             canvas.agentRunCell(id)
             return "cell \(id) started — its output appears on the board under the cell (re-run get_board to read cellOutput)"
 
         case "run_graph":
+            let cells = scene.elements.filter { $0.type == "cell" && !$0.isDeleted }
+            guard Self.confirmRun(language: "graph",
+                                  code: "Runs all \(cells.count) connected code cells on this board.") else {
+                return "user declined to run the graph"
+            }
             canvas.runGraph()
             return "graph run started"
 

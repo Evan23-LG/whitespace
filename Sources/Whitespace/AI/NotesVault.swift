@@ -132,8 +132,11 @@ enum NotesVault {
 
     /// Read one note by vault-relative path; rejects paths outside the vault.
     static func read(_ relativePath: String) -> String? {
-        let url = root.appendingPathComponent(relativePath).standardizedFileURL
-        guard url.path.hasPrefix(root.path + "/"),
+        // Resolve symlinks on BOTH sides before the containment check — a
+        // symlink inside the vault could otherwise point read() at any file.
+        let url = root.appendingPathComponent(relativePath).resolvingSymlinksInPath()
+        let base = root.resolvingSymlinksInPath()
+        guard url.path.hasPrefix(base.path + "/"),
               !url.pathComponents.contains(where: { excluded.contains($0) }),
               let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
         if text.utf8.count <= maxNoteBytes { return text }

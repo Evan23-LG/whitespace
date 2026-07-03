@@ -1392,6 +1392,12 @@ final class CanvasView: NSView {
     }
 
     private func openLink(_ link: String) {
+        // Never hand executable/inline schemes to the OS opener — a planted
+        // javascript:/data: link double-clicked would run.
+        let lower = link.lowercased()
+        for bad in ["javascript:", "data:", "vbscript:"] where lower.hasPrefix(bad) {
+            NSSound.beep(); return
+        }
         let url: URL? = link.contains("://")
             ? URL(string: link)
             : URL(fileURLWithPath: (link as NSString).expandingTildeInPath)
