@@ -41,9 +41,12 @@ enum AgentHarness {
         // BoardTools holds the canvas unowned — keep it alive for the whole test.
         let (scene, canvas, tools) = makeBoard()
         defer { withExtendedLifetime(canvas) {} }
+        // One-shot pattern: shapes carry `ref`s, and the arrow references those
+        // refs in the same batch — no waiting for real ids to come back.
         let calls: [(String, String)] = [
-            ("create_shape", ##"{"shape":"rectangle","x":300,"y":200,"width":180,"height":90,"label":"API Server","backgroundColor":"#a5d8ff","rounded":true}"##),
-            ("create_shape", ##"{"shape":"ellipse","x":700,"y":200,"width":160,"height":90,"label":"Database","backgroundColor":"#b2f2bb"}"##),
+            ("create_shape", ##"{"shape":"rectangle","x":300,"y":200,"width":180,"height":90,"label":"API Server","backgroundColor":"#a5d8ff","rounded":true,"ref":"api"}"##),
+            ("create_shape", ##"{"shape":"ellipse","x":700,"y":200,"width":160,"height":90,"label":"Database","backgroundColor":"#b2f2bb","ref":"db"}"##),
+            ("create_arrow", ##"{"startElementId":"api","endElementId":"db","bend":"curved"}"##),
             ("create_text", ##"{"text":"Agent-drawn architecture","x":300,"y":110,"fontSize":28}"##),
             ("create_table", ##"{"data":"Service\tLatency\nAPI\t42ms\nDB\t7ms","x":560,"y":520}"##),
             ("create_freedraw", ##"{"points":[[1000,180],[1030,140],[1060,190],[1090,150]],"color":"#e8590c"}"##),
@@ -53,11 +56,6 @@ enum AgentHarness {
             let result = tools.execute(name, args)
             log("\(name) → \(result)")
             if let r = result.range(of: "id=") { ids.append(String(result[r.upperBound...])) }
-        }
-        // Bound arrow between the two shapes, then verify via get_board.
-        if ids.count >= 2 {
-            let arrowArgs = #"{"startElementId":"\#(ids[0])","endElementId":"\#(ids[1])","curved":true}"#
-            log("create_arrow → " + tools.execute("create_arrow", arrowArgs))
         }
         let board = tools.execute("get_board", "{}")
         log("get_board → \(board.count) bytes, elements=\(scene.elements.count)")

@@ -14,6 +14,18 @@ final class BoardTools {
     let switchBoard: (Int) -> Void
     let newBoard: () -> Void
 
+    /// Model-assigned refs → real element ids. The model labels shapes as it
+    /// creates them ("client", "db"…) and references those labels in arrows in
+    /// the SAME response — so a whole diagram draws in one API round instead of
+    /// waiting for each shape's real id to come back. Reset per prompt.
+    private var refMap: [String: String] = [:]
+    func resetRefs() { refMap.removeAll() }
+    /// Resolve a model-supplied id: a ref if we've seen one, else a real id.
+    private func realId(_ v: String?) -> String? {
+        guard let v else { return nil }
+        return refMap[v] ?? v
+    }
+
     init(canvas: CanvasView, controller: CanvasController,
          listBoards: @escaping () -> [String],
          currentBoard: @escaping () -> Int,
@@ -46,12 +58,13 @@ final class BoardTools {
             description: "Read the current board: viewport center, selection, and every element with its id, type, position, size, text, and links. Call this FIRST whenever you need to know what's on the board or before editing existing elements.",
             schema: obj([:])),
         AgentToolDef(name: "create_shape",
-            description: "Draw a shape on the board. Coordinates are scene points, y grows downward; (x,y) is the TOP-LEFT corner. Use the label parameter for text inside the shape.",
+            description: "Draw a shape on the board. Coordinates are scene points, y grows downward; (x,y) is the TOP-LEFT corner. Use the label parameter for text inside the shape. Give a short unique `ref` and you can connect this shape with create_arrow in the SAME response — no need to wait for the id.",
             schema: obj([
                 "shape": strEnum("Shape kind", ["rectangle", "ellipse", "diamond"]),
                 "x": num("Top-left x"), "y": num("Top-left y"),
                 "width": num("Width in points"), "height": num("Height in points"),
                 "label": str("Optional text centered inside the shape"),
+                "ref": str("Optional short handle (e.g. 'client') to reference this shape from arrows in the same response"),
                 "strokeColor": str("Optional hex like #1e1e1e"),
                 "backgroundColor": str("Optional fill hex like #a5d8ff, or 'transparent'"),
                 "rounded": ["type": "boolean", "description": "Rounded corners (rectangles)"],
@@ -64,7 +77,7 @@ final class BoardTools {
                 "color": str("Optional hex color"),
             ], required: ["text", "x", "y"])),
         AgentToolDef(name: "create_arrow",
-            description: "Draw an arrow or line. EITHER give startElementId/endElementId to connect two existing elements (the arrow binds to them and follows when they move — preferred for diagrams) OR give explicit startX/startY/endX/endY points.",
+            description: "Draw an arrow or line. EITHER give startElementId/endElementId to connect two elements — a real id OR a `ref` you assigned to a shape in this same response (preferred for diagrams; the arrow binds and follows) — OR give explicit startX/startY/endX/endY points.",
             schema: obj([
                 "startElementId": str("Id of the element the arrow starts from"),
                 "endElementId": str("Id of the element the arrow points to"),
@@ -87,6 +100,7 @@ final class BoardTools {
                 "x": num("Top-left x"), "y": num("Top-left y"),
                 "width": num("Width"), "height": num("Height"),
                 "title": str("Frame title"),
+                "ref": str("Optional short handle to reference this from arrows in the same response"),
             ], required: ["x", "y", "width", "height"])),
         AgentToolDef(name: "add_link",
             description: "Add a clickable link node for a URL or a local file/folder path.",
@@ -100,6 +114,7 @@ final class BoardTools {
             schema: obj([
                 "language": strEnum("Language", ["shell", "python", "javascript", "ruby"]),
                 "code": str("Source code for the cell"),
+                "ref": str("Optional short handle to reference this cell from arrows in the same response"),
             ], required: ["language", "code"])),
         AgentToolDef(name: "run_cell",
             description: "Execute a code cell by element id and return its output.",
@@ -128,6 +143,7 @@ final class BoardTools {
             schema: obj([
                 "id": str("Stencil id from list_stencils"),
                 "x": num("Optional center x"), "y": num("Optional center y"),
+                "ref": str("Optional short handle to reference this stencil from arrows in the same response"),
             ], required: ["id"])),
         AgentToolDef(name: "update_elements",
             description: "Edit existing elements: move, resize, relabel, restyle, rotate, lock. Only the provided fields change.",
@@ -199,6 +215,7 @@ final class BoardTools {
                 els.append(t)
             }
             canvas.agentAdd(els)
+            if let ref = s("ref") { refMap[ref] = e.id }
             return "created shape id=\(e.id)"
 
         case "create_text":
@@ -214,8 +231,10 @@ final class BoardTools {
         case "create_arrow":
             let scene = canvas.scene
             var start: CGPoint, end: CGPoint
-            let startEl = s("startElementId").flatMap { scene.element($0) }
-            let endEl = s("endElementId").flatMap { scene.element($0) }
+            // Endpoints may be a real id or a ref the model assigned earlier in
+            // this same response.
+            let startEl = realId(s("startElementId")).flatMap { scene.element($0) }
+            let endEl = realId(s("endElementId")).flatMap { scene.element($0) }
             if let se = startEl { start = CGPoint(x: se.boundingRect.midX, y: se.boundingRect.midY) }
             else if let sx = d("startX"), let sy = d("startY") { start = CGPoint(x: sx, y: sy) }
             else { return "error: give startElementId or startX/startY" }
@@ -270,6 +289,7 @@ final class BoardTools {
             var e = Element(type: "frame", x: x, y: y, width: w, height: h)
             e.text = s("title") ?? "Frame"
             canvas.agentAdd([e], select: false)
+            if let ref = s("ref") { refMap[ref] = e.id }
             return "created frame id=\(e.id)"
 
         case "add_link":
@@ -284,10 +304,11 @@ final class BoardTools {
             canvas.insertCell(language: lang)
             guard let id = scene.selection.first else { return "error: cell not created" }
             canvas.agentMutate { scene.update(id: id) { $0.text = code } }
+            if let ref = s("ref") { refMap[ref] = id }
             return "created \(lang) cell id=\(id) — use run_cell to execute"
 
         case "run_cell":
-            guard let id = s("id"), let e = scene.element(id), e.type == "cell" else {
+            guard let id = realId(s("id")), let e = scene.element(id), e.type == "cell" else {
                 return "error: no cell with that id"
             }
             canvas.agentRunCell(id)
@@ -334,6 +355,9 @@ final class BoardTools {
                     for eid in ids { scene.update(id: eid) { $0.x += dx; $0.y += dy } }
                 }
             }
+            // A stencil is several elements; ref points at the group's first so
+            // an arrow binds to the component's anchor shape.
+            if let ref = s("ref"), let anchor = ids.first { refMap[ref] = anchor }
             return "inserted stencil \(id) (\(ids.count) elements: \(ids.prefix(3).joined(separator: ", "))…)"
 
         case "update_elements":
@@ -341,7 +365,7 @@ final class BoardTools {
             var changed = 0
             canvas.agentMutate {
                 for u in updates {
-                    guard let id = u["id"] as? String, scene.element(id) != nil else { continue }
+                    guard let id = realId(u["id"] as? String), scene.element(id) != nil else { continue }
                     scene.update(id: id) { e in
                         if let v = (u["x"] as? NSNumber)?.doubleValue { e.x = v }
                         if let v = (u["y"] as? NSNumber)?.doubleValue { e.y = v }
@@ -362,7 +386,7 @@ final class BoardTools {
             guard let ids = args["ids"] as? [String] else { return "error: missing ids" }
             var removed = 0
             canvas.agentMutate {
-                for id in ids where scene.element(id) != nil {
+                for id in ids.compactMap({ realId($0) }) where scene.element(id) != nil {
                     scene.remove(id: id); removed += 1
                 }
             }
@@ -370,7 +394,7 @@ final class BoardTools {
 
         case "show_user":
             guard let ids = args["ids"] as? [String] else { return "error: missing ids" }
-            canvas.agentShow(ids)
+            canvas.agentShow(ids.compactMap { realId($0) })
             return "shown"
 
         case "boards":

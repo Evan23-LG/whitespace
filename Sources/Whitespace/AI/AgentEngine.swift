@@ -39,9 +39,14 @@ final class AgentEngine: ObservableObject {
 
         Take the role of whoever would architect the request (systems architect, UX \
         designer, data analyst, teacher). Open your reply with a 2–4 line design spec — \
-        layout and WHY each visual choice — AND your first batch of tool calls in the SAME \
-        response; never a prose-only turn. Batch calls: all shapes in one turn, then all \
-        arrows the next (arrows need returned ids). Keep prose short.
+        layout and WHY each visual choice — AND the tool calls in the SAME response; never \
+        a prose-only turn. Keep prose short.
+
+        DRAW IN ONE SHOT. Give each shape a short `ref` (e.g. "client", "api", "db") and \
+        reference those refs in create_arrow's startElementId/endElementId — refs resolve \
+        within the same response, so emit ALL shapes AND all arrows together in one batch. \
+        No need to wait for ids to come back. Reserve extra rounds for when you genuinely \
+        must read a result first (search_notes, run_cell, editing the existing board).
 
         Vocabulary: shapes rectangle/ellipse/diamond (rounded:true softens rectangles); \
         strokeStyle solid/dashed/dotted; arrows bound to element ids (bend straight/curved/\
@@ -79,6 +84,7 @@ final class AgentEngine: ObservableObject {
         // full tool churn from prior prompts is dropped — only the current one
         // carries the live board snapshot.
         turns.removeAll()
+        tools?.resetRefs()   // model-assigned refs are per-prompt
         for ex in recent {
             turns.append(.user(ex.user))
             turns.append(.assistant(text: ex.assistant, toolCalls: []))
