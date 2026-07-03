@@ -13,12 +13,17 @@ final class ChartWheelWindow {
     private var panel: NSPanel?
     private var completion: ((String?) -> Void)?
 
-    func present(options: [ChartWheelOption], completion: @escaping (String?) -> Void) {
+    func present(options: [ChartWheelOption],
+                 hubTitle: String = "Choose a chart",
+                 hubSymbol: String = "chart.bar.xaxis",
+                 completion: @escaping (String?) -> Void) {
         finish(nil)   // clear any stale wheel first
         self.completion = completion
 
         let root = ChartWheel(
             options: options,
+            hubTitle: hubTitle,
+            hubSymbol: hubSymbol,
             onSelect: { [weak self] type in self?.finish(type) },
             onCancel: { [weak self] in self?.finish(nil) })
         let host = NSHostingController(rootView: root)

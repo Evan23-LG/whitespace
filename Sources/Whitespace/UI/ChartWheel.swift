@@ -10,6 +10,8 @@ struct ChartWheelOption {
 /// preview it in the hub; click to choose. Esc or a click outside cancels.
 struct ChartWheel: View {
     let options: [ChartWheelOption]
+    var hubTitle = "Choose a chart"
+    var hubSymbol = "chart.bar.xaxis"
     let onSelect: (String) -> Void
     let onCancel: () -> Void
 
@@ -108,9 +110,9 @@ struct ChartWheel: View {
                 WheelIcon(type: options[h].type, accent: false).frame(width: 36, height: 36)
                 Text(options[h].title).font(.system(size: 15, weight: .semibold))
             } else {
-                Image(systemName: "chart.bar.xaxis")
+                Image(systemName: hubSymbol)
                     .font(.system(size: 26)).foregroundStyle(.secondary)
-                Text("Choose a chart").font(.system(size: 12)).foregroundStyle(.secondary)
+                Text(hubTitle).font(.system(size: 12)).foregroundStyle(.secondary)
             }
         }
         .multilineTextAlignment(.center)
@@ -173,6 +175,60 @@ struct WheelIcon: View {
                 for (i, ww) in ws.enumerated() {
                     let y = pad + (CGFloat(i) + 0.5) / CGFloat(ws.count) * (h - 2 * pad)
                     ctx.fill(Path(roundedRect: CGRect(x: pad, y: y - 1.4, width: ww * (w - 2 * pad), height: 2.8), cornerRadius: 1.4), with: shade)
+                }
+                return
+            // Export formats (⌘E wheel).
+            case "png":   // picture frame: sun + mountains
+                let frame = CGRect(x: pad, y: pad, width: w - 2 * pad, height: h - 2 * pad)
+                ctx.stroke(Path(roundedRect: frame, cornerRadius: 3), with: shade, style: SwiftUI.StrokeStyle(lineWidth: 1.6))
+                ctx.fill(Path(ellipseIn: CGRect(x: px(0.62) - 2.6, y: py(0.68) - 2.6, width: 5.2, height: 5.2)), with: shade)
+                var m = Path()
+                m.move(to: CGPoint(x: px(0.06), y: py(0.12)))
+                m.addLine(to: CGPoint(x: px(0.36), y: py(0.55)))
+                m.addLine(to: CGPoint(x: px(0.55), y: py(0.3)))
+                m.addLine(to: CGPoint(x: px(0.72), y: py(0.5)))
+                m.addLine(to: CGPoint(x: px(0.94), y: py(0.12)))
+                ctx.stroke(m, with: shade, style: SwiftUI.StrokeStyle(lineWidth: 1.6, lineCap: CGLineCap.round, lineJoin: CGLineJoin.round))
+                return
+            case "svg":   // bezier curve with control nodes
+                var c1 = Path()
+                c1.move(to: CGPoint(x: px(0.05), y: py(0.2)))
+                c1.addCurve(to: CGPoint(x: px(0.95), y: py(0.75)),
+                            control1: CGPoint(x: px(0.45), y: py(0.05)),
+                            control2: CGPoint(x: px(0.5), y: py(1.0)))
+                ctx.stroke(c1, with: shade, style: SwiftUI.StrokeStyle(lineWidth: 2, lineCap: CGLineCap.round))
+                for (tx, ty) in [(0.05, 0.2), (0.95, 0.75)] as [(CGFloat, CGFloat)] {
+                    ctx.fill(Path(CGRect(x: px(tx) - 2.6, y: py(ty) - 2.6, width: 5.2, height: 5.2)), with: shade)
+                }
+                return
+            case "html":  // </> brackets
+                var lb = Path()
+                lb.move(to: CGPoint(x: px(0.3), y: py(0.78)))
+                lb.addLine(to: CGPoint(x: px(0.05), y: py(0.5)))
+                lb.addLine(to: CGPoint(x: px(0.3), y: py(0.22)))
+                var rb = Path()
+                rb.move(to: CGPoint(x: px(0.7), y: py(0.78)))
+                rb.addLine(to: CGPoint(x: px(0.95), y: py(0.5)))
+                rb.addLine(to: CGPoint(x: px(0.7), y: py(0.22)))
+                var sl = Path()
+                sl.move(to: CGPoint(x: px(0.58), y: py(0.85)))
+                sl.addLine(to: CGPoint(x: px(0.42), y: py(0.15)))
+                for p in [lb, rb, sl] {
+                    ctx.stroke(p, with: shade, style: SwiftUI.StrokeStyle(lineWidth: 2, lineCap: CGLineCap.round, lineJoin: CGLineJoin.round))
+                }
+                return
+            case "ipynb": // notebook: two cells, run arrow on the first
+                for (i, ty) in ([0.72, 0.28] as [CGFloat]).enumerated() {
+                    let r = CGRect(x: px(0.08), y: py(ty) - 6, width: (w - 2 * pad) * 0.84, height: 12)
+                    ctx.stroke(Path(roundedRect: r, cornerRadius: 2.5), with: shade, style: SwiftUI.StrokeStyle(lineWidth: 1.4))
+                    if i == 0 {
+                        var play = Path()
+                        play.move(to: CGPoint(x: r.minX + 4, y: r.midY - 3))
+                        play.addLine(to: CGPoint(x: r.minX + 9, y: r.midY))
+                        play.addLine(to: CGPoint(x: r.minX + 4, y: r.midY + 3))
+                        play.closeSubpath()
+                        ctx.fill(play, with: shade)
+                    }
                 }
                 return
             default: // bar

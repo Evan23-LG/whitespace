@@ -37,6 +37,7 @@ final class CanvasController: ObservableObject {
     var restartKernelsAction: (() -> Void)?     // drop persistent sessions → fresh state
     var clearBoardAction: (() -> Void)?
     var saveNowAction: (() -> Void)?            // ⌘S: flush the pending autosave immediately
+    var openExportAction: (() -> Void)?         // ⌘E: radial wheel to pick an export format
 
     // Settings actions (exposed via the palette gear menu).
     var setEditOpacity: ((CGFloat) -> Void)?

@@ -26,6 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var cheatSheet = CheatSheetWindow()
     private var searchWindow: SearchWindow!
     private var sidebar: RightSidebarWindow!
+    private let exportWheel = ChartWheelWindow()   // ⌘E: pick an export format
 
     private var autosaveItem: DispatchWorkItem?
     private var pendingOpenURL: URL?
@@ -91,6 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.restartKernelsAction = { Kernels.shared.restartAll() }
         controller.clearBoardAction = { [weak self] in self?.canvas.clearBoard() }
         controller.saveNowAction = { [weak self] in self?.saveNow() }
+        controller.openExportAction = { [weak self] in self?.openExportWheel() }
         controller.setEditOpacity = { [weak self] v in
             Settings.editBoardOpacity = v; self?.canvas.editBoardOpacity = v; self?.canvas.needsDisplay = true
         }
@@ -508,6 +510,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try? Export.html(scene.elements, title: name)?.write(to: url, atomically: true, encoding: .utf8)
         case .ipynb:
             try? Notebook.exportIPYNB(scene.elements)?.write(to: url, options: .atomic)
+        }
+    }
+
+    /// ⌘E: the Liquid Glass wheel with one wedge per export format.
+    private func openExportWheel() {
+        let options = [
+            ChartWheelOption(type: "png", title: "PNG"),
+            ChartWheelOption(type: "svg", title: "SVG"),
+            ChartWheelOption(type: "html", title: "HTML"),
+            ChartWheelOption(type: "ipynb", title: "Notebook"),
+        ]
+        exportWheel.present(options: options,
+                            hubTitle: "Export board",
+                            hubSymbol: "square.and.arrow.up") { [weak self] choice in
+            guard let self, let choice else { return }
+            switch choice {
+            case "png": self.export(.png)
+            case "svg": self.export(.svg)
+            case "html": self.export(.html)
+            case "ipynb": self.export(.ipynb)
+            default: break
+            }
         }
     }
 
