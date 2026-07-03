@@ -9,6 +9,23 @@
   native, written in Swift.
 </p>
 
+<p align="center">
+  <img src="assets/demo.gif" width="736" alt="Toggling Whitespace: the desktop becomes a hand-drawn whiteboard, then the drawings settle behind the icons">
+</p>
+
+## Install
+
+**[⬇ Download Whitespace.dmg](https://github.com/zpphxd/whitespace/releases/latest)** — signed & notarized, auto-updates, 2.8 MB. Apple Silicon, macOS 13+.
+
+Or build from source:
+
+```sh
+git clone https://github.com/zpphxd/whitespace && cd whitespace
+./make_app.sh && open Whitespace.app
+```
+
+Look for the scribble in the menu bar — **⌥⌘W** turns the desktop into the board.
+
 ---
 
 Whitespace lives **on the desktop layer**, above your wallpaper. Toggle drawing
@@ -68,7 +85,7 @@ look re-implemented in pure Swift. No web view, no Electron.
 | Delete selection | ⌫ |
 | Pan / Zoom | scroll · ⌘-scroll / pinch |
 
-## Build & run
+## Build & run (development)
 
 Requires **Xcode 26 / Swift 6** on macOS.
 
@@ -77,15 +94,8 @@ swift build && .build/debug/Whitespace      # quick dev run
 ./make_app.sh                               # build Whitespace.app (release, with icon)
 ```
 
-`make_app.sh` produces a Dock-less (`LSUIElement`) `Whitespace.app`. Install it so
-Spotlight can find it:
-
-```bash
-mv Whitespace.app /Applications/
-open -a Whitespace
-```
-
-Look for the scribble icon in the menu bar; **⌥⌘W** starts drawing.
+`make_app.sh` produces a Dock-less (`LSUIElement`) `Whitespace.app`; move it to
+`/Applications` so Spotlight can find it.
 
 ## Architecture
 
