@@ -147,6 +147,33 @@ with it**. Frames sit behind their contents so children stay clickable.
 
 ---
 
+## Sidebar: search, library & vault
+
+The right-edge shelf (toolbar sidebar button; pin it open with the pin icon):
+
+- **Search** (**⌘F**) — full-text search across every board, including code cells
+  and links; click a hit to jump to it.
+- **Library** — the bundled **System Design stencils** (servers, databases,
+  queues, load balancers, clients…) plus your own: select elements and **save
+  them as a stencil**, or import `.excalidrawlib` files.
+- **Vault** — browse a connected Obsidian vault as a folder tree and drag notes
+  onto the board as `obsidian://` links.
+
+**Connect a vault**: menu-bar → *Connect Obsidian Vault…* (per board), then
+*Insert Vault Note…* or drag from the sidebar.
+
+---
+
+## Charts, tables & QR codes
+
+- **Paste data** (TSV/CSV) and a radial **chart wheel** appears: pick bar, line,
+  hbar, step, scatter, or lollipop — or a table, or plain text. The result is
+  real, editable hand-drawn elements, not an image.
+- **QR codes**: right-click any linked element → *Create QR Code* drops a
+  scannable QR image next to it.
+
+---
+
 ## Boards (tabs)
 
 The palette's tab bar manages multiple boards:
@@ -163,10 +190,14 @@ Every board **autosaves** and persists on your desktop across relaunches.
 
 ## Import & export
 
-- **Export** the current board: menu-bar → *Export as PNG/SVG…*, or right-click a tab.
+- **Export**: **⌘E** opens a radial picker — **PNG** (raster), **SVG** (vector),
+  standalone **HTML**, or **Jupyter notebook (.ipynb)**. Also in the menu-bar
+  and by right-clicking a board tab.
 - **Import** an `.excalidraw` file: drag it onto the board, menu-bar → *Open
   .excalidraw…*, or `open -a Whitespace file.excalidraw`. Everything reads/writes
   the **`.excalidraw`** format, so it round-trips with Excalidraw itself.
+- **Notebooks**: gear → *Open Notebook (.ipynb)…* imports a Jupyter notebook as
+  cells; *Export as Notebook…* writes one back.
 
 ---
 
@@ -186,6 +217,11 @@ copy/paste/undo). Click off to commit.
 - **⌘↵** — run the selected cell.
 - Click the green **▶** in the cell header.
 - **⌘⇧↵** (or `…` → *Run Graph*) — run every cell in dependency order.
+
+**Rich outputs**: cells don't just print text — **images (PNG), tables, and
+HTML** render natively beneath the cell, with a Jupyter-style `[n]` execution
+counter. **Test cells** (toolbar `…` → *Test Cell*) show a **PASS/FAIL** badge.
+`…` → *Restart Kernels* resets the runtimes.
 
 ### Arrows as live pipes
 
@@ -271,20 +307,31 @@ count so you can see cost. It keeps a short memory of the last couple of exchang
 
 | Shortcut | Action |
 |----------|--------|
-| ⌥⌘W | Toggle Edit Mode (show/hide the board) |
-| ⌥⌘Q | Show/hide the tool palette |
+| ⌥⌘W ⚙ | Toggle Edit Mode (show/hide the board) |
+| ⌥⌘Q ⚙ | Show/hide the tool palette |
 | ⌘I | Summon / dismiss the AI assistant |
 | `V H R O D A L P T E` / `F K Q` | Select tools |
+| ⌘S ⚙ / ⌘T ⚙ | Save now / New board |
+| ⌘F | Search all boards (sidebar) |
+| ⌘E | Export picker (PNG / SVG / HTML / ipynb) |
+| ⌘K / **/** | Link a URL / file-link search |
 | ⌘G / ⌘⇧G | Group / ungroup |
 | ⌘A | Select all |
 | ⌘C / ⌘X / ⌘V | Copy / cut / paste |
 | ⌘Z / ⌘⇧Z | Undo / redo |
 | ⌫ | Delete selection |
+| ← → ↑ ↓ / ⇧-arrows | Nudge selection 1pt / 10pt |
+| ⌥-arrows | Pan the canvas |
+| ⇧1 / ⌘0 / ⌘+ / ⌘− | Zoom to fit / reset / in / out |
 | Space (hold) | Pan — or Quick Look a selected file/image node |
 | ⌘-scroll / pinch | Zoom |
 | ⌘↵ | Run the selected cell |
 | ⌘⇧↵ | Run the whole cell graph |
+| ↵ | Edit selected element's text |
 | Esc | Deselect |
+| ? | This cheat sheet, in-app |
+
+⚙ = remappable via gear → *Configure Hotkeys…*
 
 ---
 

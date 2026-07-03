@@ -52,35 +52,47 @@ look re-implemented in pure Swift. No web view, no Electron.
 - **Hand-drawn aesthetic** — a faithful Swift port of the rough.js renderer:
   seeded jitter, hachure / cross-hatch / solid fills, sketchy ellipses, three
   roughness levels (Architect / Artist / Cartoonist).
-- **Tools** — select, rectangle, ellipse, diamond, arrow, elbow ("checker")
-  arrow, line, freehand pen, and text.
+- **13 tools** — select, hand, rectangle, ellipse, diamond, arrow, line, freehand
+  pen, text, eraser, frame, lasso, and a fading **laser pointer** for presenting.
 - **Smart arrows** — arrows/lines **bind to shapes**: drop an endpoint on a shape
   and the arrow links to it, snapping to the edge and re-routing when the shape
-  moves or resizes. Drag endpoint handles to adjust.
-- **Editing** — move, resize (shapes scale, **text scales its font to fit**),
-  multi-select marquee, z-order, undo/redo, copy/cut/paste (incl. system text),
-  and double-click to add or edit text.
+  moves or resizes. Straight, curved, elbow, and multi-point; five arrowhead styles.
+- **Editing** — move, resize, **rotate**, multi-select (marquee or lasso), group,
+  align/distribute, z-order, nudge with arrow keys, undo/redo, copy/cut/paste
+  (incl. system text), double-click to add or edit text.
 - **Link files & notes** — press **/** to Spotlight-search your files and drop a
   linked node; double-click it to open. Works with `obsidian://` and web links.
 - **Finder integration** — drag files/folders in as linked nodes with real
   **QuickLook thumbnails**, modified date, and a *Missing* badge; **Space** to
-  Quick Look, right-click to Open / Reveal in Finder.
-- **Frames, groups & alignment** — labeled container frames (contents move with
-  them), **⌘G** grouping, and align/distribute for multi-selections.
+  Quick Look, right-click to Open / Reveal in Finder / make a **QR code**.
+- **Obsidian vault** — connect a vault to a board, browse and search it from the
+  sidebar, and drag notes in as `obsidian://` links.
+- **Sidebar** — a right-edge shelf with **cross-board search (⌘F)**, the stencil
+  **library** (bundled System Design components + your own saved stencils,
+  `.excalidrawlib` import), and the connected **vault**.
+- **Charts & tables from data** — paste TSV/CSV and a radial **chart wheel** turns
+  it into a hand-drawn bar / line / hbar / step / scatter / lollipop chart or a
+  table — all real, editable elements.
 - **Boards** — multiple named boards in reorderable tabs; per-board export; autosave.
-- **Live cells** — runnable code nodes (shell/Python/JS/Ruby); connect two cells
-  and the **arrow becomes a live data pipe** that flows output → stdin when you run
-  the graph (**⌘↵** / **⌘⇧↵**).
+- **Live cells** — runnable code nodes (shell/Python/JS/Ruby) with **rich outputs**
+  (images, tables, HTML), Jupyter-style counters, and **test cells** with PASS/FAIL
+  badges. Connect two cells and the **arrow becomes a live data pipe** that flows
+  output → stdin when you run the graph (**⌘↵** / **⌘⇧↵**). Boards round-trip to
+  **Jupyter `.ipynb`**.
 - **AI assistant** (**⌘I**) — a magic-crayon prompt that drives every board tool.
   **Bring your own key** (Anthropic or any OpenAI-compatible provider) stored in
   the **macOS Keychain**, or point it at a local **Ollama** model — no key, no
   cloud. It designs before it draws, prefers the built-in component library, can
   pull context from your `~/Notes` vault, and draws a whole diagram in one shot.
   **Right-click a selection → Ask AI** to scope an edit to what you picked.
-- **Export** — to **PNG** (raster) and **SVG** (vector), matching the canvas.
-- **Liquid Glass palette** — native macOS 26 `glassEffect`, docked left.
+- **Export** — **⌘E** opens a radial picker: **PNG**, **SVG**, standalone **HTML**,
+  or **Jupyter notebook**.
+- **Liquid Glass chrome** — native macOS 26 `glassEffect` across the top toolbar,
+  inspector, sidebar, search, and AI prompt.
 - **Excalidraw-compatible** — reads/writes `.excalidraw` JSON; autosaves to
   `~/Library/Application Support/Whitespace/`.
+- **Remappable hotkeys** — the edit-mode, palette, save, and new-board shortcuts
+  are all configurable (menu → Configure Hotkeys…).
 
 ## Shortcuts
 
@@ -89,12 +101,21 @@ look re-implemented in pure Swift. No web view, no Electron.
 | Toggle whiteboard (drawing mode) | **⌥⌘W** |
 | Hide / show tool palette | **⌥⌘Q** |
 | AI assistant | **⌘I** |
-| Tools | V · R · O · D · A · E · L · P · T |
-| File-link search | **/** |
+| Tools | V · H · R · O · D · A · L · P · T · E · F · Q · K |
+| File-link search / Link URL | **/** · ⌘K |
+| Search all boards | ⌘F |
+| Export picker (PNG/SVG/HTML/ipynb) | ⌘E |
+| Save now / New board | ⌘S · ⌘T |
 | Copy / Cut / Paste / Select all | ⌘C · ⌘X · ⌘V · ⌘A |
+| Group / Ungroup | ⌘G · ⌘⇧G |
 | Undo / Redo | ⌘Z · ⇧⌘Z |
+| Run cell / Run graph | ⌘↵ · ⌘⇧↵ |
 | Delete selection | ⌫ |
-| Pan / Zoom | scroll · ⌘-scroll / pinch |
+| Zoom to fit / reset / in / out | ⇧1 · ⌘0 · ⌘+ · ⌘− |
+| Pan / Zoom | Space-drag, ⌥-arrows · ⌘-scroll / pinch |
+| Shortcut cheat sheet | **?** |
+
+⌥⌘W, ⌥⌘Q, ⌘S, and ⌘T are remappable; **?** shows the full in-app reference.
 
 ## Build & run (development)
 
@@ -114,11 +135,12 @@ swift build && .build/debug/Whitespace      # quick dev run
 |---|---|
 | `App/` | desktop window, menu-bar control, global hotkeys, settings |
 | `Canvas/` | `CanvasView` (Core Graphics), camera/pan-zoom, tools, interaction |
-| `Model/` | Excalidraw-compatible `Element`/document, scene state, undo, arrow binding |
+| `Model/` | Excalidraw-compatible `Element`/document, scene state, undo, arrow binding, charts/tables |
 | `Rough/` | Swift port of the rough.js renderer + hachure fill |
-| `Render/` | element renderer (per-element CGPath cache) + PNG/SVG export |
+| `Render/` | element renderer (per-element CGPath cache), QR codes, PNG/SVG/HTML export |
+| `Compute/` | live cells: kernels & runners, notebook (.ipynb) interop, stencil library, welcome board |
 | `AI/` | BYOK assistant: provider-agnostic client, board tools, Keychain, Notes routing |
-| `UI/` | SwiftUI tool palette, Liquid Glass, file-search palette, AI chat |
+| `UI/` | SwiftUI chrome: top toolbar, inspector, sidebar, search, chart wheel, AI chat — all Liquid Glass |
 
 ## Roadmap
 
