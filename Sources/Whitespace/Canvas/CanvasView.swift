@@ -76,6 +76,9 @@ final class CanvasView: NSView {
     /// Remapping must run from this snapshot each frame — remapping from the
     /// live (already-scaled) points compounds distortion as the drag continues.
     private var resizeSnapPoints: [CGPoint]?
+    /// A compact link label's original font size, captured at resize start, so
+    /// scaling is measured against the original rather than the growing value.
+    private var resizeSnapFont: Double?
 
     /// Last arrow-key nudge time — presses within a burst share one undo step.
     private var lastNudgeTime: CFTimeInterval = 0
@@ -739,6 +742,7 @@ final class CanvasView: NSView {
             break
         }
         resizeSnapPoints = nil
+        resizeSnapFont = nil
         drag = .none
     }
 
@@ -828,6 +832,7 @@ final class CanvasView: NSView {
                 if hypot(viewPt.x - hp.x, viewPt.y - hp.y) <= 7 {
                     scene.beginEdit()
                     resizeSnapPoints = e.type == "freedraw" ? e.absolutePoints : nil
+                    resizeSnapFont = e.type == "file" ? (e.fontSize ?? 16) : nil
                     drag = .resize(id: id, handle: h, start: e.boundingRect)
                     return
                 }
@@ -1136,6 +1141,30 @@ final class CanvasView: NSView {
                 e.x = origin.x; e.y = origin.y
                 e.points = pts.map { [Double($0.x - origin.x), Double($0.y - origin.y)] }
             }
+        case "file":
+            // Preview cards scale by box (like image). Compact labels ignore
+            // width/height when drawn, so scale their FONT with the drag and
+            // refit the box to the new text — otherwise resizing does nothing.
+            let isCard = (element.link.map { !$0.contains("://") } ?? false)
+                && Settings.linkStyle == "preview"
+            if isCard {
+                scene.update(id: id) { e in
+                    e.x = newX; e.y = newY; e.width = r.width; e.height = r.height
+                }
+            } else {
+                let baseFont = resizeSnapFont ?? (element.fontSize ?? 16)
+                let ratio = start.height > 0.5 ? Double(r.height / start.height) : 1
+                let newSize = max(8, min(200, baseFont * ratio))
+                let textOnly = Settings.linkStyle == "text"
+                let label = (textOnly ? "" : element.linkDisplayIcon) + (element.text ?? "")
+                let w = (label as NSString).size(
+                    withAttributes: [.font: Fonts.handDrawn(size: CGFloat(newSize))]).width + 6
+                scene.update(id: id) { e in
+                    e.fontSize = newSize
+                    e.x = newX; e.y = newY
+                    e.width = Double(w); e.height = newSize * 1.3
+                }
+            }
         default:
             // Rectangle / ellipse / diamond / image / text. Text keeps its font;
             // the renderer shrinks it to fit a smaller box.
@@ -1182,6 +1211,19 @@ final class CanvasView: NSView {
                     e.width  = max(1, snap.rect.width  * sx)
                     e.height = max(1, snap.rect.height * sy)
                     if e.type == "text", let fs = snap.fontSize { e.fontSize = max(4, fs * fontScale) }
+                    // Compact link labels are font-driven (box is ignored when
+                    // drawn) — scale the font and refit the box so they scale
+                    // visually in a group too, not just the preview cards.
+                    if e.type == "file", let fs = snap.fontSize,
+                       !((e.link.map { !$0.contains("://") } ?? false) && Settings.linkStyle == "preview") {
+                        let ns = max(8, fs * fontScale)
+                        let textOnly = Settings.linkStyle == "text"
+                        let label = (textOnly ? "" : e.linkDisplayIcon) + (e.text ?? "")
+                        e.fontSize = ns
+                        e.width = Double((label as NSString).size(
+                            withAttributes: [.font: Fonts.handDrawn(size: CGFloat(ns))]).width) + 6
+                        e.height = ns * 1.3
+                    }
                 }
             }
             renderer.invalidate(id)
