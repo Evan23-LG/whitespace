@@ -32,8 +32,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var autosaveItem: DispatchWorkItem?
     private var pendingOpenURL: URL?
+    /// First-ever session keeps a Dock icon (regular activation policy).
+    private var firstSessionDock = false
 
     /// Open a `.excalidraw` passed via `open -a Whitespace <file>` (or Finder).
+    /// Dock-icon click (first session) re-enters drawing mode — the icon should
+    /// always visibly do something.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !window.isEditing { toggleEdit() }
+        return false
+    }
+
     /// Runs on ANY exit path — Sparkle relaunch, logout, shutdown — not just the
     /// menu-bar Quit. Flushes the pending autosave debounce and the style
     /// debounce, and terminates kernel child processes cleanly.
@@ -58,6 +67,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let screen = NSScreen.main else { return }
+
+        // First session only: run as a REGULAR app so a Dock icon appears and
+        // launching visibly does something. Every later launch is the normal
+        // Dock-less menu-bar app.
+        if !Settings.hasLaunchedBefore {
+            Settings.hasLaunchedBefore = true
+            firstSessionDock = true
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
+        }
 
         let ws = Workspace.load()
         boards = ws.boards
@@ -245,11 +264,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             alert.addButton(withTitle: "Not Now")
             // The canvas sits on the desktop layer, so a plain modal can hide
             // behind the active app. Briefly become a regular app so the prompt
-            // is guaranteed frontmost, then drop back to menu-bar-only.
+            // is guaranteed frontmost, then drop back to menu-bar-only — unless
+            // this is the first session, which keeps its Dock icon throughout.
             NSApp.setActivationPolicy(.regular)
             NSApp.activate(ignoringOtherApps: true)
             let choose = alert.runModal() == .alertFirstButtonReturn
-            NSApp.setActivationPolicy(.accessory)
+            if !self.firstSessionDock { NSApp.setActivationPolicy(.accessory) }
             if choose {
                 LoginItem.setEnabled(true)
                 self.menuBar.refreshLoginItem()

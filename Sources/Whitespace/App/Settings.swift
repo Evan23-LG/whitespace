@@ -23,12 +23,21 @@ enum Settings {
         static let askedLaunchAtLogin = "askedLaunchAtLogin"
         static let currentStyle = "currentStyle"
         static let welcomeSeeded = "welcomeSeeded"
+        static let hasLaunchedBefore = "hasLaunchedBefore"
     }
 
     /// Whether the first-run welcome board has been seeded (once, ever).
     static var welcomeSeeded: Bool {
         get { defaults.bool(forKey: Key.welcomeSeeded) }
         set { defaults.set(newValue, forKey: Key.welcomeSeeded) }
+    }
+
+    /// True after the first session. The first launch runs as a REGULAR app
+    /// (Dock icon) so launching visibly does something; afterwards Whitespace
+    /// is the usual Dock-less menu-bar app.
+    static var hasLaunchedBefore: Bool {
+        get { defaults.bool(forKey: Key.hasLaunchedBefore) }
+        set { defaults.set(newValue, forKey: Key.hasLaunchedBefore) }
     }
 
     /// Last-used drawing style (stroke, sloppiness, pen pressure, …), restored
