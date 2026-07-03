@@ -9,10 +9,10 @@
             <sparkle:shortVersionString>0.3</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.3/Whitespace-0.3.dmg" length="2817429" sparkle:edSignature="9HTsGQsWT8HxaxlgcJXgFvQ9QsLNVrNqm/uEnWUtG6nTpYtmE+a+8EmXqOpctRr1S2jS6knPBfncajpixaf3Cg==" type="application/octet-stream"/>
+            <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.3/Whitespace-0.3.dmg" length="2817779" sparkle:edSignature="0ZIuu5DchEsC+YoXvOAFVwAXklolQa84uGxcnn4+J033Xl7x/qYM4ToEm3bhJk6rDXIEzBIxw8NxSFm7MaOoCA==" type="application/octet-stream"/>
             <sparkle:deltas>
-                <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.3/Whitespace3-2.delta" sparkle:deltaFrom="2" length="170382" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="gqIJ/Lg/EZqmiAb338GcqYFUgIwAiOdCOsxXCeV4nzTzJbk90/WwkfRb7WXPGb+ilpn7f9CXO6lt7EALFdcTAw=="/>
-                <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.3/Whitespace3-1.delta" sparkle:deltaFrom="1" length="189794" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="o/5ayyQoo9sd+SkXkpdtUXfWvrWuPOI2Qj1OQBbrW1313Hk5kramlcuH+HNCpXcH73AM2GGZLdU9N7QnPZL/Bg=="/>
+                <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.3/Whitespace3-2.delta" sparkle:deltaFrom="2" length="165210" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="Fsq0XHEK6urPXSotSQ0yOJQDjFwMVvo069q89Mp6ELMhjgq2zDU/Jw3Qyhqp+bAjBueKEAYxdj3eqkO8BIhMDQ=="/>
+                <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.3/Whitespace3-1.delta" sparkle:deltaFrom="1" length="189774" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="S7fPCz0pbTAmtCdlY2e38g1cLgC0hoeF6vWq/2WYIB/5bUzq7KS/C/PVQE2DG6GanGZSKeGXmr2t4tnspBubBg=="/>
             </sparkle:deltas>
         </item>
         <item>
