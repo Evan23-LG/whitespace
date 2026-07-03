@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import Combine
 import UniformTypeIdentifiers
 import Sparkle
 
@@ -27,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var searchWindow: SearchWindow!
     private var sidebar: RightSidebarWindow!
     private let exportWheel = ChartWheelWindow()   // ⌘E: pick an export format
+    private var styleSaver: AnyCancellable?        // persists the style panel as it changes
 
     private var autosaveItem: DispatchWorkItem?
     private var pendingOpenURL: URL?
@@ -93,6 +95,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.clearBoardAction = { [weak self] in self?.canvas.clearBoard() }
         controller.saveNowAction = { [weak self] in self?.saveNow() }
         controller.openExportAction = { [weak self] in self?.openExportWheel() }
+
+        // Restore the last-used drawing style (pen color, sloppiness, pressure…)
+        // and persist future changes, debounced so slider drags don't thrash.
+        if let saved = Settings.savedStyle { controller.style = saved }
+        styleSaver = controller.$style
+            .dropFirst()
+            .debounce(for: .seconds(0.5), scheduler: DispatchQueue.main)
+            .sink { Settings.savedStyle = $0 }
         controller.setEditOpacity = { [weak self] v in
             Settings.editBoardOpacity = v; self?.canvas.editBoardOpacity = v; self?.canvas.needsDisplay = true
         }

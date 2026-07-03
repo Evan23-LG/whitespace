@@ -21,6 +21,19 @@ enum Settings {
         static let sidebarPinned = "sidebarPinned"
         static let boardPattern = "boardPattern"
         static let askedLaunchAtLogin = "askedLaunchAtLogin"
+        static let currentStyle = "currentStyle"
+    }
+
+    /// Last-used drawing style (stroke, sloppiness, pen pressure, …), restored
+    /// at launch so your setup is the default — nil until first saved.
+    static var savedStyle: CurrentStyle? {
+        get {
+            defaults.data(forKey: Key.currentStyle)
+                .flatMap { try? JSONDecoder().decode(CurrentStyle.self, from: $0) }
+        }
+        set {
+            defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: Key.currentStyle)
+        }
     }
 
     /// Whether the first-run "open at login?" prompt has been shown (so it only

@@ -58,8 +58,9 @@ enum Tool: String, CaseIterable {
 }
 
 /// The active drawing style applied to newly created elements (the inspector
-/// edits this and the current selection).
-struct CurrentStyle {
+/// edits this and the current selection). Codable so the last-used style
+/// persists across launches — set the pen up once and it's the default.
+struct CurrentStyle: Codable, Equatable {
     var strokeColor = "#1e1e1e"
     var backgroundColor = "transparent"
     var fillStyle: FillStyle = .hachure
