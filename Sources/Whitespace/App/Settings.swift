@@ -21,9 +21,37 @@ enum Settings {
         static let sidebarPinned = "sidebarPinned"
         static let boardPattern = "boardPattern"
         static let askedLaunchAtLogin = "askedLaunchAtLogin"
+        static let askedAutoUpdates = "askedAutoUpdates"
         static let currentStyle = "currentStyle"
         static let welcomeSeeded = "welcomeSeeded"
         static let hasLaunchedBefore = "hasLaunchedBefore"
+        static let aiProvider = "aiProvider"
+        static let aiModel = "aiModel"
+        static let aiBaseURL = "aiBaseURL"
+        static let aiCustomProtocol = "aiCustomProtocol"
+    }
+
+    // BYOK AI chat. The API key itself lives in the Keychain (KeychainStore),
+    // keyed by provider — only non-secret config is stored here.
+    /// "anthropic" | "openai" | "ollama" | "custom"
+    static var aiProvider: String {
+        get { defaults.string(forKey: Key.aiProvider) ?? "anthropic" }
+        set { defaults.set(newValue, forKey: Key.aiProvider) }
+    }
+    /// Model id for the chosen provider (free text; per-provider default if empty).
+    static var aiModel: String {
+        get { defaults.string(forKey: Key.aiModel) ?? "" }
+        set { defaults.set(newValue, forKey: Key.aiModel) }
+    }
+    /// Base URL override — used by the "custom" provider (and editable for ollama).
+    static var aiBaseURL: String {
+        get { defaults.string(forKey: Key.aiBaseURL) ?? "" }
+        set { defaults.set(newValue, forKey: Key.aiBaseURL) }
+    }
+    /// Wire protocol for the "custom" provider: "anthropic" | "openai".
+    static var aiCustomProtocol: String {
+        get { defaults.string(forKey: Key.aiCustomProtocol) ?? "openai" }
+        set { defaults.set(newValue, forKey: Key.aiCustomProtocol) }
     }
 
     /// Whether the first-run welcome board has been seeded (once, ever).
@@ -57,6 +85,13 @@ enum Settings {
     static var askedLaunchAtLogin: Bool {
         get { defaults.bool(forKey: Key.askedLaunchAtLogin) }
         set { defaults.set(newValue, forKey: Key.askedLaunchAtLogin) }
+    }
+
+    /// Whether the first-run "enable auto-updates?" prompt has been shown.
+    /// The actual on/off state lives in Sparkle's own defaults.
+    static var askedAutoUpdates: Bool {
+        get { defaults.bool(forKey: Key.askedAutoUpdates) }
+        set { defaults.set(newValue, forKey: Key.askedAutoUpdates) }
     }
 
     /// Whiteboard background pattern shown while editing: "dots", "grid", or

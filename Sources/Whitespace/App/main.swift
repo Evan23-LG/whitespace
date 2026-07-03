@@ -71,6 +71,23 @@ if let idx = CommandLine.arguments.firstIndex(of: "--render-welcome"),
     }
     exit(0)
 }
+if let idx = CommandLine.arguments.firstIndex(of: "--test-agent-tools"),
+   idx + 1 < CommandLine.arguments.count {
+    AgentHarness.testTools(out: CommandLine.arguments[idx + 1])
+    exit(0)
+}
+if let idx = CommandLine.arguments.firstIndex(of: "--test-agent-live"),
+   idx + 2 < CommandLine.arguments.count {
+    let model = CommandLine.arguments[idx + 1]
+    let out = CommandLine.arguments[idx + 2]
+    var done = false
+    Task { @MainActor in
+        await AgentHarness.testLive(model: model, out: out)
+        done = true
+    }
+    while !done { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
+    exit(0)
+}
 if CommandLine.arguments.contains("--test-resize") {
     func rot(_ p: CGPoint, _ c: CGPoint, _ a: CGFloat) -> CGPoint {
         let s = sin(a), co = cos(a), dx = p.x - c.x, dy = p.y - c.y

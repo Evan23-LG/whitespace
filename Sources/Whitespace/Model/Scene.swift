@@ -87,7 +87,12 @@ final class Scene {
 
     func removeSelected() {
         guard !selection.isEmpty else { return }
-        elements.removeAll { selection.contains($0.id) }
+        // Bound labels aren't independently selectable, so they must ride with
+        // their container — otherwise they'd be orphaned and undeletable.
+        let doomed = selection
+        elements.removeAll {
+            doomed.contains($0.id) || $0.containerId.map { doomed.contains($0) } == true
+        }
         selection.removeAll()
         notify()
     }
@@ -122,10 +127,18 @@ final class Scene {
         notify()
     }
 
+    /// True only for labels whose container still exists — an orphaned label
+    /// (container deleted by an older build) must stay clickable or it could
+    /// never be selected or removed.
+    private func isBoundLabel(_ e: Element, live ids: Set<String>) -> Bool {
+        e.containerId.map { ids.contains($0) } == true
+    }
+
     /// Topmost element hit by a scene-space point. Bound (container) text is
     /// skipped so clicks land on its container shape.
     func hitTest(_ p: CGPoint, tolerance: CGFloat) -> Element? {
-        for e in elements.reversed() where !e.locked && e.containerId == nil {
+        let ids = Set(elements.map(\.id))
+        for e in elements.reversed() where !e.locked && !isBoundLabel(e, live: ids) {
             if e.hitTest(p, tolerance: tolerance) { return e }
         }
         return nil
@@ -135,7 +148,10 @@ final class Scene {
     /// Locked elements and bound labels are excluded (same rules as hitTest),
     /// so a marquee can't move what a click can't.
     func elements(in rect: CGRect) -> [Element] {
-        elements.filter { !$0.locked && $0.containerId == nil && rect.intersects($0.boundingRect) }
+        let ids = Set(elements.map(\.id))
+        return elements.filter {
+            !$0.locked && !isBoundLabel($0, live: ids) && rect.intersects($0.boundingRect)
+        }
     }
 
     private func notify() { onChange?() }

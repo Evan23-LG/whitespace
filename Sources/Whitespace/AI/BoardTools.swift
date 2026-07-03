@@ -1,0 +1,449 @@
+import AppKit
+import Foundation
+
+/// The whiteboard's agent tool surface: every canvas capability exposed as a
+/// model-callable tool — read the board, create shapes/text/arrows/frames,
+/// drop stencils, charts, tables, code cells, edit and delete, manage boards.
+/// Definitions are provider-neutral (AgentClient converts per protocol).
+@MainActor
+final class BoardTools {
+    unowned let canvas: CanvasView
+    unowned let controller: CanvasController
+    let listBoards: () -> [String]
+    let currentBoard: () -> Int
+    let switchBoard: (Int) -> Void
+    let newBoard: () -> Void
+
+    init(canvas: CanvasView, controller: CanvasController,
+         listBoards: @escaping () -> [String],
+         currentBoard: @escaping () -> Int,
+         switchBoard: @escaping (Int) -> Void,
+         newBoard: @escaping () -> Void) {
+        self.canvas = canvas
+        self.controller = controller
+        self.listBoards = listBoards
+        self.currentBoard = currentBoard
+        self.switchBoard = switchBoard
+        self.newBoard = newBoard
+    }
+
+    // MARK: Definitions
+
+    private static func obj(_ props: [String: Any], required: [String] = []) -> [String: Any] {
+        ["type": "object", "properties": props, "required": required]
+    }
+    private static func str(_ d: String) -> [String: Any] { ["type": "string", "description": d] }
+    private static func num(_ d: String) -> [String: Any] { ["type": "number", "description": d] }
+    private static func strEnum(_ d: String, _ vals: [String]) -> [String: Any] {
+        ["type": "string", "description": d, "enum": vals]
+    }
+    private static func idArray(_ d: String) -> [String: Any] {
+        ["type": "array", "description": d, "items": ["type": "string"]]
+    }
+
+    static let definitions: [AgentToolDef] = [
+        AgentToolDef(name: "get_board",
+            description: "Read the current board: viewport center, selection, and every element with its id, type, position, size, text, and links. Call this FIRST whenever you need to know what's on the board or before editing existing elements.",
+            schema: obj([:])),
+        AgentToolDef(name: "create_shape",
+            description: "Draw a shape on the board. Coordinates are scene points, y grows downward; (x,y) is the TOP-LEFT corner. Use the label parameter for text inside the shape.",
+            schema: obj([
+                "shape": strEnum("Shape kind", ["rectangle", "ellipse", "diamond"]),
+                "x": num("Top-left x"), "y": num("Top-left y"),
+                "width": num("Width in points"), "height": num("Height in points"),
+                "label": str("Optional text centered inside the shape"),
+                "strokeColor": str("Optional hex like #1e1e1e"),
+                "backgroundColor": str("Optional fill hex like #a5d8ff, or 'transparent'"),
+                "rounded": ["type": "boolean", "description": "Rounded corners (rectangles)"],
+            ], required: ["shape", "x", "y", "width", "height"])),
+        AgentToolDef(name: "create_text",
+            description: "Place free-standing text on the board (not inside a shape — use create_shape's label for that).",
+            schema: obj([
+                "text": str("The text"), "x": num("Top-left x"), "y": num("Top-left y"),
+                "fontSize": num("Optional size, default 20"),
+                "color": str("Optional hex color"),
+            ], required: ["text", "x", "y"])),
+        AgentToolDef(name: "create_arrow",
+            description: "Draw an arrow or line. EITHER give startElementId/endElementId to connect two existing elements (the arrow binds to them and follows when they move — preferred for diagrams) OR give explicit startX/startY/endX/endY points.",
+            schema: obj([
+                "startElementId": str("Id of the element the arrow starts from"),
+                "endElementId": str("Id of the element the arrow points to"),
+                "startX": num("Explicit start x"), "startY": num("Explicit start y"),
+                "endX": num("Explicit end x"), "endY": num("Explicit end y"),
+                "style": strEnum("arrow (default) or plain line", ["arrow", "line"]),
+                "bend": strEnum("Connector geometry: straight (default, short direct hops), curved (organic flows, avoids crossings), elbow (right-angle, structured diagrams like org charts and system architecture)", ["straight", "curved", "elbow"]),
+                "color": str("Optional hex color"),
+            ])),
+        AgentToolDef(name: "create_freedraw",
+            description: "Draw a freehand pen stroke through the given points, like hand-drawing.",
+            schema: obj([
+                "points": ["type": "array", "description": "Array of [x,y] pairs in scene points",
+                           "items": ["type": "array", "items": ["type": "number"]]],
+                "color": str("Optional hex color"),
+            ], required: ["points"])),
+        AgentToolDef(name: "create_frame",
+            description: "Create a titled frame (a named region that groups what's inside it).",
+            schema: obj([
+                "x": num("Top-left x"), "y": num("Top-left y"),
+                "width": num("Width"), "height": num("Height"),
+                "title": str("Frame title"),
+            ], required: ["x", "y", "width", "height"])),
+        AgentToolDef(name: "add_link",
+            description: "Add a clickable link node for a URL or a local file/folder path.",
+            schema: obj([
+                "target": str("URL (https://…) or absolute file path"),
+                "name": str("Display name"),
+                "x": num("Optional x (defaults to view center)"), "y": num("Optional y"),
+            ], required: ["target"])),
+        AgentToolDef(name: "create_cell",
+            description: "Insert a runnable code cell. Cells execute on the user's machine when run and can be piped together with arrows into a dataflow graph.",
+            schema: obj([
+                "language": strEnum("Language", ["shell", "python", "javascript", "ruby"]),
+                "code": str("Source code for the cell"),
+            ], required: ["language", "code"])),
+        AgentToolDef(name: "run_cell",
+            description: "Execute a code cell by element id and return its output.",
+            schema: obj(["id": str("Cell element id")], required: ["id"])),
+        AgentToolDef(name: "run_graph",
+            description: "Run all connected code cells in dependency order (the dataflow graph).",
+            schema: obj([:])),
+        AgentToolDef(name: "create_chart",
+            description: "Create a hand-drawn chart from tabular data. Data is tab- or comma-separated with an optional header row, e.g. 'Month\\tRevenue\\nJan\\t52\\nFeb\\t61'.",
+            schema: obj([
+                "data": str("TSV/CSV data"),
+                "chartType": strEnum("Chart type", ["bar", "line", "hbar", "step", "scatter", "lollipop"]),
+                "x": num("Optional center x"), "y": num("Optional center y"),
+            ], required: ["data", "chartType"])),
+        AgentToolDef(name: "create_table",
+            description: "Create a hand-drawn table from tabular data (TSV/CSV, first row = header).",
+            schema: obj([
+                "data": str("TSV/CSV data"),
+                "x": num("Optional center x"), "y": num("Optional center y"),
+            ], required: ["data"])),
+        AgentToolDef(name: "list_stencils",
+            description: "List the reusable stencils available to insert: bundled architecture components (servers, databases, queues, clouds…) and the user's saved stencils.",
+            schema: obj([:])),
+        AgentToolDef(name: "insert_stencil",
+            description: "Drop a stencil from the library onto the board by id (see list_stencils). Optionally position its center at (x, y).",
+            schema: obj([
+                "id": str("Stencil id from list_stencils"),
+                "x": num("Optional center x"), "y": num("Optional center y"),
+            ], required: ["id"])),
+        AgentToolDef(name: "update_elements",
+            description: "Edit existing elements: move, resize, relabel, restyle, rotate, lock. Only the provided fields change.",
+            schema: obj([
+                "updates": ["type": "array", "description": "One entry per element to change",
+                    "items": obj([
+                        "id": str("Element id"),
+                        "x": num("New x"), "y": num("New y"),
+                        "width": num("New width"), "height": num("New height"),
+                        "text": str("New text/label"),
+                        "strokeColor": str("New stroke hex"),
+                        "backgroundColor": str("New fill hex or 'transparent'"),
+                        "angle": num("Rotation in RADIANS"),
+                        "locked": ["type": "boolean"],
+                    ], required: ["id"])],
+            ], required: ["updates"])),
+        AgentToolDef(name: "delete_elements",
+            description: "Delete elements from the board by id.",
+            schema: obj(["ids": idArray("Element ids to delete")], required: ["ids"])),
+        AgentToolDef(name: "show_user",
+            description: "Select elements and bring them into the user's view (zooms to fit). Use after creating something so the user sees it.",
+            schema: obj(["ids": idArray("Element ids to highlight")], required: ["ids"])),
+        AgentToolDef(name: "boards",
+            description: "Manage boards (tabs): list them, switch to one by index, or create a new one.",
+            schema: obj([
+                "action": strEnum("What to do", ["list", "switch", "new"]),
+                "index": num("Board index for 'switch' (0-based, from 'list')"),
+            ], required: ["action"])),
+        AgentToolDef(name: "search_notes",
+            description: "Search the user's Obsidian notes vault. Queries are routed to one vault section by folder-name match before any content is scanned; unrouted queries match filenames only and the result lists the available sections so you can re-search with 'folder'. Use when the request references the user's own notes, projects, companies, or plans.",
+            schema: obj([
+                "query": str("Search terms (matched against filenames and, within a routed section, note content)"),
+                "folder": str("Optional section to search, e.g. 'Daily', 'Knowledge/Baldwin', 'Projects/<name>' — use a section name from a previous result"),
+            ], required: ["query"])),
+        AgentToolDef(name: "read_note",
+            description: "Read one note from the user's vault by the relative path returned from search_notes.",
+            schema: obj(["path": str("Vault-relative path, e.g. Projects/Foo/plan.md")],
+                        required: ["path"])),
+    ]
+
+    // MARK: Execution
+
+    /// Run one tool call; the returned string goes back to the model verbatim.
+    func execute(_ name: String, _ argsJSON: String) -> String {
+        let args = (try? JSONSerialization.jsonObject(with: Data(argsJSON.utf8)) as? [String: Any]) ?? [:]
+        func d(_ k: String) -> Double? { (args[k] as? NSNumber)?.doubleValue }
+        func s(_ k: String) -> String? { args[k] as? String }
+        func b(_ k: String) -> Bool { (args[k] as? Bool) ?? false }
+        let scene = canvas.scene
+
+        switch name {
+        case "get_board":
+            return boardJSON()
+
+        case "create_shape":
+            guard let shape = s("shape"), let x = d("x"), let y = d("y"),
+                  let w = d("width"), let h = d("height") else { return "error: missing required fields" }
+            var e = Element(type: shape == "rectangle" ? "rectangle" : shape,
+                            x: x, y: y, width: w, height: h,
+                            strokeColor: s("strokeColor") ?? "#1e1e1e",
+                            backgroundColor: s("backgroundColor") ?? "transparent",
+                            fillStyle: .solid)
+            if b("rounded") { e.roundness = Element.Roundness(type: 3) }
+            var els = [e]
+            if let label = s("label"), !label.isEmpty {
+                var t = Element(type: "text", x: x, y: y, width: w, height: h)
+                t.text = label; t.fontSize = 16; t.textAlign = "center"; t.verticalAlign = "middle"
+                t.containerId = e.id
+                els.append(t)
+            }
+            canvas.agentAdd(els)
+            return "created shape id=\(e.id)"
+
+        case "create_text":
+            guard let text = s("text"), let x = d("x"), let y = d("y") else { return "error: missing fields" }
+            let size = d("fontSize") ?? 20
+            var e = Element(type: "text", x: x, y: y, width: Double(text.count) * size * 0.6 + 8,
+                            height: size * 1.25 * Double(text.components(separatedBy: "\n").count),
+                            strokeColor: s("color") ?? "#1e1e1e")
+            e.text = text; e.fontSize = size
+            canvas.agentAdd([e])
+            return "created text id=\(e.id)"
+
+        case "create_arrow":
+            let scene = canvas.scene
+            var start: CGPoint, end: CGPoint
+            let startEl = s("startElementId").flatMap { scene.element($0) }
+            let endEl = s("endElementId").flatMap { scene.element($0) }
+            if let se = startEl { start = CGPoint(x: se.boundingRect.midX, y: se.boundingRect.midY) }
+            else if let sx = d("startX"), let sy = d("startY") { start = CGPoint(x: sx, y: sy) }
+            else { return "error: give startElementId or startX/startY" }
+            if let ee = endEl { end = CGPoint(x: ee.boundingRect.midX, y: ee.boundingRect.midY) }
+            else if let ex = d("endX"), let ey = d("endY") { end = CGPoint(x: ex, y: ey) }
+            else { return "error: give endElementId or endX/endY" }
+
+            var e = Element(type: "arrow", x: start.x, y: start.y, width: 0, height: 0,
+                            strokeColor: s("color") ?? "#1e1e1e")
+            let dx = end.x - start.x, dy = end.y - start.y
+            e.points = [[0, 0], [dx, dy]]
+            switch s("bend") ?? (b("curved") ? "curved" : "straight") {
+            case "curved":
+                e.roundness = Element.Roundness(type: 2)
+                let mx = dx / 2, my = dy / 2
+                e.points = [[0, 0], [mx - my * 0.3, my + mx * 0.3], [dx, dy]]
+            case "elbow":
+                e.elbowed = true
+                // Orthogonal route, dominant axis first.
+                e.points = abs(dx) >= abs(dy)
+                    ? [[0, 0], [dx / 2, 0], [dx / 2, dy], [dx, dy]]
+                    : [[0, 0], [0, dy / 2], [dx, dy / 2], [dx, dy]]
+            default:
+                break
+            }
+            e.endArrowhead = (s("style") == "line") ? nil : "arrow"
+            e.startBindingId = startEl?.id
+            e.endBindingId = endEl?.id
+            canvas.agentAdd([e], select: false)
+            if startEl != nil || endEl != nil { canvas.agentRebuildArrow(e.id) }
+            return "created \(s("style") ?? "arrow") id=\(e.id)"
+
+        case "create_freedraw":
+            guard let raw = args["points"] as? [[Any]], raw.count >= 2 else { return "error: need ≥2 points" }
+            let pts = raw.compactMap { p -> [Double]? in
+                guard p.count >= 2, let x = (p[0] as? NSNumber)?.doubleValue,
+                      let y = (p[1] as? NSNumber)?.doubleValue else { return nil }
+                return [x, y]
+            }
+            guard let first = pts.first else { return "error: bad points" }
+            var e = Element(type: "freedraw", x: first[0], y: first[1],
+                            strokeColor: s("color") ?? "#1e1e1e")
+            e.points = pts.map { [$0[0] - first[0], $0[1] - first[1]] }
+            e.simulatePressure = true
+            canvas.agentAdd([e], select: false)
+            return "created freedraw id=\(e.id)"
+
+        case "create_frame":
+            guard let x = d("x"), let y = d("y"), let w = d("width"), let h = d("height") else {
+                return "error: missing fields"
+            }
+            var e = Element(type: "frame", x: x, y: y, width: w, height: h)
+            e.text = s("title") ?? "Frame"
+            canvas.agentAdd([e], select: false)
+            return "created frame id=\(e.id)"
+
+        case "add_link":
+            guard let target = s("target") else { return "error: missing target" }
+            let center = (d("x") != nil && d("y") != nil)
+                ? CGPoint(x: d("x")!, y: d("y")!) : canvas.sceneCenter()
+            canvas.addLink(link: target, name: s("name") ?? (target as NSString).lastPathComponent, at: center)
+            return "added link to \(target)"
+
+        case "create_cell":
+            guard let lang = s("language"), let code = s("code") else { return "error: missing fields" }
+            canvas.insertCell(language: lang)
+            guard let id = scene.selection.first else { return "error: cell not created" }
+            canvas.agentMutate { scene.update(id: id) { $0.text = code } }
+            return "created \(lang) cell id=\(id) — use run_cell to execute"
+
+        case "run_cell":
+            guard let id = s("id"), let e = scene.element(id), e.type == "cell" else {
+                return "error: no cell with that id"
+            }
+            canvas.agentRunCell(id)
+            return "cell \(id) started — its output appears on the board under the cell (re-run get_board to read cellOutput)"
+
+        case "run_graph":
+            canvas.runGraph()
+            return "graph run started"
+
+        case "create_chart":
+            guard let data = s("data"), let type = s("chartType"),
+                  let sheet = ChartMaker.parse(data) else { return "error: data didn't parse as a table" }
+            let center = (d("x") != nil && d("y") != nil)
+                ? CGPoint(x: d("x")!, y: d("y")!) : canvas.sceneCenter()
+            let els = ChartMaker.elements(sheet, type: type, center: center)
+            canvas.agentAdd(els)
+            return "created \(type) chart (\(els.count) elements)"
+
+        case "create_table":
+            guard let data = s("data"), let cells = ChartMaker.cells(data) else {
+                return "error: data didn't parse as a table"
+            }
+            let center = (d("x") != nil && d("y") != nil)
+                ? CGPoint(x: d("x")!, y: d("y")!) : canvas.sceneCenter()
+            let els = TableMaker.elements(cells, center: center)
+            canvas.agentAdd(els)
+            return "created table (\(cells.count) rows)"
+
+        case "list_stencils":
+            var lines = StencilLibrary.systemDesign.map { "\($0.id): \($0.name)" }
+            lines += controller.customStencils.map { "\($0.id): \($0.name) (user)" }
+            lines += ["pill: start/end pill", "curved: curved connector"]
+            return lines.joined(separator: "\n")
+
+        case "insert_stencil":
+            guard let id = s("id") else { return "error: missing id" }
+            canvas.insertStencil(id)
+            let ids = Array(scene.selection)
+            if let x = d("x"), let y = d("y"), !ids.isEmpty {
+                let els = scene.elements.filter { ids.contains($0.id) }
+                let box = els.dropFirst().reduce(els[0].boundingRect) { $0.union($1.boundingRect) }
+                let dx = x - box.midX, dy = y - box.midY
+                canvas.agentMutate {
+                    for eid in ids { scene.update(id: eid) { $0.x += dx; $0.y += dy } }
+                }
+            }
+            return "inserted stencil \(id) (\(ids.count) elements: \(ids.prefix(3).joined(separator: ", "))…)"
+
+        case "update_elements":
+            guard let updates = args["updates"] as? [[String: Any]] else { return "error: missing updates" }
+            var changed = 0
+            canvas.agentMutate {
+                for u in updates {
+                    guard let id = u["id"] as? String, scene.element(id) != nil else { continue }
+                    scene.update(id: id) { e in
+                        if let v = (u["x"] as? NSNumber)?.doubleValue { e.x = v }
+                        if let v = (u["y"] as? NSNumber)?.doubleValue { e.y = v }
+                        if let v = (u["width"] as? NSNumber)?.doubleValue { e.width = v }
+                        if let v = (u["height"] as? NSNumber)?.doubleValue { e.height = v }
+                        if let v = u["text"] as? String { e.text = v }
+                        if let v = u["strokeColor"] as? String { e.strokeColor = v }
+                        if let v = u["backgroundColor"] as? String { e.backgroundColor = v }
+                        if let v = (u["angle"] as? NSNumber)?.doubleValue { e.angle = v }
+                        if let v = u["locked"] as? Bool { e.locked = v }
+                    }
+                    changed += 1
+                }
+            }
+            return "updated \(changed) element(s)"
+
+        case "delete_elements":
+            guard let ids = args["ids"] as? [String] else { return "error: missing ids" }
+            var removed = 0
+            canvas.agentMutate {
+                for id in ids where scene.element(id) != nil {
+                    scene.remove(id: id); removed += 1
+                }
+            }
+            return "deleted \(removed) element(s)"
+
+        case "show_user":
+            guard let ids = args["ids"] as? [String] else { return "error: missing ids" }
+            canvas.agentShow(ids)
+            return "shown"
+
+        case "boards":
+            switch s("action") {
+            case "list":
+                let names = listBoards()
+                let cur = currentBoard()
+                return names.enumerated().map { "\($0.offset)\($0.offset == cur ? " (current)" : ""): \($0.element)" }
+                    .joined(separator: "\n")
+            case "switch":
+                guard let i = d("index").map(Int.init), i >= 0, i < listBoards().count else {
+                    return "error: bad index"
+                }
+                switchBoard(i)
+                return "switched to board \(i)"
+            case "new":
+                newBoard()
+                return "created new board"
+            default:
+                return "error: action must be list/switch/new"
+            }
+
+        case "search_notes":
+            guard let query = s("query"), !query.isEmpty else { return "error: missing query" }
+            let result = NotesVault.search(query, scope: s("folder"))
+            var out = result.scope.map { "scope: \($0)\n" }
+                ?? "scope: whole vault, filenames only (pass 'folder' to search content)\n"
+            out += result.hits.isEmpty
+                ? "no notes matched \"\(query)\""
+                : result.hits.map { "\($0.relativePath) — \($0.snippet)" }.joined(separator: "\n")
+            if result.scope == nil {
+                out += "\nsections: " + result.sections.joined(separator: ", ")
+            }
+            return out
+
+        case "read_note":
+            guard let path = s("path"), !path.isEmpty else { return "error: missing path" }
+            return NotesVault.read(path) ?? "error: note not found or unreadable: \(path)"
+
+        default:
+            return "error: unknown tool \(name)"
+        }
+    }
+
+    /// Compact JSON snapshot of the board for the model.
+    private func boardJSON() -> String {
+        let scene = canvas.scene
+        let center = canvas.sceneCenter()
+        var els: [[String: Any]] = []
+        for e in scene.elements.prefix(150) where !e.isDeleted {
+            var d: [String: Any] = [
+                "id": e.id, "type": e.type,
+                "x": Int(e.x.rounded()), "y": Int(e.y.rounded()),
+                "w": Int(e.width.rounded()), "h": Int(e.height.rounded()),
+            ]
+            if let t = e.text, !t.isEmpty { d["text"] = String(t.prefix(200)) }
+            if let l = e.link { d["link"] = l }
+            if abs(e.angle) > 0.001 { d["angle"] = (e.angle * 100).rounded() / 100 }
+            if e.locked { d["locked"] = true }
+            if let c = e.containerId { d["labelOf"] = c }
+            if let sb = e.startBindingId { d["from"] = sb }
+            if let eb = e.endBindingId { d["to"] = eb }
+            if let lang = e.cellLanguage { d["language"] = lang }
+            if let out = e.cellOutput, !out.isEmpty { d["cellOutput"] = String(out.prefix(500)) }
+            els.append(d)
+        }
+        let doc: [String: Any] = [
+            "viewportCenter": ["x": Int(center.x), "y": Int(center.y)],
+            "selection": Array(scene.selection),
+            "elementCount": scene.elements.count,
+            "elements": els,
+        ]
+        let data = (try? JSONSerialization.data(withJSONObject: doc)) ?? Data("{}".utf8)
+        return String(data: data, encoding: .utf8) ?? "{}"
+    }
+}

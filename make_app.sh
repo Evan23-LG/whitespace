@@ -25,6 +25,7 @@ fi
 
 # Bundled resources (hand-drawn Excalifont for exact Excalidraw text metrics).
 [ -f Resources/Excalifont.ttf ] && cp Resources/Excalifont.ttf "$APP/Contents/Resources/"
+[ -f Resources/MagicCrayon.png ] && cp Resources/MagicCrayon.png "$APP/Contents/Resources/"
 
 # App icon: generate AppIcon.icns from AppIcon.png (all required sizes).
 ICON_PLIST=""
@@ -73,7 +74,18 @@ ${ICON_PLIST}
 </plist>
 PLIST
 
-# Ad-hoc codesign so macOS will run it locally without Gatekeeper friction.
-codesign --force --deep --sign - "$APP" 2>/dev/null || true
+# Sign with the Developer ID when available — a stable identity keeps Keychain
+# ACLs (the BYOK AI key) trusted across rebuilds. Ad-hoc identities change on
+# every build, which forced a keychain password prompt on each AI request.
+DEVID="${DEVID:-Developer ID Application: ZACHARY PHILIP POWERS (3Q5YCK6M5B)}"
+if security find-identity -v -p codesigning 2>/dev/null | grep -q "Developer ID Application"; then
+    find "$APP/Contents/Frameworks" \( -name "*.framework" -o -name "*.dylib" -o -name "*.xpc" \) 2>/dev/null | while read -r f; do
+        codesign --force --options runtime --sign "$DEVID" "$f" 2>/dev/null || true
+    done
+    codesign --force --deep --options runtime --sign "$DEVID" "$APP"
+else
+    # Fallback: ad-hoc so macOS will still run it locally without Gatekeeper friction.
+    codesign --force --deep --sign - "$APP" 2>/dev/null || true
+fi
 
 echo "Built $APP"

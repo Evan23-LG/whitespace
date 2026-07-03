@@ -29,6 +29,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var sidebar: RightSidebarWindow!
     private let exportWheel = ChartWheelWindow()   // ⌘E: pick an export format
     private var styleSaver: AnyCancellable?        // persists the style panel as it changes
+    private let agentEngine = AgentEngine()        // BYOK AI chat
+    private var chat: ChatWindow!
 
     private var autosaveItem: DispatchWorkItem?
     private var pendingOpenURL: URL?
@@ -124,6 +126,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.clearBoardAction = { [weak self] in self?.canvas.clearBoard() }
         controller.saveNowAction = { [weak self] in self?.saveNow() }
         controller.openExportAction = { [weak self] in self?.openExportWheel() }
+
+        // BYOK AI chat: give the agent every board tool, dock the panel
+        // bottom-right (it collapses to a sparkle bubble).
+        agentEngine.tools = BoardTools(
+            canvas: canvas, controller: controller,
+            listBoards: { [weak self] in self?.boards.map(\.name) ?? [] },
+            currentBoard: { [weak self] in self?.currentBoard ?? 0 },
+            switchBoard: { [weak self] i in self?.selectBoard(i) },
+            newBoard: { [weak self] in self?.addBoard() })
+        chat = ChatWindow(engine: agentEngine)
+        canvas.onAskAI = { [weak self] ids in self?.chat.openPrompt(selection: ids) }
 
         // Restore the last-used drawing style (pen color, sloppiness, pressure…)
         // and persist future changes, debounced so slider drags don't thrash.
@@ -252,28 +265,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         saveNow()
     }
 
-    /// First launch only: offer to open Whitespace automatically at login.
+    /// First launch only: offer to open Whitespace automatically at login,
+    /// then to keep itself updated automatically (in that order).
     private func promptLaunchAtLoginIfNeeded() {
-        guard !Settings.askedLaunchAtLogin, !LoginItem.isEnabled else { return }
+        let needLogin = !Settings.askedLaunchAtLogin && !LoginItem.isEnabled
+        let needUpdates = !Settings.askedAutoUpdates
+        guard needLogin || needUpdates else { return }
         Settings.askedLaunchAtLogin = true
+        Settings.askedAutoUpdates = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-            let alert = NSAlert()
-            alert.messageText = "Open Whitespace at login?"
-            alert.informativeText = "Whitespace lives in your menu bar and on the desktop. Launch it automatically each time you log in? You can change this anytime from the menu-bar menu."
-            alert.addButton(withTitle: "Open at Login")
-            alert.addButton(withTitle: "Not Now")
             // The canvas sits on the desktop layer, so a plain modal can hide
-            // behind the active app. Briefly become a regular app so the prompt
-            // is guaranteed frontmost, then drop back to menu-bar-only — unless
+            // behind the active app. Briefly become a regular app so the prompts
+            // are guaranteed frontmost, then drop back to menu-bar-only — unless
             // this is the first session, which keeps its Dock icon throughout.
             NSApp.setActivationPolicy(.regular)
             NSApp.activate(ignoringOtherApps: true)
-            let choose = alert.runModal() == .alertFirstButtonReturn
-            if !self.firstSessionDock { NSApp.setActivationPolicy(.accessory) }
-            if choose {
-                LoginItem.setEnabled(true)
-                self.menuBar.refreshLoginItem()
+            if needLogin {
+                let alert = NSAlert()
+                alert.messageText = "Open Whitespace at login?"
+                alert.informativeText = "Whitespace lives in your menu bar and on the desktop. Launch it automatically each time you log in? You can change this anytime from the menu-bar menu."
+                alert.addButton(withTitle: "Open at Login")
+                alert.addButton(withTitle: "Not Now")
+                if alert.runModal() == .alertFirstButtonReturn {
+                    LoginItem.setEnabled(true)
+                    self.menuBar.refreshLoginItem()
+                }
             }
+            if needUpdates {
+                let alert = NSAlert()
+                alert.messageText = "Keep Whitespace up to date automatically?"
+                alert.informativeText = "New versions download in the background and install on relaunch — no interruptions. You can change this anytime from the menu-bar menu."
+                alert.addButton(withTitle: "Enable Auto-Updates")
+                alert.addButton(withTitle: "Not Now")
+                let updater = self.updaterController.updater
+                if alert.runModal() == .alertFirstButtonReturn {
+                    updater.automaticallyChecksForUpdates = true
+                    updater.automaticallyDownloadsUpdates = true
+                } else {
+                    // Answered here — Sparkle shouldn't re-ask with its own
+                    // permission dialog later.
+                    updater.automaticallyChecksForUpdates = false
+                }
+            }
+            if !self.firstSessionDock { NSApp.setActivationPolicy(.accessory) }
         }
     }
 
@@ -282,6 +316,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                      modifiers: Settings.editMods) { [weak self] in self?.toggleEdit() }
         HotKeyCenter.shared.register(id: 2, keyCode: Settings.paletteKeyCode,
                                      modifiers: Settings.paletteMods) { [weak self] in self?.togglePalette() }
+        // ⌘I summons the AI prompt. NOTE: global — overrides italics in other
+        // apps while Whitespace runs (user's explicit choice).
+        HotKeyCenter.shared.register(id: 3, keyCode: UInt32(kVK_ANSI_I),
+                                     modifiers: UInt32(cmdKey)) { [weak self] in
+            self?.chat.toggleFromHotkey()
+        }
     }
 
     /// The screen the cursor is currently on (the desktop the user is using).
@@ -327,9 +367,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func setPalette(_ show: Bool) {
         if show {
             topToolbar.show(); inspector.show()
+            chat?.show()
         } else {
             topToolbar.hide(); inspector.hide()
             cheatSheet.hide(); searchWindow?.close()
+            chat?.hide()
         }
     }
 

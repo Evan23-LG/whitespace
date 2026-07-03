@@ -38,7 +38,9 @@ final class DesktopWindow: NSWindow {
         hasShadow = false
         level = Self.desktopLevel
         ignoresMouseEvents = true
-        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        // Pinned to the Space it was created on — swiping to another desktop
+        // leaves the whiteboard behind rather than following you everywhere.
+        collectionBehavior = [.stationary, .ignoresCycle]
         isReleasedWhenClosed = false
         setFrame(screen.frame, display: true)
     }
@@ -56,8 +58,14 @@ final class DesktopWindow: NSWindow {
         let activeLevel = Settings.keepDesktopIcons ? Self.desktopLevel : Self.editLevel
         level = editing ? activeLevel : Self.desktopLevel
         if editing {
+            // Summon the board to whichever desktop the user invoked it on,
+            // then re-pin so a swipe to another Space leaves it behind.
+            collectionBehavior = [.moveToActiveSpace, .stationary, .ignoresCycle]
             makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
+            DispatchQueue.main.async { [weak self] in
+                self?.collectionBehavior = [.stationary, .ignoresCycle]
+            }
         } else {
             resignKey()
             orderFront(nil)

@@ -32,6 +32,10 @@ final class CanvasView: NSView {
     /// Called when a `.excalidraw` file is dropped/opened — load it as a board.
     var onOpenFile: ((URL) -> Void)?
 
+    /// Called by the context menu's "Ask AI…" with the selected element ids —
+    /// opens the assistant prompt scoped to that selection.
+    var onAskAI: (([String]) -> Void)?
+
     /// Whiteboard backdrop opacity. Idle is *always* transparent — drawings float
     /// on the wallpaper — so leaving edit mode is a clean on/off flip. Only the
     /// edit-mode backdrop is configurable (light wash / solid / transparent).
@@ -67,6 +71,11 @@ final class CanvasView: NSView {
     /// member can be remapped from the group's original box to the dragged one.
     private struct ElementSnap { var rect: CGRect; var points: [CGPoint]?; var fontSize: Double? }
     private var groupSnap: [String: ElementSnap] = [:]
+
+    /// A single freedraw's original points, captured when its resize begins.
+    /// Remapping must run from this snapshot each frame — remapping from the
+    /// live (already-scaled) points compounds distortion as the drag continues.
+    private var resizeSnapPoints: [CGPoint]?
 
     /// Last arrow-key nudge time — presses within a burst share one undo step.
     private var lastNudgeTime: CFTimeInterval = 0
@@ -729,6 +738,7 @@ final class CanvasView: NSView {
         default:
             break
         }
+        resizeSnapPoints = nil
         drag = .none
     }
 
@@ -817,6 +827,7 @@ final class CanvasView: NSView {
                 let hp = rotatedHandleView(h, e)
                 if hypot(viewPt.x - hp.x, viewPt.y - hp.y) <= 7 {
                     scene.beginEdit()
+                    resizeSnapPoints = e.type == "freedraw" ? e.absolutePoints : nil
                     drag = .resize(id: id, handle: h, start: e.boundingRect)
                     return
                 }
@@ -1111,9 +1122,12 @@ final class CanvasView: NSView {
         case "freedraw":
             // Remap every point from the old bounding box into the world-pinned
             // new box (newX/newY), so rotated strokes don't drift while resizing.
+            // Source points come from the drag-start snapshot — using the live
+            // (already-scaled) points would compound distortion each frame.
             let sx = start.width > 0.5 ? r.width / start.width : 1
             let sy = start.height > 0.5 ? r.height / start.height : 1
-            let pts = element.absolutePoints.map { pt in
+            let source = resizeSnapPoints ?? element.absolutePoints
+            let pts = source.map { pt in
                 CGPoint(x: newX + (pt.x - start.minX) * sx,
                         y: newY + (pt.y - start.minY) * sy)
             }
@@ -1195,6 +1209,41 @@ final class CanvasView: NSView {
     /// Scene-space point at the visible center (for seeding content at launch).
     func sceneCenter() -> CGPoint {
         camera.viewToScene(CGPoint(x: bounds.midX, y: bounds.midY))
+    }
+
+    // MARK: Agent surface (BYOK AI chat) — the minimal public API BoardTools
+    // drives. One undo step per call; repaint + selection state handled here.
+
+    /// Add elements as one undoable action; optionally select them.
+    func agentAdd(_ els: [Element], select: Bool = true) {
+        guard !els.isEmpty else { return }
+        scene.beginEdit()
+        for e in els { scene.add(e) }
+        if select { scene.selection = Set(els.map(\.id)) }
+        controller.tool = .select
+        updateSelectionState()
+        startDropAnimation(ids: Set(els.map(\.id)))
+        needsDisplay = true
+    }
+
+    /// Arbitrary scene mutation as one undoable action.
+    func agentMutate(_ body: () -> Void) {
+        scene.beginEdit()
+        body()
+        renderer.invalidateAll()
+        updateSelectionState()
+        needsDisplay = true
+    }
+
+    func agentRunCell(_ id: String) { runCell(id) }
+    func agentRebuildArrow(_ id: String) { rebuildArrow(id); renderer.invalidate(id); needsDisplay = true }
+
+    /// Select the given elements and bring them into view.
+    func agentShow(_ ids: [String]) {
+        scene.selection = Set(ids)
+        updateSelectionState()
+        if let first = ids.first, ids.count == 1 { focusElement(first) } else { zoomToFit() }
+        needsDisplay = true
     }
 
     func boardDidChange() {
@@ -1353,27 +1402,38 @@ final class CanvasView: NSView {
     override func menu(for event: NSEvent) -> NSMenu? {
         guard isEditing else { return nil }
         let p = camera.viewToScene(viewPoint(event))
-        // Any element carrying a link gets a menu — local files/images expose
-        // Finder actions; every link (URL included) can become a QR code.
-        guard let hit = scene.hitTest(p, tolerance: 8 / camera.zoom),
-              let link = hit.link else { return nil }
-        scene.selection = [hit.id]; updateSelectionState(); needsDisplay = true
-        contextLink = link
-        let isURL = link.contains("://")
-        let localPath = isURL ? nil : (link as NSString).expandingTildeInPath
-        contextPath = localPath
-        let fileExists = localPath.map { FileManager.default.fileExists(atPath: $0) } ?? false
-
-        let menu = NSMenu()
-        menu.addItem(withTitle: "Open", action: #selector(ctxOpen), keyEquivalent: "")
-        if fileExists {
-            menu.addItem(withTitle: "Quick Look", action: #selector(ctxQuickLook), keyEquivalent: "")
-            menu.addItem(withTitle: "Reveal in Finder", action: #selector(ctxReveal), keyEquivalent: "")
+        let hit = scene.hitTest(p, tolerance: 8 / camera.zoom)
+        // Right-clicking an element outside the current selection retargets to
+        // it; right-clicking inside a multi-selection keeps the group.
+        if let hit, !scene.selection.contains(hit.id) {
+            scene.selection = [hit.id]; updateSelectionState(); needsDisplay = true
         }
-        menu.addItem(.separator())
-        menu.addItem(withTitle: "Create QR Code", action: #selector(ctxQRCode), keyEquivalent: "")
-        menu.addItem(.separator())
-        menu.addItem(withTitle: "Delete", action: #selector(ctxDelete), keyEquivalent: "")
+        let menu = NSMenu()
+        // Link-carrying elements expose file/URL actions.
+        if let hit, let link = hit.link {
+            contextLink = link
+            let isURL = link.contains("://")
+            let localPath = isURL ? nil : (link as NSString).expandingTildeInPath
+            contextPath = localPath
+            let fileExists = localPath.map { FileManager.default.fileExists(atPath: $0) } ?? false
+            menu.addItem(withTitle: "Open", action: #selector(ctxOpen), keyEquivalent: "")
+            if fileExists {
+                menu.addItem(withTitle: "Quick Look", action: #selector(ctxQuickLook), keyEquivalent: "")
+                menu.addItem(withTitle: "Reveal in Finder", action: #selector(ctxReveal), keyEquivalent: "")
+            }
+            menu.addItem(.separator())
+            menu.addItem(withTitle: "Create QR Code", action: #selector(ctxQRCode), keyEquivalent: "")
+            menu.addItem(.separator())
+        }
+        // Any selection (single hit or marquee) can be handed to the assistant.
+        if !scene.selection.isEmpty {
+            let n = scene.selection.count
+            menu.addItem(withTitle: n == 1 ? "Ask AI About This…" : "Ask AI About These \(n)…",
+                         action: #selector(ctxAskAI), keyEquivalent: "")
+            menu.addItem(.separator())
+            menu.addItem(withTitle: "Delete", action: #selector(ctxDelete), keyEquivalent: "")
+        }
+        guard !menu.items.isEmpty else { return nil }
         menu.items.forEach { $0.target = self }
         return menu
     }
@@ -1394,6 +1454,7 @@ final class CanvasView: NSView {
         addImage(path: png, at: at)
     }
     @objc private func ctxDelete() { deleteSelectionAction() }
+    @objc private func ctxAskAI() { onAskAI?(Array(scene.selection)) }
 
     private func makeElement(type: String, x: Double, y: Double, width: Double, height: Double) -> Element {
         let s = controller.style
@@ -1425,8 +1486,13 @@ final class CanvasView: NSView {
             if let ff = e.fontFamily { controller.style.fontFamily = ff }
             controller.style.rounded = e.roundness != nil
             controller.style.elbowArrow = e.elbowed
-            controller.style.startArrowhead = e.startArrowhead ?? "none"
-            controller.style.endArrowhead = e.endArrowhead ?? "none"
+            // Only arrows carry arrowhead style — reflecting nil from shapes
+            // would flip the default to "none" and new arrows would draw
+            // headless from then on.
+            if e.type == "arrow" {
+                controller.style.startArrowhead = e.startArrowhead ?? "none"
+                controller.style.endArrowhead = e.endArrowhead ?? "none"
+            }
             if e.type == "freedraw" { controller.style.pressureSensitive = e.simulatePressure ?? true }
         }
     }
@@ -1496,7 +1562,13 @@ final class CanvasView: NSView {
     private func deleteSelectionAction() {
         guard !scene.selection.isEmpty else { return }
         scene.beginEdit()
-        scene.selection.forEach { renderer.invalidate($0) }
+        let sel = scene.selection
+        sel.forEach { renderer.invalidate($0) }
+        // Bound labels are cascade-deleted with their container — drop their
+        // cached paths too so nothing ghosts.
+        for t in scene.elements where t.containerId.map(sel.contains) == true {
+            renderer.invalidate(t.id)
+        }
         scene.removeSelected()
         updateSelectionState()
     }
