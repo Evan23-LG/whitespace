@@ -3,6 +3,16 @@
 Deferred polish and ideas, roughly by value. (Bugs go straight into commits,
 not here.)
 
+## v0.4 headline
+- [ ] **Float as a Window** — toggle the board between the desktop layer and a
+      normal floating window (same window: swap styleMask/level/frame, keep the
+      canvas + camera). Trigger: menu-bar item + rebindable hotkey (~⌥⌘F) +
+      toolbar button — deliberately NOT bare Escape (esc is the universal
+      "cancel" and must never rearrange the world). Window mode remembers its
+      frame; ⌥⌘W or the toggle returns it to the desktop. Palette docks
+      near/inside the window in that mode. Use cases: sketch next to docs,
+      screen-share just the board, Stage Manager.
+
 ## UI / UX
 - [ ] Board Appearance: continuous **opacity slider** for the edit-mode wash
       (today: three presets — Light wash / Solid white / Transparent)
