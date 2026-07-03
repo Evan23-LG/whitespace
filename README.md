@@ -15,7 +15,7 @@
 
 ## Install
 
-**[⬇ Download Whitespace.dmg](https://github.com/zpphxd/whitespace/releases/latest)** — signed & notarized, auto-updates, 2.8 MB. Apple Silicon, macOS 13+.
+**[⬇ Download Whitespace.dmg](https://github.com/zpphxd/whitespace/releases/latest)** — signed & notarized, auto-updates, 3.1 MB. Apple Silicon, macOS 13+.
 
 Or build from source:
 
