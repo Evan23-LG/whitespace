@@ -68,6 +68,9 @@ final class CanvasView: NSView {
     private struct ElementSnap { var rect: CGRect; var points: [CGPoint]?; var fontSize: Double? }
     private var groupSnap: [String: ElementSnap] = [:]
 
+    /// Last arrow-key nudge time — presses within a burst share one undo step.
+    private var lastNudgeTime: CFTimeInterval = 0
+
     // Stencil-drop pop-in: the dropped ids scale/fade in about their center.
     private var dropAnim: (ids: Set<String>, center: CGPoint, start: CFTimeInterval)?
     private var dropAnimTimer: Timer?
@@ -594,6 +597,9 @@ final class CanvasView: NSView {
         case .rotate(let id, let center, let offset):
             let a = atan2(p.y - center.y, p.x - center.x)
             scene.update(id: id) { $0.angle = Double(a - offset) }
+            // Keep the bound label co-rotated and attached arrows re-routed.
+            syncBoundTexts(to: [id])
+            rebuildArrowsBound(to: [id])
         case .lasso:
             lassoPoints.append(p); needsDisplay = true
         case .laser:
@@ -610,6 +616,7 @@ final class CanvasView: NSView {
             let r = container.rect
             scene.update(id: t.id) { e in
                 e.x = r.minX; e.y = r.minY; e.width = r.width; e.height = r.height
+                e.angle = container.angle   // label box matches the shape, so same pivot
             }
             renderer.invalidate(t.id)
         }
@@ -716,6 +723,9 @@ final class CanvasView: NSView {
         case .resizeGroup:
             reassignFrameMembership(Set(groupSnap.keys))
             groupSnap = [:]
+        case .rotate(let id, _, _):
+            syncBoundTexts(to: [id])
+            rebuildArrowsBound(to: [id])
         default:
             break
         }
@@ -1099,12 +1109,13 @@ final class CanvasView: NSView {
 
         switch element.type {
         case "freedraw":
-            // Remap every point from the old bounding box to the new one.
+            // Remap every point from the old bounding box into the world-pinned
+            // new box (newX/newY), so rotated strokes don't drift while resizing.
             let sx = start.width > 0.5 ? r.width / start.width : 1
             let sy = start.height > 0.5 ? r.height / start.height : 1
             let pts = element.absolutePoints.map { pt in
-                CGPoint(x: r.minX + (pt.x - start.minX) * sx,
-                        y: r.minY + (pt.y - start.minY) * sy)
+                CGPoint(x: newX + (pt.x - start.minX) * sx,
+                        y: newY + (pt.y - start.minY) * sy)
             }
             guard let origin = pts.first else { return }
             scene.update(id: id) { e in
@@ -1181,6 +1192,11 @@ final class CanvasView: NSView {
     }
 
     /// Called after switching boards: drop cached paths and clear selection UI.
+    /// Scene-space point at the visible center (for seeding content at launch).
+    func sceneCenter() -> CGPoint {
+        camera.viewToScene(CGPoint(x: bounds.midX, y: bounds.midY))
+    }
+
     func boardDidChange() {
         renderer.invalidateAll()
         commitText()
@@ -1502,8 +1518,11 @@ final class CanvasView: NSView {
 
     /// Paste in-app elements (offset), or system-clipboard text as a text box.
     private func paste() {
-        scene.beginEdit()
+        // NOTE: beginEdit happens per-branch — the chart-wheel path defers its
+        // snapshot to the wheel's completion so a cancelled paste (or the wait
+        // for a pick) doesn't leave a phantom no-op undo step.
         if !clipboard.isEmpty {
+            scene.beginEdit()
             var newIds: [String] = []
             for var e in clipboard {
                 e.id = UUID().uuidString
@@ -1532,6 +1551,7 @@ final class CanvasView: NSView {
                 }
                 return
             }
+            scene.beginEdit()
             insertTextBox(str, center: center)
         }
         updateSelectionState()
@@ -1686,6 +1706,28 @@ final class CanvasView: NSView {
             case 125: panCanvas(0, -40); return  // down
             default: break
             }
+        }
+        // Plain arrows nudge the selection (1pt, ⇧ = 10pt). A burst of presses
+        // coalesces into one undo step.
+        if !scene.selection.isEmpty, !cmd, !option,
+           [123, 124, 125, 126].contains(Int(event.keyCode)) {
+            let step: Double = shift ? 10 : 1
+            let (dx, dy): (Double, Double) = switch Int(event.keyCode) {
+            case 123: (-step, 0)
+            case 124: (step, 0)
+            case 126: (0, -step)
+            default:  (0, step)
+            }
+            let now = CACurrentMediaTime()
+            if now - lastNudgeTime > 0.8 { scene.beginEdit() }
+            lastNudgeTime = now
+            for id in scene.selection {
+                scene.update(id: id) { $0.x += dx; $0.y += dy }
+            }
+            rebuildArrowsBound(to: scene.selection)
+            syncBoundTexts(to: scene.selection)
+            needsDisplay = true
+            return
         }
         switch event.keyCode {
         case 51, 117: deleteSelectionAction(); return // delete / fwd-delete
@@ -2162,6 +2204,7 @@ final class CanvasView: NSView {
 
     private func beginEditingCell(_ e: Element) {
         commitText(); commitCellEdit()
+        scene.beginEdit()   // snapshot so the committed code change is undoable
         scene.selection = [e.id]
         updateSelectionState()
         let r = e.rect

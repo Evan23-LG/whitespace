@@ -25,7 +25,10 @@ final class ElementRenderer {
     private var cellIds: Set<String> = []
 
     func invalidate(_ id: String) { cache.removeValue(forKey: id); freehandCache.removeValue(forKey: id) }
-    func invalidateAll() { cache.removeAll(); freehandCache.removeAll() }
+    func invalidateAll() {
+        cache.removeAll(); freehandCache.removeAll()
+        imageCache.removeAll()   // re-read linked images (file may have changed on disk)
+    }
 
     func draw(scene: Scene, camera: Camera, in ctx: CGContext, hiding: Set<String> = []) {
         ctx.saveGState()

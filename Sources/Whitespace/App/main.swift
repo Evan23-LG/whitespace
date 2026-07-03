@@ -51,6 +51,26 @@ if let idx = CommandLine.arguments.firstIndex(of: "--render-dmg-bg"),
     DMGBackground.run(to: CommandLine.arguments[idx + 1])
     exit(0)
 }
+if let idx = CommandLine.arguments.firstIndex(of: "--render-welcome"),
+   idx + 1 < CommandLine.arguments.count {
+    let elements = WelcomeBoard.elements(center: CGPoint(x: 720, y: 420))
+    let width = 1440, height = 840
+    if let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                           bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                           bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+        ctx.setFillColor(NSColor.white.cgColor)
+        ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        ctx.translateBy(x: 0, y: CGFloat(height)); ctx.scaleBy(x: 1, y: -1)
+        BackgroundPattern.draw("dots", bounds: CGRect(x: 0, y: 0, width: width, height: height),
+                               camera: Camera(), in: ctx)
+        ElementRenderer().draw(scene: Scene(elements: elements), camera: Camera(), in: ctx)
+        if let img = ctx.makeImage(),
+           let data = NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:]) {
+            try? data.write(to: URL(fileURLWithPath: CommandLine.arguments[idx + 1]))
+        }
+    }
+    exit(0)
+}
 if CommandLine.arguments.contains("--test-resize") {
     func rot(_ p: CGPoint, _ c: CGPoint, _ a: CGFloat) -> CGPoint {
         let s = sin(a), co = cos(a), dx = p.x - c.x, dy = p.y - c.y

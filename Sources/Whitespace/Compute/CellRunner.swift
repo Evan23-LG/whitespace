@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 /// Executes a live cell's source with the local interpreter and returns its
 /// combined output. The source is passed as an argument (`-c` / `-e`) so the
@@ -68,9 +69,24 @@ enum CellRunner {
                 if !input.isEmpty { writeH.write(Data(input.utf8)) }
                 try? writeH.close()
             }
+            // Watchdog: a runaway cell (`while True: pass`) must not pin a GCD
+            // worker forever — terminate it after the timeout and say so.
+            let timeout: TimeInterval = 60
+            let timedOut = OSAllocatedUnfairLock(initialState: false)
+            let watchdog = DispatchWorkItem { [weak proc] in
+                guard let proc, proc.isRunning else { return }
+                timedOut.withLock { $0 = true }
+                proc.terminate()
+            }
+            DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: watchdog)
             let data = outPipe.fileHandleForReading.readDataToEndOfFile()
             proc.waitUntilExit()
+            watchdog.cancel()
             let text = String(data: data, encoding: .utf8) ?? ""
+            if timedOut.withLock({ $0 }) {
+                return Result(output: text + "\n⏱ timed out after \(Int(timeout))s and was terminated",
+                              failed: true)
+            }
             return Result(output: text.isEmpty ? "(no output)" : text,
                           failed: proc.terminationStatus != 0)
         } catch {

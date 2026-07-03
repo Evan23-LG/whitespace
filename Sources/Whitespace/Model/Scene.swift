@@ -132,8 +132,10 @@ final class Scene {
     }
 
     /// Elements whose bounding box intersects a scene-space marquee rect.
+    /// Locked elements and bound labels are excluded (same rules as hitTest),
+    /// so a marquee can't move what a click can't.
     func elements(in rect: CGRect) -> [Element] {
-        elements.filter { rect.intersects($0.boundingRect) }
+        elements.filter { !$0.locked && $0.containerId == nil && rect.intersects($0.boundingRect) }
     }
 
     private func notify() { onChange?() }

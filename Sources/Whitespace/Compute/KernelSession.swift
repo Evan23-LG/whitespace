@@ -49,6 +49,22 @@ final class KernelSession: @unchecked Sendable {
             guard !d.isEmpty else { return }
             self?.queue.async { self?.ingest(d) }
         }
+        // A crashed/killed interpreter must not stall the queue forever: fail
+        // the in-flight job (and everything queued behind it) so cells stop
+        // spinning, and clean up the driver temp script.
+        proc.terminationHandler = { [weak self] _ in
+            guard let self else { return }
+            self.queue.async {
+                let note = "⚠️ kernel exited unexpectedly — Restart Kernels to continue"
+                let dead = KernelResult(
+                    text: self.pendingOutput.isEmpty ? note : self.pendingOutput + "\n" + note,
+                    failed: true, mimeType: nil, mimeData: nil)
+                if let done = self.current { self.current = nil; done(dead) }
+                let stranded = self.waiting; self.waiting.removeAll()
+                for job in stranded { job.done(dead) }
+            }
+            try? FileManager.default.removeItem(at: url)
+        }
         do { try proc.run() } catch { return nil }
     }
 

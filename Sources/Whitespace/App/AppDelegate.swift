@@ -34,6 +34,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var pendingOpenURL: URL?
 
     /// Open a `.excalidraw` passed via `open -a Whitespace <file>` (or Finder).
+    /// Runs on ANY exit path — Sparkle relaunch, logout, shutdown — not just the
+    /// menu-bar Quit. Flushes the pending autosave debounce and the style
+    /// debounce, and terminates kernel child processes cleanly.
+    func applicationWillTerminate(_ notification: Notification) {
+        autosaveItem?.cancel()
+        saveNow()
+        Settings.savedStyle = controller.style
+        Kernels.shared.restartAll()
+    }
+
     func application(_ sender: NSApplication, openFile filename: String) -> Bool {
         let url = URL(fileURLWithPath: filename)
         guard url.pathExtension.lowercased() == "excalidraw" else { return false }
@@ -196,7 +206,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         if let url = pendingOpenURL { pendingOpenURL = nil; openExcalidraw(url) }
 
+        seedWelcomeIfNeeded()
         promptLaunchAtLoginIfNeeded()
+    }
+
+    /// First run only: seed a hand-drawn welcome board — onboarding made of
+    /// ordinary elements the user deletes like anything else. Lands on the
+    /// first board if it's still empty, otherwise on its own "Welcome" tab.
+    private func seedWelcomeIfNeeded() {
+        guard !Settings.welcomeSeeded else { return }
+        Settings.welcomeSeeded = true
+        let els = WelcomeBoard.elements(center: canvas.sceneCenter())
+        if boards.count == 1 && scene.elements.isEmpty {
+            scene.load(els)
+            boards[0].elements = els
+            canvas.boardDidChange()
+        } else {
+            boards[currentBoard].elements = scene.elements
+            boards.append(BoardDoc(name: "Welcome", elements: els))
+            currentBoard = boards.count - 1
+            scene.load(els)
+            canvas.boardDidChange()
+            controller.tabs = boards.map(\.name)
+            controller.currentTab = currentBoard
+        }
+        saveNow()
     }
 
     /// First launch only: offer to open Whitespace automatically at login.
@@ -343,10 +377,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             a.runModal()
             return
         }
+        // Skip stencils already in the library (same name + same element count),
+        // so re-importing a pack doesn't duplicate everything.
         var lib = controller.customStencils
-        lib.append(contentsOf: imported)
+        var seen = Set(lib.map { "\($0.name.lowercased())|\($0.elements.count)" })
+        var added = 0, skipped = 0
+        for s in imported {
+            let key = "\(s.name.lowercased())|\(s.elements.count)"
+            if seen.contains(key) { skipped += 1; continue }
+            seen.insert(key)
+            lib.append(s)
+            added += 1
+        }
         controller.customStencils = lib
         PersonalLibraryStore.save(lib)
+        if skipped > 0 {
+            let a = NSAlert()
+            a.messageText = "Imported \(added) stencil\(added == 1 ? "" : "s")"
+            a.informativeText = "Skipped \(skipped) already in your library."
+            a.runModal()
+        }
     }
 
     /// Remove a saved custom stencil and persist the change.
@@ -476,8 +526,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func closeBoard(_ index: Int) {
         guard boards.count > 1, index >= 0, index < boards.count else { return }
+        // Flush in-flight edits first — otherwise closing a DIFFERENT tab
+        // reloads the current board from its stale stored copy.
+        if index != currentBoard { boards[currentBoard].elements = scene.elements }
         boards.remove(at: index)
-        currentBoard = min(currentBoard, boards.count - 1)
+        if index < currentBoard {
+            currentBoard -= 1                       // same board, shifted down
+        } else {
+            currentBoard = min(currentBoard, boards.count - 1)
+        }
         scene.load(boards[currentBoard].elements)
         canvas.boardDidChange()
         controller.tabs = boards.map(\.name)

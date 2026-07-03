@@ -10,7 +10,19 @@ enum Export {
     static func contentBounds(_ elements: [Element]) -> CGRect? {
         let live = elements.filter { !$0.isDeleted }
         guard let first = live.first else { return nil }
-        return live.dropFirst().reduce(first.boundingRect) { $0.union($1.boundingRect) }
+        return live.dropFirst().reduce(rotatedEnvelope(first)) { $0.union(rotatedEnvelope($1)) }
+    }
+
+    /// Axis-aligned box that contains the element even when rotated, so
+    /// exports don't clip shapes at the frame edge.
+    private static func rotatedEnvelope(_ e: Element) -> CGRect {
+        let r = e.boundingRect
+        guard abs(e.angle) > 0.0001 else { return r }
+        let c = CGPoint(x: r.midX, y: r.midY)
+        let s = abs(sin(e.angle)), co = abs(cos(e.angle))
+        let w = r.width * co + r.height * s
+        let h = r.width * s + r.height * co
+        return CGRect(x: c.x - w / 2, y: c.y - h / 2, width: w, height: h)
     }
 
     // MARK: PNG
@@ -52,7 +64,17 @@ enum Export {
 
         """
         for e in elements where !e.isDeleted {
-            out += svgElement(e)
+            // Rotated elements get an SVG rotate() about their center — the
+            // per-element markup is generated in unrotated coordinates.
+            if abs(e.angle) > 0.0001 {
+                let r = e.boundingRect
+                let deg = e.angle * 180 / .pi
+                out += "<g transform=\"rotate(\(num(deg)) \(num(r.midX)) \(num(r.midY)))\">\n"
+                out += svgElement(e)
+                out += "</g>\n"
+            } else {
+                out += svgElement(e)
+            }
         }
         out += "</svg>\n"
         return out

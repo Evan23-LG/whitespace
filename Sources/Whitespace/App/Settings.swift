@@ -22,6 +22,13 @@ enum Settings {
         static let boardPattern = "boardPattern"
         static let askedLaunchAtLogin = "askedLaunchAtLogin"
         static let currentStyle = "currentStyle"
+        static let welcomeSeeded = "welcomeSeeded"
+    }
+
+    /// Whether the first-run welcome board has been seeded (once, ever).
+    static var welcomeSeeded: Bool {
+        get { defaults.bool(forKey: Key.welcomeSeeded) }
+        set { defaults.set(newValue, forKey: Key.welcomeSeeded) }
     }
 
     /// Last-used drawing style (stroke, sloppiness, pen pressure, …), restored

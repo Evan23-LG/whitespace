@@ -14,11 +14,23 @@ enum ChartMaker {
 
     // MARK: Parsing
 
-    /// A number with optional currency symbol, percent, and thousands commas.
+    /// A number with optional currency symbol, percent, thousands commas — and
+    /// European decimal commas ("1,5" = 1.5; "1,234" still reads as thousands).
     static func parseNumber(_ s: String) -> Double? {
         var t = s.trimmingCharacters(in: .whitespaces)
         guard !t.isEmpty else { return nil }
-        for c in ["$", "€", "£", "¥", "₩", "%", ","] { t = t.replacingOccurrences(of: c, with: "") }
+        for c in ["$", "€", "£", "¥", "₩", "%"] { t = t.replacingOccurrences(of: c, with: "") }
+        if t.contains(","), !t.contains(".") {
+            let parts = t.components(separatedBy: ",")
+            // A single comma NOT followed by exactly 3 digits is a decimal point.
+            if parts.count == 2, parts[1].count != 3 {
+                t = t.replacingOccurrences(of: ",", with: ".")
+            } else {
+                t = t.replacingOccurrences(of: ",", with: "")   // thousands
+            }
+        } else {
+            t = t.replacingOccurrences(of: ",", with: "")
+        }
         return Double(t)
     }
 

@@ -10,8 +10,8 @@ struct InspectorView: View {
     @State private var renameText = ""
     @FocusState private var renameFocused: Bool
 
-    private let strokeSwatches = ["#1e1e1e", "#e03131", "#2f9e44", "#1971c2", "#f08c00"]
-    private let bgSwatches = ["transparent", "#ffc9c9", "#b2f2bb", "#a5d8ff", "#ffec99"]
+    private let strokeSwatches = ["#1e1e1e", "#e03131", "#2f9e44", "#1971c2", "#f08c00", "#6965db"]
+    private let bgSwatches = ["transparent", "#ffc9c9", "#b2f2bb", "#a5d8ff", "#ffec99", "#d0bfff"]
     private let shortcutHints: [(key: String, label: String)] = [
         ("V", "Select"), ("R", "Rect"), ("O", "Oval"), ("A", "Arrow"),
         ("T", "Text"), ("P", "Draw"), ("⌘Z", "Undo"), ("⌫", "Delete"),
