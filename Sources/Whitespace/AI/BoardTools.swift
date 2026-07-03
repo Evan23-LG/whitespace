@@ -415,6 +415,12 @@ final class BoardTools {
         }
     }
 
+    /// Live count of undeleted elements — lets the engine skip the snapshot on
+    /// an empty board.
+    func currentElementCount() -> Int {
+        canvas.scene.elements.lazy.filter { !$0.isDeleted }.count
+    }
+
     /// Compact JSON snapshot of the board for the model.
     private func boardJSON() -> String {
         let scene = canvas.scene

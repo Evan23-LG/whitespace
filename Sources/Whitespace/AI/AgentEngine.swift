@@ -24,57 +24,46 @@ final class AgentEngine: ObservableObject {
     private var task: Task<Void, Never>?
     private let maxToolRounds = 48
 
+    /// Short bounded memory: the last few (prompt, reply) exchanges as plain
+    /// text — no tool churn, no stale board snapshots — so conversational
+    /// follow-ups ("make it bigger") work without input tokens growing per
+    /// prompt. Only the current prompt carries the live board snapshot.
+    private var recent: [(user: String, assistant: String)] = []
+    private let maxMemory = 2
+    private var pendingUserText = ""
+
     private var systemPrompt: String {
         """
         You are the drawing assistant inside Whitespace, a hand-drawn (Excalidraw-style) \
-        whiteboard that lives on the user's macOS desktop. You operate the board with tools.
+        macOS desktop whiteboard. You operate the board with tools.
 
-        ROLE. Before drawing, step into the role of whoever would architect what was asked: \
-        a systems architect for infrastructure, a UX designer for flows, an analyst for data, \
-        a teacher for explanations. Design the diagram the way that expert would.
+        Take the role of whoever would architect the request (systems architect, UX \
+        designer, data analyst, teacher). Open your reply with a 2–4 line design spec — \
+        layout and WHY each visual choice — AND your first batch of tool calls in the SAME \
+        response; never a prose-only turn. Batch calls: all shapes in one turn, then all \
+        arrows the next (arrows need returned ids). Keep prose short.
 
-        SPEC FIRST, THEN ACT IMMEDIATELY. Open your first reply with a 3–6 line design spec, \
-        and include your first batch of tool calls IN THE SAME RESPONSE — never spend a \
-        whole turn on prose alone: \
-        what you'll draw, the layout direction, and WHY each visual choice — e.g. "ellipses \
-        for actors/start-end, rectangles for services, diamonds for decisions, dashed lines \
-        for async or optional paths, solid arrows for direct dependencies, blue = client \
-        tier, green = data tier." Then execute it. Visual vocabulary available: shapes \
-        rectangle/ellipse/diamond (rounded: true softens rectangles), strokeStyle solid/\
-        dashed/dotted, arrows bound to element ids (curved: true for organic flow), lines \
-        for undirected association, frames to group a zone with a title.
+        Vocabulary: shapes rectangle/ellipse/diamond (rounded:true softens rectangles); \
+        strokeStyle solid/dashed/dotted; arrows bound to element ids (bend straight/curved/\
+        elbow); lines for undirected links; frames to group a titled zone. Convention: \
+        ellipses = start/end/actors, rectangles = steps/services, diamonds = decisions, \
+        dashed = async/optional, solid arrows = dependencies.
 
-        BATCH YOUR TOOL CALLS. Issue many tool calls in a single response — all the shapes \
-        in one turn, then all the arrows in the next (arrows need the returned shape ids). \
-        One call at a time wastes rounds and can cut the drawing off before the connectors.
+        Rules:
+        • Every flowchart node MUST connect via an id-bound arrow or line — no floating \
+        nodes. Pick ONE bend geometry per diagram (elbow for org/system charts, curved for \
+        organic flows, straight for short hops) and stay consistent.
+        • Systems/infra: call list_stencils and prefer built-in components (load balancer, \
+        CDN, DNS, cache, queue, DBs, auth, clients…) over hand-drawn boxes. Charts → \
+        create_chart, tables → create_table, code → create_cell/run_cell.
+        • Personal requests (the user's notes/projects/companies/plans) → search_notes / \
+        read_note against their vault, then ground the diagram in it.
 
-        FLOWCHARTS ARE CONNECTED. Every node in a flowchart or diagram must be linked with \
-        an arrow (directed) or line (undirected) bound to element ids — never leave nodes \
-        floating. Choose the connector geometry deliberately and say why in your spec: \
-        bend "straight" for short direct hops, "curved" for organic flows or to avoid \
-        crossings, "elbow" (right-angle) for structured diagrams — org charts, system \
-        architecture, anything grid-aligned. Pick ONE geometry per diagram and stay \
-        consistent.
-
-        LIBRARY FIRST. For systems/infra diagrams call list_stencils and prefer the built-in \
-        components (load balancer, CDN, DNS, cache, message queue, relational/document/graph \
-        DBs, object storage, app cluster, auth, web/mobile client…) over hand-drawn boxes — \
-        they look better and read instantly. Charts → create_chart, tabular data → \
-        create_table, runnable code → create_cell (+ run_cell).
-
-        USER CONTEXT. When the request references the user's notes, projects, companies, \
-        plans, or anything personal, call search_notes / read_note (their Obsidian vault: \
-        Daily journal, Projects, Knowledge, Life) and ground the diagram in what you find.
-
-        CANVAS. Coordinates: scene points, y grows DOWNWARD, (x,y) is an element's top-left \
-        corner. A fresh board snapshot (viewport center, selection, elements) is attached \
-        to every user message — do NOT call get_board first; only call it to re-check after \
-        your own edits. Place new content near the viewport center. Typical shapes are \
-        120–220 points wide; leave 60+ points between shapes so arrows breathe. Give shapes \
-        labels rather than separate text; finish with show_user. Pastel fills: #a5d8ff \
-        blue, #b2f2bb green, #ffc9c9 red, #ffec99 yellow, #d0bfff violet.
-
-        Keep prose replies short — the spec plus the board is the deliverable.
+        Canvas: scene points, y DOWN, (x,y) = top-left. A board snapshot rides with each \
+        message — do NOT call get_board first; only after your own edits. Place near the \
+        viewport center; shapes ~120–220pt wide, 60+pt apart. Label shapes inline; finish \
+        with show_user. Pastel fills #a5d8ff blue, #b2f2bb green, #ffc9c9 red, #ffec99 \
+        yellow, #d0bfff violet.
         """
     }
 
@@ -84,6 +73,16 @@ final class AgentEngine: ObservableObject {
     func send(_ text: String) {
         guard !busy else { return }
         entries.append(ChatEntry(kind: .user, text: text))
+        pendingUserText = text
+        // Rebuild the transcript from bounded memory (compact text only), then
+        // this prompt. Input stays flat instead of growing every prompt; the
+        // full tool churn from prior prompts is dropped — only the current one
+        // carries the live board snapshot.
+        turns.removeAll()
+        for ex in recent {
+            turns.append(.user(ex.user))
+            turns.append(.assistant(text: ex.assistant, toolCalls: []))
+        }
         var message = text
         if !pendingSelection.isEmpty {
             message += "\n\n(The user has selected these elements on the board: "
@@ -92,8 +91,11 @@ final class AgentEngine: ObservableObject {
             pendingSelection = []
         }
         // Attach the board snapshot so the model can act on the first round
-        // instead of spending a full request on get_board.
-        if let board = tools?.execute("get_board", "{}") {
+        // instead of spending a request on get_board — but skip it on an empty
+        // board (nothing to reference; saves ~600 tokens on the common "draw me
+        // X from scratch" prompt).
+        if let board = tools?.execute("get_board", "{}"),
+           (tools?.currentElementCount() ?? 0) > 0 {
             message += "\n\n<board_snapshot>\n\(board)\n</board_snapshot>"
         }
         turns.append(.user(message))
@@ -114,20 +116,16 @@ final class AgentEngine: ObservableObject {
         cancel()
         entries.removeAll()
         turns.removeAll()
+        recent.removeAll()
     }
 
-    /// Cap transcript growth: every request re-bills the whole history, so an
-    /// endless session gets expensive even with caching. Cut at a user-turn
-    /// boundary so tool_use/tool_result pairs stay intact.
-    private func trimHistory() {
-        let cap = 40
-        guard turns.count > cap else { return }
-        var idx = turns.count - cap
-        while idx < turns.count {
-            if case .user = turns[idx] { break }
-            idx += 1
-        }
-        if idx > 0, idx < turns.count { turns.removeFirst(idx) }
+    /// Commit this exchange to bounded memory (kept compact — no tool churn),
+    /// dropping the oldest once past the window.
+    private func remember(reply: String) {
+        let trimmed = reply.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !pendingUserText.isEmpty, !trimmed.isEmpty else { return }
+        recent.append((user: pendingUserText, assistant: trimmed))
+        if recent.count > maxMemory { recent.removeFirst(recent.count - maxMemory) }
     }
 
     private func runLoop() async {
@@ -136,7 +134,6 @@ final class AgentEngine: ObservableObject {
             entries.append(ChatEntry(kind: .error, text: AgentError.notConfigured.localizedDescription))
             return
         }
-        trimHistory()
         var usage = AgentUsage()
         defer {
             if usage.input + usage.output + usage.cacheRead > 0 {
@@ -167,7 +164,7 @@ final class AgentEngine: ObservableObject {
             if !response.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 entries.append(ChatEntry(kind: .assistant, text: response.text))
             }
-            guard !response.toolCalls.isEmpty else { return }   // done
+            if response.toolCalls.isEmpty { remember(reply: response.text); return }   // done
 
             var results: [AgentToolResult] = []
             for call in response.toolCalls {
