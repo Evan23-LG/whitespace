@@ -224,9 +224,11 @@ struct InspectorView: View {
                                         set: { controller.style.pressureSensitive = $0; apply() }))
                     }
                 }
-                if contextType == "rectangle" {
-                    section("Edges") {
-                        TextSegment(options: [(value: false, label: "Sharp"), (value: true, label: "Round")],
+                if ["rectangle", "diamond", "line", "arrow"].contains(contextType) {
+                    let isEdge = contextType == "line" || contextType == "arrow"
+                    section(isEdge ? "Curve" : "Edges") {
+                        TextSegment(options: [(value: false, label: isEdge ? "Straight" : "Sharp"),
+                                              (value: true, label: isEdge ? "Curved" : "Round")],
                                     selection: Binding<Bool>(
                                         get: { controller.style.rounded },
                                         set: { controller.style.rounded = $0; apply() }))

@@ -583,12 +583,18 @@ final class ElementRenderer {
             .font: font, .foregroundColor: color.withAlphaComponent(opacity),
         ]
         let lineHeight = CGFloat(e.lineHeight ?? 1.25) * size
-        // Bound (container) text is centered in the shape and wraps to it; free
-        // text renders its explicit newlines only — Excalidraw never soft-wraps
-        // free text (its width is derived from content), and wrapping it here
-        // clipped the last character whenever our font metrics ran a hair wide.
+        // Bound (container) text is centered in the shape and wraps to it. Free
+        // text renders its explicit newlines at full width UNLESS the user gave
+        // it a fixed width by dragging a side handle (autoResize == false), in
+        // which case it wraps to that width — matching Excalidraw.
         let centered = e.containerId != nil
-        let wrapWidth: CGFloat = (centered && e.width > 8) ? max(CGFloat(e.width) - 16, 24) : 100_000
+        let fixedWidth = !centered && e.autoResize == false && e.width > 8
+        let wrapWidth: CGFloat
+        if centered {
+            wrapWidth = e.width > 8 ? max(CGFloat(e.width) - 16, 24) : 100_000
+        } else {
+            wrapWidth = fixedWidth ? max(CGFloat(e.width) - 4, 24) : 100_000
+        }
 
         // Build wrapped lines.
         var lines: [CTLine] = []

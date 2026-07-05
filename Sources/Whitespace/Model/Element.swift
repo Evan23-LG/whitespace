@@ -62,6 +62,10 @@ struct Element: Codable, Identifiable, Equatable {
     var containerId: String?
     var originalText: String?
     var lineHeight: Double?
+    /// Free text sizing mode (Excalidraw parity). nil/true = box tracks content
+    /// (typing grows it); false = fixed wrap width, text reflows to `width`
+    /// (set when the user drags a left/right resize handle).
+    var autoResize: Bool?
     /// Excalidraw image reference (key into the file's `files` map). Whitespace
     /// renders images from `link`; kept so imported library images can be
     /// materialized to disk on import.
@@ -132,6 +136,7 @@ struct Element: Codable, Identifiable, Equatable {
         containerId: String? = nil,
         originalText: String? = nil,
         lineHeight: Double? = nil,
+        autoResize: Bool? = nil,
         fileId: String? = nil,
         cellLanguage: String? = nil,
         cellOutput: String? = nil,
@@ -159,6 +164,7 @@ struct Element: Codable, Identifiable, Equatable {
         self.text = text; self.fontSize = fontSize; self.fontFamily = fontFamily
         self.textAlign = textAlign; self.verticalAlign = verticalAlign
         self.containerId = containerId; self.originalText = originalText; self.lineHeight = lineHeight
+        self.autoResize = autoResize
         self.fileId = fileId
         self.cellLanguage = cellLanguage; self.cellOutput = cellOutput
         self.cellExecCount = cellExecCount; self.cellFailed = cellFailed
@@ -214,6 +220,7 @@ struct Element: Codable, Identifiable, Equatable {
         containerId = try? c.decodeIfPresent(String.self, forKey: .containerId)
         originalText = try? c.decodeIfPresent(String.self, forKey: .originalText)
         lineHeight = try? c.decodeIfPresent(Double.self, forKey: .lineHeight)
+        autoResize = try? c.decodeIfPresent(Bool.self, forKey: .autoResize)
         fileId = try? c.decodeIfPresent(String.self, forKey: .fileId)
         cellLanguage = try? c.decodeIfPresent(String.self, forKey: .cellLanguage)
         cellOutput = try? c.decodeIfPresent(String.self, forKey: .cellOutput)
