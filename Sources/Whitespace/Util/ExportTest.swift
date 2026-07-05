@@ -83,5 +83,13 @@ enum ExportTest {
         } else {
             FileHandle.standardError.write(Data("SVG export returned nil\n".utf8))
         }
+        let htmlURL = URL(fileURLWithPath: dir).appendingPathComponent("export_test.html")
+        if let html = Export.html(elements, title: "Export Test") {
+            try? html.write(to: htmlURL, atomically: true, encoding: .utf8)
+            let embedded = html.contains("@font-face") ? "with embedded font" : "NO EMBEDDED FONT"
+            FileHandle.standardError.write(Data("HTML \(html.count) chars (\(embedded)) -> \(htmlURL.path)\n".utf8))
+        } else {
+            FileHandle.standardError.write(Data("HTML export returned nil\n".utf8))
+        }
     }
 }

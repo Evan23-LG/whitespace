@@ -57,4 +57,26 @@ enum Fonts {
 
     /// SVG font-family stack for export.
     static func cssFamily(_ family: Int) -> String { "\(option(family).psName), sans-serif" }
+
+    /// Locate the bundled Excalifont TTF (app bundle first, then dev-harness
+    /// repo-relative paths — same search as `registerBundled`).
+    private static func excalifontURL() -> URL? {
+        var urls: [URL] = []
+        if let u = Bundle.main.url(forResource: "Excalifont", withExtension: "ttf") { urls.append(u) }
+        let exe = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
+        urls.append(exe.appendingPathComponent("../../Resources/Excalifont.ttf").standardizedFileURL)
+        urls.append(URL(fileURLWithPath: "Resources/Excalifont.ttf"))
+        return urls.first { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    /// An `@font-face` rule with Excalifont base64-embedded, so exported SVG/HTML
+    /// renders the hand-drawn font anywhere — the font isn't installed system-wide,
+    /// only bundled in the app. Every other export font is a macOS system face,
+    /// so only this one needs embedding. Empty string if the TTF can't be found.
+    static func embeddedFontFaceCSS() -> String {
+        guard let url = excalifontURL(), let data = try? Data(contentsOf: url) else { return "" }
+        let b64 = data.base64EncodedString()
+        return "@font-face{font-family:\"Excalifont\";font-style:normal;font-weight:400;"
+            + "src:url(data:font/ttf;base64,\(b64)) format(\"truetype\");}"
+    }
 }

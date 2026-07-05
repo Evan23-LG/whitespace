@@ -57,10 +57,14 @@ enum Export {
     static func svg(_ elements: [Element]) -> String? {
         guard let bounds = contentBounds(elements) else { return nil }
         let f = bounds.insetBy(dx: -pad, dy: -pad)
+        // Embed the hand-drawn font so exported SVG/HTML renders it anywhere
+        // (Excalifont is bundled, not installed system-wide).
+        let fontFace = Fonts.embeddedFontFaceCSS()
+        let defs = fontFace.isEmpty ? "" : "<defs><style>\(fontFace)</style></defs>\n"
         var out = """
         <svg xmlns="http://www.w3.org/2000/svg" width="\(num(f.width))" height="\(num(f.height))" \
         viewBox="\(num(f.minX)) \(num(f.minY)) \(num(f.width)) \(num(f.height))">
-        <rect x="\(num(f.minX))" y="\(num(f.minY))" width="\(num(f.width))" height="\(num(f.height))" fill="#ffffff"/>
+        \(defs)<rect x="\(num(f.minX))" y="\(num(f.minY))" width="\(num(f.width))" height="\(num(f.height))" fill="#ffffff"/>
 
         """
         for e in elements where !e.isDeleted {
@@ -186,6 +190,20 @@ enum Export {
         s.replacingOccurrences(of: "</", with: "<\\/")
     }
 
+    /// MIME type for an embedded image, by extension.
+    private static func imageMIME(_ path: String) -> String? {
+        switch (path as NSString).pathExtension.lowercased() {
+        case "png": return "image/png"
+        case "jpg", "jpeg": return "image/jpeg"
+        case "gif": return "image/gif"
+        case "heic": return "image/heic"
+        case "tiff", "tif": return "image/tiff"
+        case "bmp": return "image/bmp"
+        case "webp": return "image/webp"
+        default: return nil
+        }
+    }
+
     private static func svgElement(_ e: Element) -> String {
         let stroke = e.strokeColor
         let opacity = e.opacity / 100
@@ -200,6 +218,15 @@ enum Export {
                 s += line.htmlEscaped + "</text>\n"
             }
             return s
+        case "image":
+            // Embed the raster as a data URI so the export is self-contained —
+            // a file:// href wouldn't load when the HTML is moved or reopened.
+            guard let path = e.link,
+                  let data = try? Data(contentsOf: URL(fileURLWithPath: (path as NSString).expandingTildeInPath)),
+                  let mime = imageMIME(path) else { return "" }
+            let b64 = data.base64EncodedString()
+            return "<image x=\"\(num(e.x))\" y=\"\(num(e.y))\" width=\"\(num(e.width))\" height=\"\(num(e.height))\" "
+                + "href=\"data:\(mime);base64,\(b64)\" preserveAspectRatio=\"xMidYMid meet\" opacity=\"\(num(opacity))\"/>\n"
         case "file":
             let size = e.fontSize ?? 16
             let color = Settings.linkColor
