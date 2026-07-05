@@ -41,6 +41,7 @@ enum WelcomeBoard {
         // Up-right toward the menu-bar scribble.
         arrow([[0, 0], [110, -48], [214, -92]], 1020, 132)
         text("Whitespace lives in the menu bar\n(the scribble icon)", 950, 160, size: 16, color: "#6965db", width: 320)
+        text("Want an AI model to draw here? That menu →\nAI Model Connection (MCP) sets it up.", 950, 225, size: 16, color: "#6965db", width: 340)
 
         // ── Hotkey sticky note ──────────────────────────────────────────
         let (cx, cy) = at(455, 315)
