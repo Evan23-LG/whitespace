@@ -64,7 +64,16 @@ enum NotesVault {
     /// bounded in depth and entries so it never dumps a 1,300-note vault.
     static func tree(under folder: String? = nil, maxDepth: Int = 2, maxEntries: Int = 200) -> String {
         let fm = FileManager.default
-        let start = folder.map { root.appendingPathComponent($0) } ?? root
+        let base = root.resolvingSymlinksInPath()
+        var start = base
+        if let folder {
+            // Contain to the vault — reject "../" escapes and symlinks out.
+            let candidate = root.appendingPathComponent(folder).resolvingSymlinksInPath()
+            guard candidate.path == base.path || candidate.path.hasPrefix(base.path + "/") else {
+                return "error: folder is outside the vault"
+            }
+            start = candidate
+        }
         guard fm.fileExists(atPath: start.path) else { return "no such folder: \(folder ?? "/")" }
         var lines: [String] = []
         var count = 0

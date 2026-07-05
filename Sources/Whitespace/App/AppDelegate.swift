@@ -615,7 +615,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard boards.indices.contains(index),
               let x = boards[index].viewX, let y = boards[index].viewY,
               let z = boards[index].zoom else { return }
-        canvas.cameraState = (CGPoint(x: x, y: y), CGFloat(z))
+        // Clamp zoom — a corrupted/zero value would divide-by-zero every hit-test.
+        let zoom = max(Camera.minZoom, min(Camera.maxZoom, CGFloat(z)))
+        canvas.cameraState = (CGPoint(x: x, y: y), zoom)
     }
 
     private func selectBoard(_ index: Int) {
@@ -649,6 +651,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func openExcalidraw(_ url: URL) {
         let elements = DocumentStore.load(from: url)
         boards[currentBoard].elements = scene.elements
+        stashCamera()   // keep the board we're leaving's viewport
         let name = url.deletingPathExtension().lastPathComponent
         boards.append(BoardDoc(name: name.isEmpty ? "Opened" : name, elements: elements))
         currentBoard = boards.count - 1
@@ -674,6 +677,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func moveBoard(_ from: Int, _ to: Int) {
         guard from != to, boards.indices.contains(from), boards.indices.contains(to) else { return }
         boards[currentBoard].elements = scene.elements
+        stashCamera()   // reorder doesn't change what board you're on — keep its viewport
         let curId = boards[currentBoard].id
         let moved = boards.remove(at: from)
         boards.insert(moved, at: to)
@@ -716,9 +720,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func closeBoard(_ index: Int) {
         guard boards.count > 1, index >= 0, index < boards.count else { return }
-        // Flush in-flight edits first — otherwise closing a DIFFERENT tab
-        // reloads the current board from its stale stored copy.
-        if index != currentBoard { boards[currentBoard].elements = scene.elements }
+        // Flush in-flight edits + viewport first — otherwise closing a DIFFERENT
+        // tab reloads the current board from its stale stored copy.
+        if index != currentBoard { boards[currentBoard].elements = scene.elements; stashCamera() }
         boards.remove(at: index)
         if index < currentBoard {
             currentBoard -= 1                       // same board, shifted down
@@ -727,6 +731,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         scene.load(boards[currentBoard].elements)
         canvas.boardDidChange()
+        restoreCamera(currentBoard)   // land on the destination board's viewport
         controller.tabs = boards.map(\.name)
         controller.currentTab = currentBoard
         saveNow()
@@ -863,7 +868,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Never clobber: append a counter if the base already exists.
         let fm = FileManager.default
         var stem = base, n = 2
-        while fm.fileExists(atPath: dir.appendingPathComponent("\(stem).png").path) {
+        while fm.fileExists(atPath: dir.appendingPathComponent("\(stem).png").path)
+            || fm.fileExists(atPath: dir.appendingPathComponent("\(stem).excalidraw").path) {
             stem = "\(base) (\(n))"; n += 1
         }
         let png = dir.appendingPathComponent("\(stem).png")

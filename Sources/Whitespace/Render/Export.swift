@@ -59,7 +59,7 @@ enum Export {
         let f = bounds.insetBy(dx: -pad, dy: -pad)
         // Embed the hand-drawn font so exported SVG/HTML renders it anywhere
         // (Excalifont is bundled, not installed system-wide).
-        let fontFace = Fonts.embeddedFontFaceCSS()
+        let fontFace = Fonts.embeddedFontFaceCSS
         let defs = fontFace.isEmpty ? "" : "<defs><style>\(fontFace)</style></defs>\n"
         var out = """
         <svg xmlns="http://www.w3.org/2000/svg" width="\(num(f.width))" height="\(num(f.height))" \
@@ -204,8 +204,19 @@ enum Export {
         }
     }
 
+    /// Only emit colors that can't break out of an SVG/HTML attribute — a
+    /// crafted strokeColor/backgroundColor (e.g. via the MCP client) must not be
+    /// able to inject markup into an exported file that's later opened in a
+    /// browser. Anything not a hex/keyword falls back to the default ink.
+    private static func safeColor(_ c: String) -> String {
+        if c == "transparent" || c == "none" { return c }
+        if c.range(of: #"^#[0-9a-fA-F]{3,8}$"#, options: .regularExpression) != nil { return c }
+        return "#1e1e1e"
+    }
+
     private static func svgElement(_ e: Element) -> String {
-        let stroke = e.strokeColor
+        let stroke = safeColor(e.strokeColor)
+        let bg = safeColor(e.backgroundColor)
         let opacity = e.opacity / 100
         switch e.type {
         case "text":
@@ -229,7 +240,7 @@ enum Export {
                 + "href=\"data:\(mime);base64,\(b64)\" preserveAspectRatio=\"xMidYMid meet\" opacity=\"\(num(opacity))\"/>\n"
         case "file":
             let size = e.fontSize ?? 16
-            let color = Settings.linkColor
+            let color = safeColor(Settings.linkColor)
             let display = e.linkDisplayIcon + (e.text ?? "file")
             return "<text x=\"\(num(e.x))\" y=\"\(num(e.y + size))\" font-family=\"Bradley Hand, cursive\" font-size=\"\(num(size))\" fill=\"\(color)\" opacity=\"\(num(opacity))\">\(display.htmlEscaped)</text>\n"
         case "freedraw":
@@ -239,10 +250,10 @@ enum Export {
             let drawable = makeDrawable(e)
             var s = ""
             if let fill = drawable.fill {
-                if drawable.fillIsSolid, e.backgroundColor != "transparent" {
-                    s += "<path d=\"\(svgData(fill))\" fill=\"\(e.backgroundColor)\" opacity=\"\(num(opacity))\"/>\n"
-                } else if e.backgroundColor != "transparent" {
-                    s += "<path d=\"\(svgData(fill))\" stroke=\"\(e.backgroundColor)\" fill=\"none\" stroke-width=\"\(num(drawable.fillWeight))\" stroke-linecap=\"round\" opacity=\"\(num(opacity))\"/>\n"
+                if drawable.fillIsSolid, bg != "transparent" {
+                    s += "<path d=\"\(svgData(fill))\" fill=\"\(bg)\" opacity=\"\(num(opacity))\"/>\n"
+                } else if bg != "transparent" {
+                    s += "<path d=\"\(svgData(fill))\" stroke=\"\(bg)\" fill=\"none\" stroke-width=\"\(num(drawable.fillWeight))\" stroke-linecap=\"round\" opacity=\"\(num(opacity))\"/>\n"
                 }
             }
             s += "<path d=\"\(svgData(drawable.outline))\" stroke=\"\(stroke)\" fill=\"none\" stroke-width=\"\(num(e.strokeWidth))\" stroke-linecap=\"round\" stroke-linejoin=\"round\" opacity=\"\(num(opacity))\"/>\n"

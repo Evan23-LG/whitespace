@@ -73,10 +73,12 @@ enum Fonts {
     /// renders the hand-drawn font anywhere — the font isn't installed system-wide,
     /// only bundled in the app. Every other export font is a macOS system face,
     /// so only this one needs embedding. Empty string if the TTF can't be found.
-    static func embeddedFontFaceCSS() -> String {
+    /// Computed once (the font never changes at runtime) so repeated exports
+    /// don't re-read ~100 KB from disk on the main thread.
+    static let embeddedFontFaceCSS: String = {
         guard let url = excalifontURL(), let data = try? Data(contentsOf: url) else { return "" }
         let b64 = data.base64EncodedString()
         return "@font-face{font-family:\"Excalifont\";font-style:normal;font-weight:400;"
             + "src:url(data:font/ttf;base64,\(b64)) format(\"truetype\");}"
-    }
+    }()
 }

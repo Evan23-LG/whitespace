@@ -12,8 +12,10 @@ import Network
 /// @unchecked Sendable: all mutable state (listener, port) is confined to the
 /// private serial `queue`; the handler hop is explicitly to the main actor.
 final class MCPServer: @unchecked Sendable {
-    /// Tools withheld from external clients (code execution).
-    static let withheld: Set<String> = ["run_cell", "run_graph"]
+    /// Tools withheld from external clients: code execution, and planting
+    /// runnable code cells (an external model shouldn't leave executable content
+    /// a user might later run by hand).
+    static let withheld: Set<String> = ["run_cell", "run_graph", "create_cell"]
 
     private let handler: MCPHandler
     private let token: String
@@ -44,12 +46,10 @@ final class MCPServer: @unchecked Sendable {
             params.requiredLocalEndpoint = .hostPort(host: .ipv4(.loopback), port: nwPort)
             guard let l = try? NWListener(using: params) else { continue }
             l.newConnectionHandler = { [weak self] conn in self?.accept(conn) }
-            l.stateUpdateHandler = { [weak self] state in
-                switch state {
-                case .ready: self?.port = candidate
-                case .failed(let e): Log.write("MCP listener failed on \(candidate): \(e)")
-                default: break
-                }
+            // port is set synchronously below; the handler only logs failures
+            // (writing port here too would be an unsynchronized cross-thread write).
+            l.stateUpdateHandler = { state in
+                if case .failed(let e) = state { Log.write("MCP listener failed on \(candidate): \(e)") }
             }
             l.start(queue: queue)
             listener = l
@@ -70,22 +70,27 @@ final class MCPServer: @unchecked Sendable {
 
     // MARK: HTTP
 
+    /// Hard cap on a single request (headers + body). Anything larger is a
+    /// malformed/hostile client — drop it rather than grow the buffer unbounded.
+    private static let maxRequestBytes = 4 * 1024 * 1024
+
     private func accept(_ conn: NWConnection) {
         // Loopback-only: drop any connection not originating from localhost.
-        if case let .hostPort(host, _) = conn.endpoint {
-            let ok: Bool
-            switch host {
-            case .ipv4(let a): ok = a.isLoopback
-            case .ipv6(let a): ok = a.isLoopback
-            default: ok = false
-            }
-            if !ok { conn.cancel(); return }
+        guard case let .hostPort(host, _) = conn.endpoint else { conn.cancel(); return }
+        let ok: Bool
+        switch host {
+        case .ipv4(let a): ok = a.isLoopback
+        case .ipv6(let a): ok = a.isLoopback
+        default: ok = false
         }
+        guard ok else { conn.cancel(); return }
         conn.start(queue: queue)
         receive(conn, buffer: Data())
     }
 
     private func receive(_ conn: NWConnection, buffer: Data) {
+        // Bound total accumulation so a slow/oversized client can't OOM the app.
+        guard buffer.count <= Self.maxRequestBytes else { conn.cancel(); return }
         conn.receive(minimumIncompleteLength: 1, maximumLength: 1 << 16) { [weak self] data, _, isDone, error in
             guard let self else { return }
             var buf = buffer
@@ -121,6 +126,7 @@ final class MCPServer: @unchecked Sendable {
                 contentLength = Int(line.dropFirst("content-length:".count).trimmingCharacters(in: .whitespaces)) ?? 0
             }
         }
+        contentLength = min(max(contentLength, 0), maxRequestBytes)   // don't trust the header
         let body = buf[sep.upperBound...]
         if body.count < contentLength { return .incomplete }
         return .request(method: method, auth: auth, body: Data(body.prefix(contentLength)))
@@ -133,14 +139,22 @@ final class MCPServer: @unchecked Sendable {
         guard auth == "Bearer \(token)" else { send(conn, status: "401 Unauthorized", json: nil); return }
 
         Task { @MainActor [weak self] in
-            let response = self?.handler.handle(body)   // nil for notifications
-            self?.send(conn, status: "200 OK", json: response ?? Data())
+            guard let self else { return }
+            if let response = self.handler.handle(body) {
+                self.send(conn, status: "200 OK", json: response)
+            } else {
+                // A JSON-RPC notification gets no response body — the MCP spec
+                // requires 202 Accepted, not a 200 with an empty object.
+                self.send(conn, status: "202 Accepted", json: nil)
+            }
         }
     }
 
     private func send(_ conn: NWConnection, status: String, json: Data?) {
         var header = "HTTP/1.1 \(status)\r\n"
-        header += "Access-Control-Allow-Origin: *\r\n"
+        // Localhost origins only — no wildcard (defense against a web page in the
+        // browser reaching this server, though the token is the real gate).
+        header += "Access-Control-Allow-Origin: http://127.0.0.1\r\n"
         header += "Access-Control-Allow-Headers: authorization, content-type\r\n"
         header += "Connection: close\r\n"
         if let json, !json.isEmpty {
@@ -159,7 +173,9 @@ final class MCPServer: @unchecked Sendable {
 /// the live BoardTools on the main actor.
 @MainActor
 final class MCPHandler {
-    unowned let tools: BoardTools
+    // Strong ref (no cycle — BoardTools holds canvas/controller unowned): keeps
+    // an in-flight request from trapping if the owner ever clears its tools.
+    let tools: BoardTools
     init(tools: BoardTools) { self.tools = tools }
 
     /// Handle one JSON-RPC message. Returns response bytes, or nil for a
