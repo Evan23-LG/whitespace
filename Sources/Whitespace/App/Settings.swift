@@ -22,6 +22,7 @@ enum Settings {
         static let boardPattern = "boardPattern"
         static let askedLaunchAtLogin = "askedLaunchAtLogin"
         static let askedAutoUpdates = "askedAutoUpdates"
+        static let vaultExportFolder = "vaultExportFolder"
         static let currentStyle = "currentStyle"
         static let welcomeSeeded = "welcomeSeeded"
         static let hasLaunchedBefore = "hasLaunchedBefore"
@@ -92,6 +93,13 @@ enum Settings {
     static var askedAutoUpdates: Bool {
         get { defaults.bool(forKey: Key.askedAutoUpdates) }
         set { defaults.set(newValue, forKey: Key.askedAutoUpdates) }
+    }
+
+    /// Folder where "Save to Vault" writes exports (PNG + .excalidraw source).
+    /// Empty until the user picks it on first use; then reused silently.
+    static var vaultExportFolder: String {
+        get { defaults.string(forKey: Key.vaultExportFolder) ?? "" }
+        set { defaults.set(newValue, forKey: Key.vaultExportFolder) }
     }
 
     /// Whiteboard background pattern shown while editing: "dots", "grid", or

@@ -238,6 +238,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         if let url = pendingOpenURL { pendingOpenURL = nil; openExcalidraw(url) }
 
+        restoreCamera(currentBoard)   // reopen the last tab where you left it
+        syncAINotesVault()            // AI reads the active board's vault
         seedWelcomeIfNeeded()
         promptLaunchAtLoginIfNeeded()
     }
@@ -489,24 +491,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func saveNow() {
         guard !boards.isEmpty else { return }
         boards[currentBoard].elements = scene.elements
+        stashCamera()   // persist the current tab's viewport too
         Workspace.save(WorkspaceData(boards: boards, current: currentBoard))
     }
 
     // MARK: Tabs / boards
 
+    /// Stash the live viewport into the current board before we leave it.
+    private func stashCamera() {
+        guard boards.indices.contains(currentBoard) else { return }
+        let cam = canvas.cameraState
+        boards[currentBoard].viewX = Double(cam.offset.x)
+        boards[currentBoard].viewY = Double(cam.offset.y)
+        boards[currentBoard].zoom = Double(cam.zoom)
+    }
+
+    /// Restore a board's saved viewport (leaving the camera untouched if it has
+    /// none yet, so brand-new boards keep the default view).
+    private func restoreCamera(_ index: Int) {
+        guard boards.indices.contains(index),
+              let x = boards[index].viewX, let y = boards[index].viewY,
+              let z = boards[index].zoom else { return }
+        canvas.cameraState = (CGPoint(x: x, y: y), CGFloat(z))
+    }
+
     private func selectBoard(_ index: Int) {
         guard index >= 0, index < boards.count, index != currentBoard else { return }
         boards[currentBoard].elements = scene.elements   // stash current
+        stashCamera()
         currentBoard = index
         scene.load(boards[index].elements)
         canvas.boardDidChange()
+        restoreCamera(index)
         controller.currentTab = index
         saveNow()
+        syncAINotesVault()   // AI reads this board's vault
         if controller.sidebarVisible { refreshVault() }   // vault is per-board
     }
 
     private func addBoard() {
         boards[currentBoard].elements = scene.elements
+        stashCamera()
         let board = BoardDoc(name: "Board \(boards.count + 1)")
         boards.append(board)
         currentBoard = boards.count - 1
@@ -608,15 +633,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private static let ipynbType = UTType(filenameExtension: "ipynb") ?? .json
 
+    /// What an export writes: just the current selection if anything is
+    /// selected (with the bound labels of any selected shape so text isn't
+    /// dropped), otherwise the whole board. Export crops to content bounds, so
+    /// a subset exports as exactly that section.
+    private func elementsToExport() -> [Element] {
+        let sel = scene.selection
+        guard !sel.isEmpty else { return scene.elements }
+        return scene.elements.filter { e in
+            sel.contains(e.id) || (e.containerId.map(sel.contains) ?? false)
+        }
+    }
+
     private func export(_ kind: ExportKind) {
-        guard Export.contentBounds(scene.elements) != nil else {
+        let elements = elementsToExport()
+        guard Export.contentBounds(elements) != nil else {
             let alert = NSAlert()
             alert.messageText = "Nothing to export"
             alert.informativeText = "Draw something first, then export."
             alert.runModal()
             return
         }
-        let name = boards.indices.contains(currentBoard) ? boards[currentBoard].name : "whiteboard"
+        let selecting = !scene.selection.isEmpty
+        let boardName = boards.indices.contains(currentBoard) ? boards[currentBoard].name : "whiteboard"
+        let name = selecting ? "\(boardName) selection" : boardName
         let ext: String
         let type: UTType
         switch kind {
@@ -632,19 +672,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         switch kind {
         case .png:
-            try? Export.png(scene.elements)?.write(to: url, options: .atomic)
+            try? Export.png(elements)?.write(to: url, options: .atomic)
         case .svg:
-            try? Export.svg(scene.elements)?.write(to: url, atomically: true, encoding: .utf8)
+            try? Export.svg(elements)?.write(to: url, atomically: true, encoding: .utf8)
         case .html:
-            try? Export.html(scene.elements, title: name)?.write(to: url, atomically: true, encoding: .utf8)
+            try? Export.html(elements, title: name)?.write(to: url, atomically: true, encoding: .utf8)
         case .ipynb:
-            try? Notebook.exportIPYNB(scene.elements)?.write(to: url, options: .atomic)
+            try? Notebook.exportIPYNB(elements)?.write(to: url, options: .atomic)
         }
     }
 
     /// ⌘E: the Liquid Glass wheel with one wedge per export format.
     private func openExportWheel() {
         let options = [
+            ChartWheelOption(type: "vault", title: "Vault"),
             ChartWheelOption(type: "png", title: "PNG"),
             ChartWheelOption(type: "svg", title: "SVG"),
             ChartWheelOption(type: "html", title: "HTML"),
@@ -655,6 +696,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                             hubSymbol: "square.and.arrow.up") { [weak self] choice in
             guard let self, let choice else { return }
             switch choice {
+            case "vault": self.saveToVault()
             case "png": self.export(.png)
             case "svg": self.export(.svg)
             case "html": self.export(.html)
@@ -663,6 +705,86 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
     }
+
+    /// Resolve the vault export folder, setting it up on first use. Returns nil
+    /// if the user cancels the one-time picker.
+    private func vaultExportFolder() -> URL? {
+        let fm = FileManager.default
+        // Reuse a previously chosen folder if it still exists.
+        let saved = Settings.vaultExportFolder
+        if !saved.isEmpty {
+            var isDir: ObjCBool = false
+            if fm.fileExists(atPath: saved, isDirectory: &isDir), isDir.boolValue {
+                return URL(fileURLWithPath: saved)
+            }
+        }
+        // First use: default to <board's connected vault>/Whitespace, else
+        // ~/Notes/Whitespace; let the user confirm or pick another spot once.
+        let boardVault = boards.indices.contains(currentBoard) ? boards[currentBoard].vaultPath : nil
+        let base = boardVault.map { URL(fileURLWithPath: $0) }
+            ?? fm.homeDirectoryForCurrentUser.appendingPathComponent("Notes")
+        let suggested = base.appendingPathComponent("Whitespace")
+
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.prompt = "Save Here"
+        panel.message = "Choose where Whitespace saves boards to your vault (created once, reused after)."
+        panel.directoryURL = fm.fileExists(atPath: base.path) ? base : fm.homeDirectoryForCurrentUser
+        panel.nameFieldStringValue = "Whitespace"
+        NSApp.activate(ignoringOtherApps: true)
+        let chosen = panel.runModal() == .OK ? (panel.url ?? suggested) : nil
+        guard let dest = chosen else { return nil }
+        try? fm.createDirectory(at: dest, withIntermediateDirectories: true)
+        Settings.vaultExportFolder = dest.path
+        return dest
+    }
+
+    /// "Save to Vault": write a PNG (renders inline in Obsidian) plus the
+    /// .excalidraw source (re-editable) into the vault export folder, named by
+    /// board + date, never overwriting.
+    private func saveToVault() {
+        let elements = elementsToExport()
+        guard Export.contentBounds(elements) != nil else {
+            let a = NSAlert(); a.messageText = "Nothing to save"
+            a.informativeText = "Draw something first."; a.runModal(); return
+        }
+        guard let dir = vaultExportFolder() else { return }
+        let boardName = boards.indices.contains(currentBoard) ? boards[currentBoard].name : "whiteboard"
+        let name = scene.selection.isEmpty ? boardName : "\(boardName) selection"
+        let stamp = Self.vaultDateFormatter.string(from: Date())
+        let safe = name.replacingOccurrences(of: "/", with: "-")
+        let base = "\(safe) \(stamp)"
+
+        // Never clobber: append a counter if the base already exists.
+        let fm = FileManager.default
+        var stem = base, n = 2
+        while fm.fileExists(atPath: dir.appendingPathComponent("\(stem).png").path) {
+            stem = "\(base) (\(n))"; n += 1
+        }
+        let png = dir.appendingPathComponent("\(stem).png")
+        let src = dir.appendingPathComponent("\(stem).excalidraw")
+        try? Export.png(elements)?.write(to: png, options: .atomic)
+        DocumentStore.save(elements, to: src)
+
+        // Confirm quietly with a reveal option.
+        let a = NSAlert()
+        a.messageText = "Saved to your vault"
+        a.informativeText = "\(stem).png (+ .excalidraw source)\nin \(dir.path)"
+        a.addButton(withTitle: "OK")
+        a.addButton(withTitle: "Reveal in Finder")
+        NSApp.activate(ignoringOtherApps: true)
+        if a.runModal() == .alertSecondButtonReturn {
+            NSWorkspace.shared.activateFileViewerSelecting([png])
+        }
+    }
+
+    private static let vaultDateFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd HHmm"
+        return f
+    }()
 
     /// Import a `.ipynb` and lay its code cells out on the current board.
     private func openNotebook() {
@@ -738,6 +860,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         boards[currentBoard].vaultPath = url.path
         saveNow()
         refreshVault()
+        syncAINotesVault()
     }
 
     /// Unbind the current board's vault (back to the empty "Connect vault…" state).
@@ -746,6 +869,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         boards[currentBoard].vaultPath = nil
         saveNow()
         refreshVault()
+        syncAINotesVault()
+    }
+
+    /// Point the AI's notes vault at the current board's connected vault (or
+    /// ~/Notes if none), so the assistant reads the same vault the sidebar shows.
+    private func syncAINotesVault() {
+        let path = boards.indices.contains(currentBoard) ? boards[currentBoard].vaultPath : nil
+        NotesVault.root = path.map { URL(fileURLWithPath: $0) }
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Notes")
     }
 
     /// Scan the current board's vault for `.md` notes and publish them to the

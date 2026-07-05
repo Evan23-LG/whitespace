@@ -1296,6 +1296,12 @@ final class CanvasView: NSView {
         needsDisplay = true
     }
 
+    /// The current pan/zoom, so each board tab can keep its own viewport.
+    var cameraState: (offset: CGPoint, zoom: CGFloat) {
+        get { (camera.offset, camera.zoom) }
+        set { camera.offset = newValue.offset; camera.zoom = newValue.zoom; needsDisplay = true }
+    }
+
     /// Select an element (by id) and center the camera on it, keeping the current
     /// zoom. Used by cross-board search to jump straight to a hit.
     func focusElement(_ id: String) {
@@ -1473,6 +1479,14 @@ final class CanvasView: NSView {
             menu.addItem(withTitle: "Create QR Code", action: #selector(ctxQRCode), keyEquivalent: "")
             menu.addItem(.separator())
         }
+        // A QR image carries its encoded value in the PNG metadata — surface it.
+        if let hit, hit.type == "image", let p = hit.link,
+           let payload = QRCode.payload(fromPNGAt: (p as NSString).expandingTildeInPath) {
+            contextQRPayload = payload
+            menu.addItem(withTitle: "Open QR Link", action: #selector(ctxOpenQR), keyEquivalent: "")
+            menu.addItem(withTitle: "Copy QR Value", action: #selector(ctxCopyQR), keyEquivalent: "")
+            menu.addItem(.separator())
+        }
         // Any selection (single hit or marquee) can be handed to the assistant.
         if !scene.selection.isEmpty {
             let n = scene.selection.count
@@ -1484,6 +1498,14 @@ final class CanvasView: NSView {
         guard !menu.items.isEmpty else { return nil }
         menu.items.forEach { $0.target = self }
         return menu
+    }
+
+    private var contextQRPayload: String?
+    @objc private func ctxOpenQR() { if let p = contextQRPayload { openLink(p) } }
+    @objc private func ctxCopyQR() {
+        guard let p = contextQRPayload else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(p, forType: .string)
     }
 
     @objc private func ctxOpen() {

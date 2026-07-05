@@ -200,6 +200,11 @@ final class BoardTools {
                 "action": strEnum("What to do", ["list", "switch", "new"]),
                 "index": num("Board index for 'switch' (0-based, from 'list')"),
             ], required: ["action"])),
+        AgentToolDef(name: "list_notes",
+            description: "Review the user's Obsidian vault file structure (folders and .md files, indented). Call this FIRST when the request touches the user's notes to see what's there and decide which folder/file to open — then read_note or search_notes within it. Pass a folder to drill in.",
+            schema: obj([
+                "folder": str("Optional folder to list under (e.g. 'Projects'); omit for the top level"),
+            ])),
         AgentToolDef(name: "search_notes",
             description: "Search the user's Obsidian notes vault. Queries are routed to one vault section by folder-name match before any content is scanned; unrouted queries match filenames only and the result lists the available sections so you can re-search with 'folder'. Use when the request references the user's own notes, projects, companies, or plans.",
             schema: obj([
@@ -459,6 +464,9 @@ final class BoardTools {
             default:
                 return "error: action must be list/switch/new"
             }
+
+        case "list_notes":
+            return "vault: \(NotesVault.root.lastPathComponent)\n" + NotesVault.tree(under: s("folder"))
 
         case "search_notes":
             guard let query = s("query"), !query.isEmpty else { return "error: missing query" }

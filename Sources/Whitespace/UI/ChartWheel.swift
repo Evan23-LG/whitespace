@@ -217,6 +217,31 @@ struct WheelIcon: View {
                     ctx.stroke(p, with: shade, style: SwiftUI.StrokeStyle(lineWidth: 2, lineCap: CGLineCap.round, lineJoin: CGLineJoin.round))
                 }
                 return
+            case "vault": // a document with a folded corner
+                let m = pad + 1
+                let right = w - m, top = m, bottom = h - m
+                let fold: CGFloat = 7
+                var doc = Path()
+                doc.move(to: CGPoint(x: m, y: top))
+                doc.addLine(to: CGPoint(x: right - fold, y: top))
+                doc.addLine(to: CGPoint(x: right, y: top + fold))
+                doc.addLine(to: CGPoint(x: right, y: bottom))
+                doc.addLine(to: CGPoint(x: m, y: bottom))
+                doc.closeSubpath()
+                ctx.stroke(doc, with: shade, style: SwiftUI.StrokeStyle(lineWidth: 1.6, lineJoin: CGLineJoin.round))
+                var corner = Path()
+                corner.move(to: CGPoint(x: right - fold, y: top))
+                corner.addLine(to: CGPoint(x: right - fold, y: top + fold))
+                corner.addLine(to: CGPoint(x: right, y: top + fold))
+                ctx.stroke(corner, with: shade, style: SwiftUI.StrokeStyle(lineWidth: 1.4, lineJoin: CGLineJoin.round))
+                // A couple of text lines on the page.
+                for ty in [0.42, 0.6, 0.78] as [CGFloat] {
+                    var ln = Path()
+                    ln.move(to: CGPoint(x: m + 4, y: top + (bottom - top) * ty))
+                    ln.addLine(to: CGPoint(x: right - 5, y: top + (bottom - top) * ty))
+                    ctx.stroke(ln, with: shade, style: SwiftUI.StrokeStyle(lineWidth: 1.3, lineCap: CGLineCap.round))
+                }
+                return
             case "ipynb": // notebook: two cells, run arrow on the first
                 for (i, ty) in ([0.72, 0.28] as [CGFloat]).enumerated() {
                     let r = CGRect(x: px(0.08), y: py(ty) - 6, width: (w - 2 * pad) * 0.84, height: 12)

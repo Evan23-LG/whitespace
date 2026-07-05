@@ -7,13 +7,17 @@ struct BoardDoc: Codable, Identifiable {
     var elements: [Element]
     /// Folder of a connected Obsidian vault, if the user bound one to this board.
     var vaultPath: String?
+    /// Saved viewport (pan/zoom) so each tab keeps where you were looking.
+    var viewX: Double?
+    var viewY: Double?
+    var zoom: Double?
 
     init(id: String = UUID().uuidString, name: String, elements: [Element] = [], vaultPath: String? = nil) {
         self.id = id; self.name = name; self.elements = elements; self.vaultPath = vaultPath
     }
 
-    // Decode vaultPath if present so older workspaces (without the field) still load.
-    enum CodingKeys: String, CodingKey { case id, name, elements, vaultPath }
+    // Decode newer fields if present so older workspaces still load.
+    enum CodingKeys: String, CodingKey { case id, name, elements, vaultPath, viewX, viewY, zoom }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -21,6 +25,9 @@ struct BoardDoc: Codable, Identifiable {
         name = try c.decode(String.self, forKey: .name)
         elements = try c.decode([Element].self, forKey: .elements)
         vaultPath = try c.decodeIfPresent(String.self, forKey: .vaultPath)
+        viewX = try c.decodeIfPresent(Double.self, forKey: .viewX)
+        viewY = try c.decodeIfPresent(Double.self, forKey: .viewY)
+        zoom = try c.decodeIfPresent(Double.self, forKey: .zoom)
     }
 }
 

@@ -10,7 +10,11 @@ import Foundation
 /// content of 1,300 notes is never grepped blind, so the agent can't bog
 /// itself down ingesting everything.
 enum NotesVault {
-    static let root = FileManager.default.homeDirectoryForCurrentUser
+    /// The vault the assistant reads. Defaults to ~/Notes, but the app points it
+    /// at the board's connected Obsidian vault when one is bound, so the AI works
+    /// against the same vault the sidebar shows. Only ever set/read on the main
+    /// actor (AppDelegate + BoardTools), so the mutation is safe.
+    nonisolated(unsafe) static var root = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Notes")
 
     /// Never searched or read (config, VCS, templates).
@@ -53,6 +57,35 @@ enum NotesVault {
             }
         }
         return out.sorted()
+    }
+
+    /// An indented listing of the vault under `folder` (root if nil) so the
+    /// agent can review the actual file structure and decide where to look —
+    /// bounded in depth and entries so it never dumps a 1,300-note vault.
+    static func tree(under folder: String? = nil, maxDepth: Int = 2, maxEntries: Int = 200) -> String {
+        let fm = FileManager.default
+        let start = folder.map { root.appendingPathComponent($0) } ?? root
+        guard fm.fileExists(atPath: start.path) else { return "no such folder: \(folder ?? "/")" }
+        var lines: [String] = []
+        var count = 0
+        func walk(_ dir: URL, depth: Int) {
+            guard depth <= maxDepth, count < maxEntries else { return }
+            let items = ((try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.isDirectoryKey],
+                                                       options: .skipsHiddenFiles)) ?? [])
+                .sorted { $0.lastPathComponent < $1.lastPathComponent }
+            for url in items where count < maxEntries {
+                let name = url.lastPathComponent
+                if excluded.contains(name) { continue }
+                let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true
+                if !isDir && url.pathExtension != "md" { continue }
+                lines.append(String(repeating: "  ", count: depth) + name + (isDir ? "/" : ""))
+                count += 1
+                if isDir { walk(url, depth: depth + 1) }
+            }
+        }
+        walk(start, depth: 0)
+        if count >= maxEntries { lines.append("… (truncated — narrow with a folder)") }
+        return lines.isEmpty ? "empty" : lines.joined(separator: "\n")
     }
 
     /// Deterministic router: date/journal phrasing → Daily; otherwise the
