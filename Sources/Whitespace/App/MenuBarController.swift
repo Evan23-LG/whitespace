@@ -23,6 +23,7 @@ final class MenuBarController {
     private var connectVault: (() -> Void)?
     private var insertVaultNote: (() -> Void)?
     private var checkForUpdates: (() -> Void)?
+    private var manageMCP: (() -> Void)?
     private let paletteItem: NSMenuItem
     private var loginMenuItem: NSMenuItem?
 
@@ -41,6 +42,7 @@ final class MenuBarController {
          onSearch: @escaping () -> Void,
          onConnectVault: @escaping () -> Void,
          onInsertVaultNote: @escaping () -> Void,
+         onManageMCP: @escaping () -> Void,
          onCheckForUpdates: @escaping () -> Void) {
         self.onToggleEdit = onToggleEdit
         self.quitHandler = onQuit
@@ -57,6 +59,7 @@ final class MenuBarController {
         self.search = onSearch
         self.connectVault = onConnectVault
         self.insertVaultNote = onInsertVaultNote
+        self.manageMCP = onManageMCP
         self.checkForUpdates = onCheckForUpdates
         paletteItem = NSMenuItem(title: "Hide Palette", action: nil, keyEquivalent: "q")
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -124,6 +127,10 @@ final class MenuBarController {
         menu.addItem(exportHTMLItem)
         menu.addItem(.separator())
 
+        let mcpItem = NSMenuItem(title: "AI Model Connection (MCP)…", action: #selector(manageMCPItem), keyEquivalent: "")
+        mcpItem.target = self
+        menu.addItem(mcpItem)
+
         let updatesItem = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdatesItem), keyEquivalent: "")
         updatesItem.target = self
         menu.addItem(updatesItem)
@@ -173,6 +180,7 @@ final class MenuBarController {
     }
 
     @objc private func checkForUpdatesItem() { checkForUpdates?() }
+    @objc private func manageMCPItem() { manageMCP?() }
 
     @objc private func toggleLoginItem(_ sender: NSMenuItem) {
         let now = LoginItem.setEnabled(!(sender.state == .on))

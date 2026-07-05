@@ -23,6 +23,7 @@ enum Settings {
         static let askedLaunchAtLogin = "askedLaunchAtLogin"
         static let askedAutoUpdates = "askedAutoUpdates"
         static let vaultExportFolder = "vaultExportFolder"
+        static let mcpEnabled = "mcpEnabled"
         static let currentStyle = "currentStyle"
         static let welcomeSeeded = "welcomeSeeded"
         static let hasLaunchedBefore = "hasLaunchedBefore"
@@ -100,6 +101,12 @@ enum Settings {
     static var vaultExportFolder: String {
         get { defaults.string(forKey: Key.vaultExportFolder) ?? "" }
         set { defaults.set(newValue, forKey: Key.vaultExportFolder) }
+    }
+
+    /// Whether the local MCP server (external models operate the board) is on.
+    static var mcpEnabled: Bool {
+        get { defaults.bool(forKey: Key.mcpEnabled) }
+        set { defaults.set(newValue, forKey: Key.mcpEnabled) }
     }
 
     /// Whiteboard background pattern shown while editing: "dots", "grid", or

@@ -31,6 +31,101 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var styleSaver: AnyCancellable?        // persists the style panel as it changes
     private let agentEngine = AgentEngine()        // BYOK AI chat
     private var chat: ChatWindow!
+    private var mcpServer: MCPServer?              // external models drive the board
+
+    /// Get-or-create the local MCP bearer token (kept in the Keychain).
+    private static func mcpToken() -> String {
+        if let t = KeychainStore.key(for: "mcp-token"), !t.isEmpty { return t }
+        let t = (UUID().uuidString + UUID().uuidString).replacingOccurrences(of: "-", with: "")
+        KeychainStore.setKey(t, for: "mcp-token")
+        return t
+    }
+
+    /// Enable/disable the local MCP server. When already running, jump straight
+    /// to the connection page; when off, "Turn On" starts it and auto-advances
+    /// to that page.
+    private func manageMCP() {
+        if mcpServer?.isRunning == true {
+            showMCPConnected()
+            return
+        }
+        let alert = NSAlert()
+        alert.messageText = "Connect an AI Model (MCP)"
+        alert.informativeText = """
+        Turn this on to let an AI model — Claude Code, Claude Desktop, Cursor — draw and edit \
+        on this whiteboard. It runs on your Mac only (localhost), secured with a token, and \
+        never exposes code execution.
+        """
+        alert.addButton(withTitle: "Turn On")
+        alert.addButton(withTitle: "Cancel")
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() == .alertFirstButtonReturn, mcpServer?.start() == true {
+            Settings.mcpEnabled = true
+            showMCPConnected()   // auto-advance to the copy/paste page
+        }
+    }
+
+    /// The connection page: shows the endpoint and hands over a paste-ready
+    /// setup prompt for the user's AI client.
+    private func showMCPConnected() {
+        guard let s = mcpServer else { return }
+        let alert = NSAlert()
+        alert.messageText = "AI Model Connection is On"
+        alert.informativeText = """
+        An AI model can now draw on this board over MCP (drawing & editing only — no code \
+        execution). Endpoint: \(s.endpoint)
+
+        Click "Copy Setup Prompt", then paste it into Claude Code, Claude Desktop, or Cursor. \
+        The prompt tells the assistant exactly how to connect itself — no manual config.
+        """
+        alert.addButton(withTitle: "Copy Setup Prompt")
+        alert.addButton(withTitle: "Turn Off")
+        alert.addButton(withTitle: "Done")
+        NSApp.activate(ignoringOtherApps: true)
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            copyMCPSetupPrompt(endpoint: s.endpoint)
+            let done = NSAlert()
+            done.messageText = "Copied — now paste it"
+            done.informativeText = "Paste into your AI assistant (Claude Code / Desktop / Cursor) and it will connect to this whiteboard. Keep Whitespace running."
+            done.addButton(withTitle: "OK")
+            NSApp.activate(ignoringOtherApps: true)
+            done.runModal()
+        case .alertSecondButtonReturn:
+            mcpServer?.stop(); Settings.mcpEnabled = false
+        default:
+            break
+        }
+    }
+
+    /// Build a paste-ready instruction (natural language + exact commands/config)
+    /// so a user can drop it into any AI client and have it self-configure.
+    private func copyMCPSetupPrompt(endpoint: String) {
+        let token = Self.mcpToken()
+        let prompt = """
+        Please connect to my Whitespace whiteboard so you can draw on it. It's a local MCP \
+        server (drawing & editing tools only — no code execution).
+
+        If you're Claude Code, run this and then restart the session:
+          claude mcp add --transport http --scope user whitespace \(endpoint) --header "Authorization: Bearer \(token)"
+
+        For Claude Desktop or Cursor, add this to the MCP servers config, then restart the app:
+        {
+          "mcpServers": {
+            "whitespace": {
+              "type": "http",
+              "url": "\(endpoint)",
+              "headers": { "Authorization": "Bearer \(token)" }
+            }
+          }
+        }
+
+        Once connected, you can create shapes, arrows, frames, charts, tables, and stencils on \
+        my live board — call get_board first to see what's there. Keep the Whitespace app running.
+        """
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(prompt, forType: .string)
+    }
 
     private var autosaveItem: DispatchWorkItem?
     private var pendingOpenURL: URL?
@@ -138,6 +233,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         chat = ChatWindow(engine: agentEngine)
         canvas.onAskAI = { [weak self] ids in self?.chat.openPrompt(selection: ids) }
 
+        // MCP: let external frontier models operate this same live board. Off
+        // until the user enables it; reuses the agent's tools (minus code exec).
+        if let tools = agentEngine.tools {
+            mcpServer = MCPServer(handler: MCPHandler(tools: tools), token: Self.mcpToken())
+            if Settings.mcpEnabled { mcpServer?.start() }
+        }
+
         // Restore the last-used drawing style (pen color, sloppiness, pressure…)
         // and persist future changes, debounced so slider drags don't thrash.
         if let saved = Settings.savedStyle { controller.style = saved }
@@ -218,6 +320,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onSearch: { [weak self] in self?.openSearch() },
             onConnectVault: { [weak self] in self?.connectVault() },
             onInsertVaultNote: { [weak self] in self?.insertVaultNote() },
+            onManageMCP: { [weak self] in self?.manageMCP() },
             onCheckForUpdates: { [weak self] in self?.updaterController.checkForUpdates(nil) }
         )
 
