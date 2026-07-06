@@ -64,8 +64,16 @@ PY
 done
 cp releases/appcast.xml appcast.xml
 
+# 5. Stage an UNVERSIONED copy of the stapled DMG (in dist/, NOT releases/ —
+#    generate_appcast scans releases/ and would treat it as another update).
+#    The landing page's evergreen download URL depends on this asset existing
+#    on EVERY release: releases/latest/download/Whitespace.dmg
+mkdir -p dist
+cp "releases/${ASSET}" dist/Whitespace.dmg
+
 echo
-echo "✓ release staged: releases/${ASSET} + appcast.xml"
-echo "Publish it (both steps required for users to auto-update):"
-echo "  1. gh release create ${TAG} releases/${ASSET} --repo ${REPO} --title \"Whitespace ${WS_VERSION}\" --notes \"…\""
+echo "✓ release staged: releases/${ASSET} + dist/Whitespace.dmg + appcast.xml"
+echo "Publish it (all steps required — auto-update AND the landing download button):"
+echo "  1. gh release create ${TAG} releases/${ASSET} dist/Whitespace.dmg releases/Whitespace${WS_BUILD}-*.delta \\"
+echo "       --repo ${REPO} --title \"Whitespace ${WS_VERSION}\" --notes \"…\""
 echo "  2. git add appcast.xml && git commit -m \"release ${TAG}\" && git push"
