@@ -10,12 +10,22 @@
 </p>
 
 <p align="center">
+  <a href="https://whitesp.com"><b>whitesp.com</b></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/zpphxd/whitespace/releases/latest">Download</a>
+  &nbsp;·&nbsp;
+  <a href="docs/GUIDE.md">Guide</a>
+</p>
+
+<p align="center">
   <img src="assets/demo.gif" width="736" alt="Toggling Whitespace: the desktop becomes a hand-drawn whiteboard, then the drawings settle behind the icons">
 </p>
 
 ## Install
 
-**[⬇ Download Whitespace.dmg](https://github.com/zpphxd/whitespace/releases/latest)** — signed & notarized, auto-updates, 3.1 MB. Apple Silicon, macOS 13+.
+**[⬇ Download Whitespace.dmg](https://github.com/zpphxd/whitespace/releases/latest)** — signed & notarized, auto-updates, 3.4 MB. Apple Silicon, macOS 13+.
+
+Website: **[whitesp.com](https://whitesp.com)**.
 
 Or build from source:
 
@@ -73,7 +83,12 @@ look re-implemented in pure Swift. No web view, no Electron.
 - **Charts & tables from data** — paste TSV/CSV and a radial **chart wheel** turns
   it into a hand-drawn bar / line / hbar / step / scatter / lollipop chart or a
   table — all real, editable elements.
-- **Boards** — multiple named boards in reorderable tabs; per-board export; autosave.
+- **Boards** — multiple named boards in reorderable tabs, plus a **board browser**
+  (**⌘B**): a left rail that organizes boards into groups/folders with drag-sort,
+  filter, sort modes, and full keyboard navigation. Per-board export; autosave.
+- **Custom color picker** — a full spectrum + hue picker on the stroke and fill
+  wells: screen **eyedropper**, hex entry, a saveable palette, and a **gradient**
+  builder (two stops + angle).
 - **Live cells** — runnable code nodes (shell/Python/JS/Ruby) with **rich outputs**
   (images, tables, HTML), Jupyter-style counters, and **test cells** with PASS/FAIL
   badges. Connect two cells and the **arrow becomes a live data pipe** that flows
@@ -104,6 +119,8 @@ look re-implemented in pure Swift. No web view, no Electron.
 | Tools | V · H · R · O · D · A · L · P · T · E · F · Q · K |
 | File-link search / Link URL | **/** · ⌘K |
 | Search all boards | ⌘F |
+| Board browser (groups, filter, drag-sort) | ⌘B |
+| Previous / next board | ⌘↑ · ⌘↓ |
 | Export picker (PNG/SVG/HTML/ipynb) | ⌘E |
 | Save now / New board | ⌘S · ⌘T |
 | Copy / Cut / Paste / Select all | ⌘C · ⌘X · ⌘V · ⌘A |
@@ -144,9 +161,9 @@ swift build && .build/debug/Whitespace      # quick dev run
 
 ## Roadmap
 
-- Multi-line in-place text editing (the editor is currently single-line)
 - Editable mid-segments for elbow arrows
 - Richer file nodes (real file icons, drag-and-drop from Finder)
+- Real-time collaboration
 
 ## Security note
 
