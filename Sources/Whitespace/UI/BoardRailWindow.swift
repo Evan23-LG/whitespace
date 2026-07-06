@@ -90,6 +90,12 @@ private enum RailSort: String, CaseIterable {
     }
 }
 
+/// One keyboard-navigable row: a board or a group header.
+private enum RailEntry: Hashable {
+    case board(String)
+    case group(String)
+}
+
 private struct BoardRailView: View {
     @ObservedObject var controller: CanvasController
 
@@ -100,7 +106,7 @@ private struct BoardRailView: View {
     @State private var renameText = ""
     @State private var draggedId: String?     // board id being dragged (set in onDrag)
     @State private var dropTarget: String?    // row/group id currently hovered by a drag
-    @State private var keySel: String?        // keyboard-highlighted board id
+    @State private var keySel: RailEntry?     // keyboard-highlighted row
     @State private var hovered: String?       // row/header under the mouse
     @FocusState private var filterFocused: Bool
     @FocusState private var renameFocused: Bool
@@ -127,12 +133,43 @@ private struct BoardRailView: View {
         return sorted(controller.railBoards.filter { $0.name.lowercased().contains(q) })
     }
 
-    /// Flattened display order for ↑/↓ keyboard navigation (respects collapse).
-    private var navigable: [RailBoard] {
-        if isFiltering { return filtered }
-        var out = ungrouped
-        for g in controller.railGroups where !g.collapsed { out += members(of: g) }
+    /// Flattened display order for ↑/↓ keyboard navigation: boards AND group
+    /// headers (a collapsed group's members are hidden, but its header stays
+    /// navigable so →/↩ can expand it).
+    private var navigable: [RailEntry] {
+        if isFiltering { return filtered.map { .board($0.id) } }
+        var out: [RailEntry] = ungrouped.map { .board($0.id) }
+        for g in controller.railGroups {
+            out.append(.group(g.id))
+            if !g.collapsed { out += members(of: g).map { .board($0.id) } }
+        }
         return out
+    }
+
+    /// ←/→ from the app-wide monitor while the rail is key. Collapse/expand
+    /// the highlighted group; ← on a grouped board collapses its group and
+    /// jumps the highlight to the header (Finder-outline style). Returns false
+    /// while filtering so the text caret keeps the arrows.
+    private func handleArrow(_ dir: String) -> Bool {
+        guard !isFiltering else { return false }
+        switch keySel {
+        case .group(let gid):
+            guard let g = controller.railGroups.first(where: { $0.id == gid }) else { return false }
+            if (dir == "right" && g.collapsed) || (dir == "left" && !g.collapsed) {
+                controller.toggleGroupCollapsedAction?(gid)
+            }
+            return true
+        case .board(let bid):
+            if dir == "left", let gid = controller.railBoards.first(where: { $0.id == bid })?.groupId {
+                if controller.railGroups.first(where: { $0.id == gid })?.collapsed == false {
+                    controller.toggleGroupCollapsedAction?(gid)
+                }
+                keySel = .group(gid)
+            }
+            return true   // swallow no-ops too — the empty filter has no caret use
+        case nil:
+            return false
+        }
     }
 
     var body: some View {
@@ -179,7 +216,10 @@ private struct BoardRailView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .liquidGlassPanel(cornerRadius: 18)
         .onExitCommand { controller.toggleRailAction?() }
-        .onAppear { filterFocused = true }
+        .onAppear {
+            filterFocused = true
+            controller.railKeyHandler = { dir in handleArrow(dir) }
+        }
     }
 
     // MARK: header / footer
@@ -231,15 +271,23 @@ private struct BoardRailView: View {
                 .font(.system(size: 13))
                 .focused($filterFocused)
                 .onSubmit {
-                    if let id = keySel ?? navigable.first?.id { controller.selectBoardById?(id) }
+                    switch keySel {
+                    case .board(let id): controller.selectBoardById?(id)
+                    case .group(let gid): controller.toggleGroupCollapsedAction?(gid)
+                    case nil:
+                        // No highlight → open the first visible board.
+                        for case .board(let id) in navigable {
+                            controller.selectBoardById?(id); break
+                        }
+                    }
                 }
                 .onMoveCommand { dir in
                     let list = navigable
                     guard !list.isEmpty else { return }
-                    let idx = list.firstIndex { $0.id == keySel } ?? -1
+                    let idx = keySel.flatMap { list.firstIndex(of: $0) } ?? -1
                     switch dir {
-                    case .down: keySel = list[min(idx + 1, list.count - 1)].id
-                    case .up: keySel = list[max(idx - 1, 0)].id
+                    case .down: keySel = list[min(idx + 1, list.count - 1)]
+                    case .up: keySel = list[max(idx - 1, 0)]
                     default: break
                     }
                 }
@@ -250,7 +298,7 @@ private struct BoardRailView: View {
     }
 
     private var footer: some View {
-        Text("↑↓ navigate · ↩ open · drag to sort/group")
+        Text("↑↓ rows · ←→ groups · ↩ open · ⌘↑⌘↓ boards")
             .font(.system(size: 10)).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .center)
     }
@@ -264,7 +312,7 @@ private struct BoardRailView: View {
     @ViewBuilder
     private func boardRow(_ board: RailBoard) -> some View {
         let isCurrent = board.id == controller.currentBoardId
-        let isKeySel = board.id == keySel
+        let isKeySel = keySel == .board(board.id)
         let isHover = board.id == hovered
         VStack(spacing: 0) {
             // Insertion indicator while a drag hovers this row.
@@ -306,8 +354,12 @@ private struct BoardRailView: View {
             .contentShape(Rectangle())
         }
         .onHover { hovered = $0 ? board.id : (hovered == board.id ? nil : hovered) }
-        .onTapGesture(count: 2) { beginBoardRename(board) }
-        .onTapGesture { controller.selectBoardById?(board.id) }
+        // simultaneousGesture, NOT stacked onTapGesture: a leading double-tap
+        // recognizer makes SwiftUI hold every single click ~250ms waiting for a
+        // second — the rail felt laggy. Now select fires on click 1 instantly;
+        // a double-click selects then opens rename (which is what you want).
+        .simultaneousGesture(TapGesture().onEnded { controller.selectBoardById?(board.id) })
+        .simultaneousGesture(TapGesture(count: 2).onEnded { beginBoardRename(board) })
         .contextMenu { boardMenu(board) }
         .onDrag {
             draggedId = board.id
@@ -347,14 +399,17 @@ private struct BoardRailView: View {
         .background(
             RoundedRectangle(cornerRadius: 7)
                 .fill(dropTarget == group.id ? Color(hex: 0x6965db).opacity(0.18)
+                      : keySel == .group(group.id) ? .white.opacity(0.16)
                       : hovered == group.id ? .white.opacity(0.08) : .clear)
         )
         .animation(.easeOut(duration: 0.12), value: dropTarget)
         .animation(.easeOut(duration: 0.12), value: hovered)
         .contentShape(Rectangle())
         .onHover { hovered = $0 ? group.id : (hovered == group.id ? nil : hovered) }
-        .onTapGesture(count: 2) { beginGroupRename(group) }
-        .onTapGesture { controller.toggleGroupCollapsedAction?(group.id) }
+        // Same instant-click treatment as rows. On a double-click the collapse
+        // toggle fires once per click (net zero) and rename opens.
+        .simultaneousGesture(TapGesture().onEnded { controller.toggleGroupCollapsedAction?(group.id) })
+        .simultaneousGesture(TapGesture(count: 2).onEnded { beginGroupRename(group) })
         .contextMenu {
             Button("Rename") { beginGroupRename(group) }
             Button("Delete Group", role: .destructive) { controller.deleteGroupAction?(group.id) }

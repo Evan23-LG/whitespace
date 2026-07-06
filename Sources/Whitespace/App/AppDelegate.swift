@@ -189,7 +189,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window = DesktopWindow(screen: screen)
         canvas = CanvasView(frame: screen.frame, scene: scene, controller: controller)
         canvas.autoresizingMask = [.width, .height]
-        canvas.onSceneChange = { [weak self] in self?.scheduleAutosave() }
+        canvas.onSceneChange = { [weak self] in
+            guard let self else { return }
+            // Stamp for "Recent" sorting HERE (real edits), not in
+            // scheduleAutosave — board switches also schedule saves now.
+            if self.boards.indices.contains(self.currentBoard) {
+                self.boards[self.currentBoard].modified = Date().timeIntervalSince1970 * 1000
+            }
+            self.scheduleAutosave()
+        }
         window.contentView = canvas
         window.orderFront(nil)
 
@@ -297,10 +305,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // rail/sidebar filter field owns the keyboard, the canvas never
             // sees ⌘B/⌘F — so a second press must be caught here to close.
             let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            let railKey = self.boardRail?.panel.isKeyWindow == true
             if mods == .command {
                 switch event.charactersIgnoringModifiers {
                 case "b": self.toggleRail(); return nil
                 case "f": self.toggleSidebarSearch(); return nil
+                default: break
+                }
+                // ⌘↑ / ⌘↓ flip through boards in the rail's display order.
+                // Allowed while the rail's filter is focused; blocked in other
+                // text fields (chat, rename), where ⌘arrows move the caret.
+                if railKey || !self.isTextEditing() {
+                    switch event.keyCode {
+                    case 126: self.stepBoard(-1); return nil   // ⌘↑
+                    case 125: self.stepBoard(1); return nil    // ⌘↓
+                    default: break
+                    }
+                }
+            }
+            // Plain ←/→ while the rail is key: group collapse/expand (the rail
+            // declines when its filter has text, keeping caret movement).
+            if mods.isEmpty, railKey {
+                switch event.keyCode {
+                case 123: if self.controller.railKeyHandler?("left") == true { return nil }
+                case 124: if self.controller.railKeyHandler?("right") == true { return nil }
                 default: break
                 }
             }
@@ -640,11 +668,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func scheduleAutosave() {
-        // Scene changed → stamp the board for "Recent" sorting (edit-driven,
-        // not view-driven — switching tabs doesn't count as a modification).
-        if boards.indices.contains(currentBoard) {
-            boards[currentBoard].modified = Date().timeIntervalSince1970 * 1000
-        }
         autosaveItem?.cancel()
         let item = DispatchWorkItem { [weak self] in self?.saveNow() }
         autosaveItem = item
@@ -690,7 +713,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         canvas.boardDidChange()
         restoreCamera(index)
         controller.currentTab = index
-        saveNow()
+        // Defer the disk write (encoding EVERY board synchronously made each
+        // click pay the whole workspace's JSON cost); sync the rail highlight now.
+        syncRail()
+        scheduleAutosave()
         syncAINotesVault()   // AI reads this board's vault
         if controller.sidebarVisible { refreshVault() }   // vault is per-board
     }
@@ -831,6 +857,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func selectBoardById(_ id: String) {
         guard let i = boards.firstIndex(where: { $0.id == id }) else { return }
         selectBoard(i)
+    }
+
+    /// Board indexes in the rail's display order: ungrouped first, then each
+    /// group's members, each block sorted by the current rail sort mode.
+    /// Collapsed groups still contribute — every board stays reachable.
+    private func railDisplayOrder() -> [Int] {
+        let mode = Settings.boardSortMode
+        func sorted(_ idxs: [Int]) -> [Int] {
+            switch mode {
+            case "name":
+                return idxs.sorted {
+                    boards[$0].name.localizedCaseInsensitiveCompare(boards[$1].name) == .orderedAscending
+                }
+            case "recent":
+                return idxs.sorted { (boards[$0].modified ?? 0) > (boards[$1].modified ?? 0) }
+            default:
+                return idxs
+            }
+        }
+        var order = sorted(boards.indices.filter { boards[$0].groupId == nil })
+        for g in boardGroups {
+            order += sorted(boards.indices.filter { boards[$0].groupId == g.id })
+        }
+        return order
+    }
+
+    /// ⌘↑ / ⌘↓: switch to the previous/next board in rail display order (wraps).
+    private func stepBoard(_ delta: Int) {
+        let order = railDisplayOrder()
+        guard order.count > 1 else { return }
+        let pos = order.firstIndex(of: currentBoard) ?? 0
+        selectBoard(order[(pos + delta + order.count) % order.count])
     }
 
     /// Copy a board (elements, vault binding, viewport) as "<name> copy",

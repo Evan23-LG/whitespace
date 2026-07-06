@@ -2122,8 +2122,6 @@ final class CanvasView: NSView {
             case "e": controller.openExportAction?(); return
             case "d": duplicateSelection(); return
             case ">", "<": adjustFontSize(ch == ">" ? 2 : -2); return   // ⌘⇧> / ⌘⇧<
-            case "1", "2", "3", "4", "5", "6", "7", "8", "9":           // ⌘N → jump to board N
-                controller.selectTab?(Int(ch)! - 1); return
             default: break
             }
         }

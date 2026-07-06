@@ -48,6 +48,10 @@ final class CanvasController: ObservableObject {
     @Published var currentBoardId: String?
     @Published var railVisible = false
     var toggleRailAction: (() -> Void)?
+    /// Registered by the rail view: handles "left"/"right" arrow presses for
+    /// group collapse/expand while the rail is key. Returns true if consumed
+    /// (false → the filter field keeps the arrow for caret movement).
+    var railKeyHandler: ((String) -> Bool)?
     var selectBoardById: ((String) -> Void)?
     var renameBoardById: ((String, String) -> Void)?
     var closeBoardById: ((String) -> Void)?
