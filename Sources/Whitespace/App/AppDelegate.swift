@@ -304,7 +304,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Panel toggles are handled app-wide, BEFORE dispatch: once the
             // rail/sidebar filter field owns the keyboard, the canvas never
             // sees ⌘B/⌘F — so a second press must be caught here to close.
+            // Arrow keys silently add .function/.numericPad to the flags —
+            // strip them or `mods == .command` never matches ⌘↑/⌘↓ (and
+            // `.isEmpty` never matches plain ←/→).
             let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+                .subtracting([.function, .numericPad])
             let railKey = self.boardRail?.panel.isKeyWindow == true
             if mods == .command {
                 switch event.charactersIgnoringModifiers {
