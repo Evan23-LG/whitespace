@@ -146,11 +146,15 @@ private struct BoardRailView: View {
         return out
     }
 
-    /// ←/→ from the app-wide monitor while the rail is key. Collapse/expand
-    /// the highlighted group; ← on a grouped board collapses its group and
-    /// jumps the highlight to the header (Finder-outline style). Returns false
-    /// while filtering so the text caret keeps the arrows.
+    /// Arrow keys routed from the app-wide monitor while the rail is key.
+    /// ←/→: collapse/expand the highlighted group; ← on a grouped board
+    /// collapses its group and jumps the highlight to the header. Returns
+    /// false while filtering so the text caret keeps ←/→.
+    /// "cmdUp"/"cmdDown" (⌘↑/⌘↓): step through the rail — boards switch live,
+    /// but a COLLAPSED group's header just takes the highlight (no hidden
+    /// board switching); → then expands it and stepping continues inside.
     private func handleArrow(_ dir: String) -> Bool {
+        if dir == "cmdUp" || dir == "cmdDown" { step(dir == "cmdDown" ? 1 : -1); return true }
         guard !isFiltering else { return false }
         switch keySel {
         case .group(let gid):
@@ -169,6 +173,31 @@ private struct BoardRailView: View {
             return true   // swallow no-ops too — the empty filter has no caret use
         case nil:
             return false
+        }
+    }
+
+    /// ⌘↑/⌘↓ stepping: walk `navigable`, switching to boards as they're
+    /// reached, stopping ON collapsed headers (highlight only), and skipping
+    /// expanded headers (their members are directly steppable). Wraps.
+    private func step(_ delta: Int) {
+        let list = navigable
+        guard !list.isEmpty else { return }
+        let anchor = keySel ?? controller.currentBoardId.map { RailEntry.board($0) }
+        var idx = anchor.flatMap { list.firstIndex(of: $0) } ?? (delta > 0 ? -1 : 0)
+        for _ in 0..<list.count {
+            idx = (idx + delta + list.count) % list.count
+            switch list[idx] {
+            case .group(let gid):
+                if controller.railGroups.first(where: { $0.id == gid })?.collapsed == true {
+                    keySel = .group(gid)   // pause on the folded group
+                    return
+                }
+                continue                    // expanded header — step past it
+            case .board(let id):
+                keySel = .board(id)
+                controller.selectBoardById?(id)
+                return
+            }
         }
     }
 
@@ -440,7 +469,7 @@ private struct BoardRailView: View {
             Button("HTML") { controller.exportBoardById?(board.id, "html") }
         }
         Divider()
-        Button("Close Board", role: .destructive) { controller.closeBoardById?(board.id) }
+        Button("Delete Board…", role: .destructive) { controller.closeBoardById?(board.id) }
             .disabled(controller.railBoards.count <= 1)
     }
 

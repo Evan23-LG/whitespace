@@ -357,6 +357,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         controller.closeBoardById = { [weak self] id in
             guard let self, let i = self.boards.firstIndex(where: { $0.id == id }) else { return }
+            // Deleting from the rail is permanent (no undo) and the board's
+            // contents may not be visible — confirm first.
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = "Delete “\(self.boards[i].name)”?"
+            alert.informativeText = "This permanently deletes the board and everything on it. It can't be undone."
+            alert.addButton(withTitle: "Delete")
+            alert.addButton(withTitle: "Cancel")
+            NSApp.activate(ignoringOtherApps: true)
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
             self.closeBoard(i)
         }
         controller.exportBoardById = { [weak self] id, kind in
@@ -864,8 +874,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Board indexes in the rail's display order: ungrouped first, then each
-    /// group's members, each block sorted by the current rail sort mode.
-    /// Collapsed groups still contribute — every board stays reachable.
+    /// EXPANDED group's members (collapsed groups are filed away — stepping
+    /// skips them; open the rail and → to expand), each block sorted by the
+    /// current rail sort mode.
     private func railDisplayOrder() -> [Int] {
         let mode = Settings.boardSortMode
         func sorted(_ idxs: [Int]) -> [Int] {
@@ -881,14 +892,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         var order = sorted(boards.indices.filter { boards[$0].groupId == nil })
-        for g in boardGroups {
+        for g in boardGroups where !g.collapsed {
             order += sorted(boards.indices.filter { boards[$0].groupId == g.id })
         }
         return order
     }
 
-    /// ⌘↑ / ⌘↓: switch to the previous/next board in rail display order (wraps).
+    /// ⌘↑ / ⌘↓: previous/next board. With the rail open, the rail drives the
+    /// step (it pauses on collapsed group headers instead of switching through
+    /// their hidden boards); closed, step directly, skipping collapsed groups.
     private func stepBoard(_ delta: Int) {
+        if boardRail?.isVisible == true,
+           controller.railKeyHandler?(delta > 0 ? "cmdDown" : "cmdUp") == true {
+            return
+        }
         let order = railDisplayOrder()
         guard order.count > 1 else { return }
         let pos = order.firstIndex(of: currentBoard) ?? 0
