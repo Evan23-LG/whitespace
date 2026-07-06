@@ -95,6 +95,7 @@ struct InspectorView: View {
                             Button("Export as SVG…") { controller.exportTab?(i, "svg") }
                             Button("Export as HTML…") { controller.exportTab?(i, "html") }
                             Button("Export as Notebook…") { controller.exportTab?(i, "ipynb") }
+                            Button("Export as Excalidraw…") { controller.exportTab?(i, "excalidraw") }
                             if controller.tabs.count > 1 {
                                 Button("Delete", role: .destructive) { controller.closeTab?(i) }
                             }

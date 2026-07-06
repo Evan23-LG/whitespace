@@ -15,6 +15,9 @@ struct BoardDoc: Codable, Identifiable {
     var groupId: String?
     /// Last time this board's contents changed (ms epoch), for "Recent" sorting.
     var modified: Double?
+    /// Lossless `.excalidraw` interop: unknown fields + appState captured when
+    /// this board was opened from a file, re-emitted verbatim on save/export.
+    var sidecar: DocumentSidecar?
 
     init(id: String = UUID().uuidString, name: String, elements: [Element] = [], vaultPath: String? = nil) {
         self.id = id; self.name = name; self.elements = elements; self.vaultPath = vaultPath
@@ -22,7 +25,7 @@ struct BoardDoc: Codable, Identifiable {
 
     // Decode newer fields if present so older workspaces still load.
     enum CodingKeys: String, CodingKey {
-        case id, name, elements, vaultPath, viewX, viewY, zoom, groupId, modified
+        case id, name, elements, vaultPath, viewX, viewY, zoom, groupId, modified, sidecar
     }
 
     init(from decoder: Decoder) throws {
@@ -36,6 +39,7 @@ struct BoardDoc: Codable, Identifiable {
         zoom = try c.decodeIfPresent(Double.self, forKey: .zoom)
         groupId = try c.decodeIfPresent(String.self, forKey: .groupId)
         modified = try c.decodeIfPresent(Double.self, forKey: .modified)
+        sidecar = try? c.decodeIfPresent(DocumentSidecar.self, forKey: .sidecar)
     }
 }
 

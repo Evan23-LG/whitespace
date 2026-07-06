@@ -1,0 +1,145 @@
+{
+  "type": "excalidraw",
+  "version": 2,
+  "source": "https://excalidraw.com",
+  "elements": [
+    {
+      "id": "rect1",
+      "type": "rectangle",
+      "x": 100, "y": 100, "width": 200, "height": 90, "angle": 0,
+      "strokeColor": "#1e1e1e", "backgroundColor": "#a5d8ff",
+      "fillStyle": "solid", "strokeWidth": 2, "strokeStyle": "solid",
+      "roughness": 1, "opacity": 100,
+      "seed": 111111, "version": 5, "versionNonce": 222222,
+      "isDeleted": false, "groupIds": ["g1"], "frameId": null,
+      "roundness": { "type": 3 },
+      "boundElements": [
+        { "id": "arrow1", "type": "arrow" },
+        { "id": "label1", "type": "text" }
+      ],
+      "updated": 1700000000000, "link": null, "locked": false,
+      "index": "a0",
+      "customData": { "kanban": { "column": 2, "tags": ["core", "v1"] } }
+    },
+    {
+      "id": "label1",
+      "type": "text",
+      "x": 120, "y": 130, "width": 160, "height": 25, "angle": 0,
+      "strokeColor": "#1e1e1e", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 2, "strokeStyle": "solid",
+      "roughness": 1, "opacity": 100,
+      "seed": 333333, "version": 3, "versionNonce": 444444,
+      "isDeleted": false, "groupIds": [], "frameId": null,
+      "boundElements": null, "updated": 1700000000000, "locked": false,
+      "index": "a1",
+      "text": "Service A", "fontSize": 20, "fontFamily": 1,
+      "textAlign": "center", "verticalAlign": "middle",
+      "containerId": "rect1", "originalText": "Service A",
+      "lineHeight": 1.25, "autoResize": true, "baseline": 18
+    },
+    {
+      "id": "ell1",
+      "type": "ellipse",
+      "x": 500, "y": 95, "width": 140, "height": 100, "angle": 0,
+      "strokeColor": "#e03131", "backgroundColor": "#ffc9c9",
+      "fillStyle": "hachure", "strokeWidth": 2, "strokeStyle": "dashed",
+      "roughness": 1, "opacity": 100,
+      "seed": 555555, "version": 2, "versionNonce": 666666,
+      "isDeleted": false, "groupIds": [], "frameId": null,
+      "boundElements": [ { "id": "arrow1", "type": "arrow" } ],
+      "updated": 1700000000000, "locked": false,
+      "index": "a2",
+      "futureField": { "nested": [1, "two", null], "flag": true }
+    },
+    {
+      "id": "arrow1",
+      "type": "arrow",
+      "x": 305, "y": 145, "width": 190, "height": 0, "angle": 0,
+      "strokeColor": "#1e1e1e", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 2, "strokeStyle": "solid",
+      "roughness": 1, "opacity": 100,
+      "seed": 777777, "version": 8, "versionNonce": 888888,
+      "isDeleted": false, "groupIds": [], "frameId": null,
+      "boundElements": null, "updated": 1700000000000, "locked": false,
+      "index": "a3",
+      "points": [[0, 0], [190, 0]],
+      "lastCommittedPoint": null,
+      "startBinding": { "elementId": "rect1", "focus": 0.2, "gap": 6 },
+      "endBinding": { "elementId": "ell1", "focus": -0.1, "gap": 4 },
+      "startArrowhead": null, "endArrowhead": "arrow", "elbowed": false
+    },
+    {
+      "id": "draw1",
+      "type": "freedraw",
+      "x": 150, "y": 300, "width": 60, "height": 40, "angle": 0,
+      "strokeColor": "#2f9e44", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 2, "strokeStyle": "solid",
+      "roughness": 1, "opacity": 100,
+      "seed": 999999, "version": 2, "versionNonce": 101010,
+      "isDeleted": false, "groupIds": [], "frameId": null,
+      "boundElements": null, "updated": 1700000000000, "locked": false,
+      "index": "a4",
+      "points": [[0, 0], [20, 15], [40, 5], [60, 40]],
+      "pressures": [0.5, 0.6, 0.7, 0.4],
+      "simulatePressure": false
+    },
+    {
+      "id": "img1",
+      "type": "image",
+      "x": 400, "y": 300, "width": 64, "height": 64, "angle": 0,
+      "strokeColor": "transparent", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "strokeStyle": "solid",
+      "roughness": 0, "opacity": 100,
+      "seed": 121212, "version": 4, "versionNonce": 131313,
+      "isDeleted": false, "groupIds": [], "frameId": null,
+      "boundElements": null, "updated": 1700000000000, "locked": false,
+      "index": "a5",
+      "fileId": "f1abc",
+      "status": "saved",
+      "scale": [1, 1],
+      "crop": { "x": 0, "y": 0, "width": 1, "height": 1, "naturalWidth": 1, "naturalHeight": 1 }
+    },
+    {
+      "id": "frame1",
+      "type": "frame",
+      "x": 80, "y": 60, "width": 600, "height": 320, "angle": 0,
+      "strokeColor": "#868e96", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 1, "strokeStyle": "solid",
+      "roughness": 0, "opacity": 100,
+      "seed": 141414, "version": 2, "versionNonce": 151515,
+      "isDeleted": false, "groupIds": [], "frameId": null,
+      "boundElements": null, "updated": 1700000000000, "locked": false,
+      "index": "a6",
+      "name": "Pipeline zone"
+    },
+    {
+      "id": "gone1",
+      "type": "rectangle",
+      "x": 0, "y": 0, "width": 10, "height": 10, "angle": 0,
+      "strokeColor": "#1e1e1e", "backgroundColor": "transparent",
+      "fillStyle": "solid", "strokeWidth": 2, "strokeStyle": "solid",
+      "roughness": 1, "opacity": 100,
+      "seed": 161616, "version": 9, "versionNonce": 171717,
+      "isDeleted": true, "groupIds": [], "frameId": null,
+      "boundElements": null, "updated": 1700000000000, "locked": false,
+      "index": "a7"
+    }
+  ],
+  "appState": {
+    "viewBackgroundColor": "#f8f9fa",
+    "gridSize": 20,
+    "gridStep": 5,
+    "gridModeEnabled": false,
+    "theme": "dark",
+    "customSetting": { "keep": "me" }
+  },
+  "files": {
+    "f1abc": {
+      "mimeType": "image/png",
+      "id": "f1abc",
+      "dataURL": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "created": 1700000000000,
+      "lastRetrieved": 1700000000000
+    }
+  }
+}

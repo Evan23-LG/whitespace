@@ -752,13 +752,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         saveNow()
     }
 
-    /// Open a `.excalidraw` file as a new board.
+    /// Open a `.excalidraw` file as a new board. The load is lossless: embedded
+    /// images are materialized, and every field we don't model is kept in the
+    /// board's sidecar so a later save/export hands it back to Excalidraw intact.
     private func openExcalidraw(_ url: URL) {
-        let elements = DocumentStore.load(from: url)
+        let doc = DocumentStore.loadFull(from: url)
+        let elements = doc.elements
         boards[currentBoard].elements = scene.elements
         stashCamera()   // keep the board we're leaving's viewport
         let name = url.deletingPathExtension().lastPathComponent
-        boards.append(BoardDoc(name: name.isEmpty ? "Opened" : name, elements: elements))
+        var board = BoardDoc(name: name.isEmpty ? "Opened" : name, elements: elements)
+        if !doc.sidecar.isEmpty { board.sidecar = doc.sidecar }
+        boards.append(board)
         currentBoard = boards.count - 1
         scene.load(elements)
         canvas.boardDidChange()
@@ -804,13 +809,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let panel = NSSavePanel()
         let name = boards[index].name
         panel.nameFieldStringValue = "\(name).\(kind)"
-        panel.allowedContentTypes = [kind == "png" ? .png : kind == "html" ? .html : kind == "ipynb" ? Self.ipynbType : .svg]
+        panel.allowedContentTypes = [
+            kind == "png" ? .png : kind == "html" ? .html : kind == "ipynb" ? Self.ipynbType
+                : kind == "excalidraw" ? (UTType(filenameExtension: "excalidraw") ?? .json) : .svg,
+        ]
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK, let url = panel.url else { return }
         switch kind {
         case "png": try? Export.png(elements)?.write(to: url, options: .atomic)
         case "html": try? Export.html(elements, title: name)?.write(to: url, atomically: true, encoding: .utf8)
         case "ipynb": try? Notebook.exportIPYNB(elements)?.write(to: url, options: .atomic)
+        case "excalidraw": DocumentStore.save(elements, to: url, sidecar: boards[index].sidecar)
         default: try? Export.svg(elements)?.write(to: url, atomically: true, encoding: .utf8)
         }
     }
@@ -1062,7 +1071,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         saveNow()
     }
 
-    private enum ExportKind { case png, svg, html, ipynb }
+    private enum ExportKind { case png, svg, html, ipynb, excalidraw }
 
     private static let ipynbType = UTType(filenameExtension: "ipynb") ?? .json
 
@@ -1097,6 +1106,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .html: ext = "html"; type = .html
         case .ipynb: ext = "ipynb"; type = Self.ipynbType
         case .svg: ext = "svg"; type = .svg
+        case .excalidraw:
+            ext = "excalidraw"; type = UTType(filenameExtension: "excalidraw") ?? .json
         }
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "\(name).\(ext)"
@@ -1112,6 +1123,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             try? Export.html(elements, title: name)?.write(to: url, atomically: true, encoding: .utf8)
         case .ipynb:
             try? Notebook.exportIPYNB(elements)?.write(to: url, options: .atomic)
+        case .excalidraw:
+            DocumentStore.save(elements, to: url,
+                               sidecar: boards.indices.contains(currentBoard) ? boards[currentBoard].sidecar : nil)
         }
     }
 
@@ -1123,6 +1137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ChartWheelOption(type: "svg", title: "SVG"),
             ChartWheelOption(type: "html", title: "HTML"),
             ChartWheelOption(type: "ipynb", title: "Notebook"),
+            ChartWheelOption(type: "excalidraw", title: "Excalidraw"),
         ]
         exportWheel.present(options: options,
                             hubTitle: "Export board",
@@ -1134,6 +1149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case "svg": self.export(.svg)
             case "html": self.export(.html)
             case "ipynb": self.export(.ipynb)
+            case "excalidraw": self.export(.excalidraw)
             default: break
             }
         }
@@ -1200,7 +1216,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let png = dir.appendingPathComponent("\(stem).png")
         let src = dir.appendingPathComponent("\(stem).excalidraw")
         try? Export.png(elements)?.write(to: png, options: .atomic)
-        DocumentStore.save(elements, to: src)
+        DocumentStore.save(elements, to: src,
+                           sidecar: boards.indices.contains(currentBoard) ? boards[currentBoard].sidecar : nil)
 
         // Confirm quietly with a reveal option.
         let a = NSAlert()

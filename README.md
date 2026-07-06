@@ -104,8 +104,11 @@ look re-implemented in pure Swift. No web view, no Electron.
   or **Jupyter notebook**.
 - **Liquid Glass chrome** — native macOS 26 `glassEffect` across the top toolbar,
   inspector, sidebar, search, and AI prompt.
-- **Excalidraw-compatible** — reads/writes `.excalidraw` JSON; autosaves to
-  `~/Library/Application Support/Whitespace/`.
+- **Excalidraw-compatible** — opens and exports `.excalidraw` **losslessly**:
+  embedded images, arrow bindings, bound labels, `customData`, and any fields
+  Whitespace doesn't model ride along and are re-emitted verbatim, so files
+  round-trip with Excalidraw (enforced by a `--test-roundtrip` fixture gate).
+  Autosaves to `~/Library/Application Support/Whitespace/`.
 - **Remappable hotkeys** — the edit-mode, palette, save, and new-board shortcuts
   are all configurable (menu → Configure Hotkeys…).
 

@@ -467,6 +467,7 @@ private struct BoardRailView: View {
             Button("PNG") { controller.exportBoardById?(board.id, "png") }
             Button("SVG") { controller.exportBoardById?(board.id, "svg") }
             Button("HTML") { controller.exportBoardById?(board.id, "html") }
+            Button("Excalidraw") { controller.exportBoardById?(board.id, "excalidraw") }
         }
         Divider()
         Button("Delete Board…", role: .destructive) { controller.closeBoardById?(board.id) }

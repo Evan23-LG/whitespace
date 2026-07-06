@@ -31,6 +31,12 @@ if let idx = CommandLine.arguments.firstIndex(of: "--render-stencils"),
     StencilSheet.run(to: CommandLine.arguments[idx + 1])
     exit(0)
 }
+// Excalidraw compatibility gate: open a fixture through the real load path,
+// save it back through the real save path, assert nothing was lost.
+if let idx = CommandLine.arguments.firstIndex(of: "--test-roundtrip"),
+   idx + 1 < CommandLine.arguments.count {
+    RoundTripTest.run(CommandLine.arguments[idx + 1])
+}
 if let idx = CommandLine.arguments.firstIndex(of: "--render-drop-anim"),
    idx + 1 < CommandLine.arguments.count {
     StencilSheet.renderDropAnimation(to: CommandLine.arguments[idx + 1])
