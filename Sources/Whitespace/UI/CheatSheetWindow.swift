@@ -46,7 +46,8 @@ struct CheatSheetView: View {
     ]
     private let edit: [Row] = [
         ("⌘Z", "Undo"), ("⇧⌘Z", "Redo"), ("⌘C", "Copy"), ("⌘X", "Cut"), ("⌘V", "Paste"),
-        ("⌘A", "Select all"), ("⌫", "Delete"), ("⌘G", "Group"), ("⇧⌘G", "Ungroup"),
+        ("⌘D", "Duplicate"), ("⌘A", "Select all"), ("⌫", "Delete"),
+        ("⌘G", "Group"), ("⇧⌘G", "Ungroup"), ("⇧⌘> / <", "Text size"),
         ("↩", "Edit text / label"), ("esc", "Deselect"),
     ]
     private let view: [Row] = [
@@ -59,7 +60,9 @@ struct CheatSheetView: View {
     ]
     // The edit / panel toggles reflect whatever they're currently bound to.
     private var app: [Row] {
-        [("⌘F", "Search boards"),
+        [("⌘B", "Board browser"),
+         ("⌘1–9", "Jump to board"),
+         ("⌘F", "Search boards"),
          ("⌘E", "Export board…"),
          (Shortcut.display(keyCode: Settings.saveKeyCode, mods: Settings.saveMods), "Save now"),
          (Shortcut.display(keyCode: Settings.newBoardKeyCode, mods: Settings.newBoardMods), "New board"),

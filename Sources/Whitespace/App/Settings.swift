@@ -19,6 +19,7 @@ enum Settings {
         static let saveKeyCode = "saveKeyCode", saveMods = "saveMods"
         static let newBoardKeyCode = "newBoardKeyCode", newBoardMods = "newBoardMods"
         static let sidebarPinned = "sidebarPinned"
+        static let boardSortMode = "boardSortMode"
         static let boardPattern = "boardPattern"
         static let askedLaunchAtLogin = "askedLaunchAtLogin"
         static let askedAutoUpdates = "askedAutoUpdates"
@@ -94,6 +95,12 @@ enum Settings {
     static var askedAutoUpdates: Bool {
         get { defaults.bool(forKey: Key.askedAutoUpdates) }
         set { defaults.set(newValue, forKey: Key.askedAutoUpdates) }
+    }
+
+    /// Board-browser rail sort: "manual" (drag order) | "name" | "recent".
+    static var boardSortMode: String {
+        get { defaults.string(forKey: Key.boardSortMode) ?? "manual" }
+        set { defaults.set(newValue, forKey: Key.boardSortMode) }
     }
 
     /// Folder where "Save to Vault" writes exports (PNG + .excalidraw source).

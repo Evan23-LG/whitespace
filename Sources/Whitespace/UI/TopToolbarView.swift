@@ -16,6 +16,16 @@ struct TopToolbarView: View {
 
     private var tools: some View {
         HStack(spacing: 4) {
+            Button { controller.toggleRailAction?() } label: {
+                Image(systemName: "sidebar.left")
+                    .frame(width: 30, height: 32)
+                    .background(controller.railVisible ? Color(hex: 0x6965db) : .clear)
+                    .foregroundStyle(controller.railVisible ? .white : .primary)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .help("Board browser (⌘B)")
+            Divider().frame(height: 22).padding(.horizontal, 2)
             ForEach(Tool.primary, id: \.self) { tool in
                 Button {
                     controller.tool = tool

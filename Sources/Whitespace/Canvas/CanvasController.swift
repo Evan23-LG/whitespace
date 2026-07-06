@@ -11,6 +11,21 @@ struct VaultNote: Identifiable, Equatable {
     let folder: String  // parent folder relative to the vault ("" = root)
 }
 
+/// A board as shown in the left board-browser rail.
+struct RailBoard: Identifiable, Equatable {
+    let id: String
+    var name: String
+    var groupId: String?   // nil = ungrouped (top level)
+    var modified: Double   // ms epoch, for "Recent" sort
+}
+
+/// A collapsible folder in the rail (one level deep).
+struct RailGroup: Identifiable, Equatable {
+    let id: String
+    var name: String
+    var collapsed: Bool
+}
+
 final class CanvasController: ObservableObject {
     @Published var tool: Tool = .select
     @Published var style = CurrentStyle()
@@ -26,6 +41,28 @@ final class CanvasController: ObservableObject {
     var closeTab: ((Int) -> Void)?
     var moveTab: ((Int, Int) -> Void)?
     var exportTab: ((Int, String) -> Void)?
+
+    // Board browser (left rail): a scalable alternative to the top tab strip.
+    @Published var railBoards: [RailBoard] = []
+    @Published var railGroups: [RailGroup] = []
+    @Published var currentBoardId: String?
+    @Published var railVisible = false
+    var toggleRailAction: (() -> Void)?
+    var selectBoardById: ((String) -> Void)?
+    var renameBoardById: ((String, String) -> Void)?
+    var closeBoardById: ((String) -> Void)?
+    var duplicateBoardById: ((String) -> Void)?
+    var exportBoardById: ((String, String) -> Void)?
+    var newGroupAction: (() -> Void)?
+    /// Create a group AND file the given board into it, atomically.
+    var newGroupWithBoardAction: ((String) -> Void)?
+    var renameGroupAction: ((String, String) -> Void)?
+    var deleteGroupAction: ((String) -> Void)?
+    var toggleGroupCollapsedAction: ((String) -> Void)?
+    /// Move a board so it lands in `group` (nil = ungrouped) immediately before
+    /// `beforeBoardId` (nil = end of that group). Drives drag-sort + regroup.
+    var moveBoardAction: ((_ boardId: String, _ group: String?, _ beforeBoardId: String?) -> Void)?
+
     var linkFileAction: (() -> Void)?
     var linkURLAction: (() -> Void)?
     var insertImageAction: (() -> Void)?

@@ -22,11 +22,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var paletteHidden = false
 
     private var boards: [BoardDoc] = []
+    private var boardGroups: [BoardGroup] = []
     private var currentBoard = 0
     private var shortcuts: ShortcutsWindow!
     private var cheatSheet = CheatSheetWindow()
     private var searchWindow: SearchWindow!
     private var sidebar: RightSidebarWindow!
+    private var boardRail: LeftRailWindow!
     private let exportWheel = ChartWheelWindow()   // ⌘E: pick an export format
     private var styleSaver: AnyCancellable?        // persists the style panel as it changes
     private let agentEngine = AgentEngine()        // BYOK AI chat
@@ -177,10 +179,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let ws = Workspace.load()
         boards = ws.boards
+        boardGroups = ws.groups
         currentBoard = ws.current
         scene = Scene(elements: boards[currentBoard].elements)
         controller.tabs = boards.map(\.name)
         controller.currentTab = currentBoard
+        syncRail()
 
         window = DesktopWindow(screen: screen)
         canvas = CanvasView(frame: screen.frame, scene: scene, controller: controller)
@@ -297,6 +301,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.closeTab = { [weak self] i in self?.closeBoard(i) }
         controller.moveTab = { [weak self] from, to in self?.moveBoard(from, to) }
         controller.exportTab = { [weak self] i, kind in self?.exportBoard(i, kind) }
+
+        // Board browser (left rail).
+        controller.toggleRailAction = { [weak self] in self?.toggleRail() }
+        controller.selectBoardById = { [weak self] id in self?.selectBoardById(id) }
+        controller.renameBoardById = { [weak self] id, name in
+            guard let self, let i = self.boards.firstIndex(where: { $0.id == id }) else { return }
+            self.renameBoard(i, name)
+        }
+        controller.closeBoardById = { [weak self] id in
+            guard let self, let i = self.boards.firstIndex(where: { $0.id == id }) else { return }
+            self.closeBoard(i)
+        }
+        controller.exportBoardById = { [weak self] id, kind in
+            guard let self, let i = self.boards.firstIndex(where: { $0.id == id }) else { return }
+            self.exportBoard(i, kind)
+        }
+        controller.duplicateBoardById = { [weak self] id in self?.duplicateBoard(id) }
+        controller.newGroupAction = { [weak self] in self?.newBoardGroup() }
+        controller.newGroupWithBoardAction = { [weak self] bid in
+            guard let self else { return }
+            let group = self.newBoardGroup()
+            self.moveBoardInRail(bid, toGroup: group.id, before: nil)
+        }
+        controller.renameGroupAction = { [weak self] id, name in self?.renameBoardGroup(id, name) }
+        controller.deleteGroupAction = { [weak self] id in self?.deleteBoardGroup(id) }
+        controller.toggleGroupCollapsedAction = { [weak self] id in self?.toggleGroupCollapsed(id) }
+        controller.moveBoardAction = { [weak self] bid, gid, before in
+            self?.moveBoardInRail(bid, toGroup: gid, before: before)
+        }
+        boardRail = LeftRailWindow(controller: controller)
 
         menuBar = MenuBarController(
             onToggleEdit: { [weak self] in self?.toggleEdit() },
@@ -465,6 +499,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func hideChrome() {
         setPalette(false)
         sidebar?.hide(); canvas.setSearchHighlights([]); controller.sidebarVisible = false
+        boardRail?.hide(); controller.railVisible = false
     }
 
     /// Just the tool palette — top toolbar + inspector (and transient overlays).
@@ -585,6 +620,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func scheduleAutosave() {
+        // Scene changed → stamp the board for "Recent" sorting (edit-driven,
+        // not view-driven — switching tabs doesn't count as a modification).
+        if boards.indices.contains(currentBoard) {
+            boards[currentBoard].modified = Date().timeIntervalSince1970 * 1000
+        }
         autosaveItem?.cancel()
         let item = DispatchWorkItem { [weak self] in self?.saveNow() }
         autosaveItem = item
@@ -595,7 +635,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !boards.isEmpty else { return }
         boards[currentBoard].elements = scene.elements
         stashCamera()   // persist the current tab's viewport too
-        Workspace.save(WorkspaceData(boards: boards, current: currentBoard))
+        Workspace.save(WorkspaceData(boards: boards, current: currentBoard, groups: boardGroups))
+        syncRail()   // every board mutation ends here — keep the rail in step
     }
 
     // MARK: Tabs / boards
@@ -732,6 +773,112 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         scene.load(boards[currentBoard].elements)
         canvas.boardDidChange()
         restoreCamera(currentBoard)   // land on the destination board's viewport
+        controller.tabs = boards.map(\.name)
+        controller.currentTab = currentBoard
+        saveNow()
+    }
+
+    // MARK: Board browser (left rail)
+
+    /// Mirror boards/groups into the controller for the rail view. Equatable
+    /// guards keep SwiftUI from re-diffing on every autosave when nothing moved.
+    private func syncRail() {
+        let rb = boards.map {
+            RailBoard(id: $0.id, name: $0.name, groupId: $0.groupId, modified: $0.modified ?? 0)
+        }
+        let rg = boardGroups.map { RailGroup(id: $0.id, name: $0.name, collapsed: $0.collapsed) }
+        if controller.railBoards != rb { controller.railBoards = rb }
+        if controller.railGroups != rg { controller.railGroups = rg }
+        let cur = boards.indices.contains(currentBoard) ? boards[currentBoard].id : nil
+        if controller.currentBoardId != cur { controller.currentBoardId = cur }
+    }
+
+    private func toggleRail() {
+        guard boardRail != nil, window.isEditing else { return }
+        if boardRail.isVisible {
+            boardRail.hide()
+            controller.railVisible = false
+            // Hand the keyboard back to the canvas so tool keys work right away.
+            window.makeKey()
+            window.makeFirstResponder(canvas)
+        } else {
+            syncRail()
+            boardRail.show()
+            controller.railVisible = true
+        }
+    }
+
+    private func selectBoardById(_ id: String) {
+        guard let i = boards.firstIndex(where: { $0.id == id }) else { return }
+        selectBoard(i)
+    }
+
+    /// Copy a board (elements, vault binding, viewport) as "<name> copy",
+    /// inserted right after the original in the same group, and switch to it —
+    /// same landing behavior as New Board, so it's immediately ready to rename.
+    private func duplicateBoard(_ id: String) {
+        guard let i = boards.firstIndex(where: { $0.id == id }) else { return }
+        boards[currentBoard].elements = scene.elements   // flush live edits first
+        var copy = boards[i]
+        copy.id = UUID().uuidString
+        copy.name += " copy"
+        copy.modified = Date().timeIntervalSince1970 * 1000
+        boards.insert(copy, at: i + 1)
+        if i < currentBoard { currentBoard += 1 }        // inserted above → shifted down
+        controller.tabs = boards.map(\.name)
+        controller.currentTab = currentBoard
+        selectBoard(i + 1)   // land on the copy (selectBoard saves + syncs the rail)
+    }
+
+    /// Create a new (empty) group with a non-colliding default name.
+    @discardableResult
+    private func newBoardGroup() -> BoardGroup {
+        var n = boardGroups.count + 1
+        while boardGroups.contains(where: { $0.name == "Group \(n)" }) { n += 1 }
+        let group = BoardGroup(name: "Group \(n)")
+        boardGroups.append(group)
+        saveNow()
+        return group
+    }
+
+    private func renameBoardGroup(_ id: String, _ name: String) {
+        guard let i = boardGroups.firstIndex(where: { $0.id == id }) else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        if !trimmed.isEmpty { boardGroups[i].name = trimmed }
+        saveNow()
+    }
+
+    /// Delete a group; its boards become ungrouped (never deleted).
+    private func deleteBoardGroup(_ id: String) {
+        boardGroups.removeAll { $0.id == id }
+        for i in boards.indices where boards[i].groupId == id { boards[i].groupId = nil }
+        saveNow()
+    }
+
+    private func toggleGroupCollapsed(_ id: String) {
+        guard let i = boardGroups.firstIndex(where: { $0.id == id }) else { return }
+        boardGroups[i].collapsed.toggle()
+        saveNow()
+    }
+
+    /// Rail drag-sort: land `boardId` in `gid` (nil = ungrouped) immediately
+    /// before `before` (nil = end). Manual order is the boards array order.
+    private func moveBoardInRail(_ boardId: String, toGroup gid: String?, before: String?) {
+        guard let from = boards.firstIndex(where: { $0.id == boardId }) else { return }
+        boards[currentBoard].elements = scene.elements
+        stashCamera()   // reorder doesn't change the visible board — keep its viewport
+        let curId = boards[currentBoard].id
+        var moved = boards.remove(at: from)
+        moved.groupId = gid
+        if let before, let bi = boards.firstIndex(where: { $0.id == before }) {
+            boards.insert(moved, at: bi)
+        } else if let gid, let last = boards.lastIndex(where: { $0.groupId == gid }) {
+            // Dropped on the group header → end of THAT group, not the array end.
+            boards.insert(moved, at: last + 1)
+        } else {
+            boards.append(moved)
+        }
+        currentBoard = boards.firstIndex { $0.id == curId } ?? 0
         controller.tabs = boards.map(\.name)
         controller.currentTab = currentBoard
         saveNow()

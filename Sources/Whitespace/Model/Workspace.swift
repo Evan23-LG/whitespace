@@ -11,13 +11,19 @@ struct BoardDoc: Codable, Identifiable {
     var viewX: Double?
     var viewY: Double?
     var zoom: Double?
+    /// Board-browser rail: the group this board belongs to (nil = ungrouped).
+    var groupId: String?
+    /// Last time this board's contents changed (ms epoch), for "Recent" sorting.
+    var modified: Double?
 
     init(id: String = UUID().uuidString, name: String, elements: [Element] = [], vaultPath: String? = nil) {
         self.id = id; self.name = name; self.elements = elements; self.vaultPath = vaultPath
     }
 
     // Decode newer fields if present so older workspaces still load.
-    enum CodingKeys: String, CodingKey { case id, name, elements, vaultPath, viewX, viewY, zoom }
+    enum CodingKeys: String, CodingKey {
+        case id, name, elements, vaultPath, viewX, viewY, zoom, groupId, modified
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -28,14 +34,52 @@ struct BoardDoc: Codable, Identifiable {
         viewX = try c.decodeIfPresent(Double.self, forKey: .viewX)
         viewY = try c.decodeIfPresent(Double.self, forKey: .viewY)
         zoom = try c.decodeIfPresent(Double.self, forKey: .zoom)
+        groupId = try c.decodeIfPresent(String.self, forKey: .groupId)
+        modified = try c.decodeIfPresent(Double.self, forKey: .modified)
     }
 }
 
-/// Persisted set of boards (tabs) + which one is active. Stored as a single
-/// JSON file alongside the legacy single-document autosave.
+/// A named, collapsible folder in the board-browser rail (one level deep).
+struct BoardGroup: Codable, Identifiable, Equatable {
+    var id: String
+    var name: String
+    var collapsed: Bool
+
+    init(id: String = UUID().uuidString, name: String, collapsed: Bool = false) {
+        self.id = id; self.name = name; self.collapsed = collapsed
+    }
+
+    enum CodingKeys: String, CodingKey { case id, name, collapsed }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        collapsed = (try? c.decodeIfPresent(Bool.self, forKey: .collapsed)) ?? false
+    }
+}
+
+/// Persisted set of boards (tabs) + which one is active, plus rail groups.
+/// Stored as a single JSON file alongside the legacy single-document autosave.
 struct WorkspaceData: Codable {
     var boards: [BoardDoc]
     var current: Int
+    var groups: [BoardGroup]
+
+    init(boards: [BoardDoc], current: Int, groups: [BoardGroup] = []) {
+        self.boards = boards; self.current = current; self.groups = groups
+    }
+
+    enum CodingKeys: String, CodingKey { case boards, current, groups }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        boards = try c.decode([BoardDoc].self, forKey: .boards)
+        current = try c.decode(Int.self, forKey: .current)
+        // Deliberately lenient (try? not try): a malformed groups array must
+        // lose only the grouping — propagating would fail the whole decode and
+        // Workspace.load would fall back to legacy migration, dropping every
+        // board. Same leniency philosophy as Element's decoder.
+        groups = (try? c.decodeIfPresent([BoardGroup].self, forKey: .groups)) ?? []
+    }
 }
 
 enum Workspace {
@@ -59,7 +103,9 @@ enum Workspace {
         if let data = try? Data(contentsOf: url),
            let ws = try? JSONDecoder().decode(WorkspaceData.self, from: data),
            !ws.boards.isEmpty {
-            return WorkspaceData(boards: ws.boards, current: min(max(ws.current, 0), ws.boards.count - 1))
+            return WorkspaceData(boards: ws.boards,
+                                 current: min(max(ws.current, 0), ws.boards.count - 1),
+                                 groups: ws.groups)
         }
         // Migrate legacy desktop.excalidraw into the first board.
         let legacy = DocumentStore.load(from: DocumentStore.defaultURL)

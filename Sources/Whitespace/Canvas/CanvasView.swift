@@ -2076,6 +2076,7 @@ final class CanvasView: NSView {
         case "v": paste(); return true
         case "a": scene.selection = Set(scene.elements.map(\.id))
                   updateSelectionState(); needsDisplay = true; return true
+        case "b": controller.toggleRailAction?(); return true
         case "d": duplicateSelection(); return true
         case ">", "<": adjustFontSize(event.charactersIgnoringModifiers == ">" ? 2 : -2); return true
         case "g": shift ? ungroupSelection() : groupSelection(); needsDisplay = true; return true
@@ -2119,8 +2120,11 @@ final class CanvasView: NSView {
             case "k": controller.linkURLAction?(); return
             case "f": controller.openSidebarSearchAction?(); return
             case "e": controller.openExportAction?(); return
+            case "b": controller.toggleRailAction?(); return            // board browser rail
             case "d": duplicateSelection(); return
             case ">", "<": adjustFontSize(ch == ">" ? 2 : -2); return   // ⌘⇧> / ⌘⇧<
+            case "1", "2", "3", "4", "5", "6", "7", "8", "9":           // ⌘N → jump to board N
+                controller.selectTab?(Int(ch)! - 1); return
             default: break
             }
         }
