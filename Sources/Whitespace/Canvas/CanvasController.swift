@@ -115,6 +115,8 @@ final class CanvasController: ObservableObject {
 
     /// Set by the canvas; invoked by the inspector to push style onto selection.
     var applyStyleToSelection: (() -> Void)?
+    var undoAction: (() -> Void)?
+    var redoAction: (() -> Void)?
     var deleteSelection: (() -> Void)?
     var bringSelectionToFront: (() -> Void)?
     var sendSelectionToBack: (() -> Void)?

@@ -96,6 +96,20 @@ struct TopToolbarView: View {
             }
             .buttonStyle(.plain)
             .help("Search, library, and vault sidebar")
+
+            Divider().frame(height: 22).padding(.horizontal, 2)
+            Button { controller.undoAction?() } label: {
+                Image(systemName: "arrow.uturn.backward").frame(width: 30, height: 32)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .help("Undo (⌘Z)")
+            Button { controller.redoAction?() } label: {
+                Image(systemName: "arrow.uturn.forward").frame(width: 30, height: 32)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .help("Redo (⇧⌘Z)")
         }
     }
 }

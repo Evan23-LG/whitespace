@@ -1883,6 +1883,14 @@ final class CanvasView: NSView {
         }
     }
 
+    /// Toolbar undo/redo — same behavior as ⌘Z / ⇧⌘Z.
+    func performUndo() {
+        scene.undo(); renderer.invalidateAll(); updateSelectionState(); needsDisplay = true
+    }
+    func performRedo() {
+        scene.redo(); renderer.invalidateAll(); updateSelectionState(); needsDisplay = true
+    }
+
     private func deleteSelectionAction() {
         guard !scene.selection.isEmpty else { return }
         scene.beginEdit()

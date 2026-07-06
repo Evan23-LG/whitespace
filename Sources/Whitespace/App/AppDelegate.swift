@@ -284,6 +284,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self, !self.window.isEditing else { return }
             on ? self.window.orderFront(nil) : self.window.orderOut(nil)   // apply now if idle
         }
+        controller.undoAction = { [weak self] in self?.canvas.performUndo() }
+        controller.redoAction = { [weak self] in self?.canvas.performRedo() }
         controller.openSearchAction = { [weak self] in self?.openSearch() }
         controller.connectVaultAction = { [weak self] in self?.connectVault() }
         controller.focusElementAction = { [weak self] id in self?.canvas.focusElement(id) }
