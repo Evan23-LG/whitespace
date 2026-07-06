@@ -21,6 +21,13 @@ struct Element: Codable, Identifiable, Equatable {
     var roughness: Double
     var opacity: Double
 
+    /// Whitespace extension: linear-gradient fill. When set, a solid fill is
+    /// drawn as a gradient from `backgroundColor` to `backgroundGradient` at
+    /// `gradientAngle` degrees (0 = left→right, 90 = top→bottom). Ignored by
+    /// other Excalidraw tools, tolerated on decode.
+    var backgroundGradient: String?
+    var gradientAngle: Double?
+
     var seed: Int
     var version: Int
     var versionNonce: Int
@@ -105,6 +112,8 @@ struct Element: Codable, Identifiable, Equatable {
         strokeStyle: StrokeStyle = .solid,
         roughness: Double = 1,
         opacity: Double = 100,
+        backgroundGradient: String? = nil,
+        gradientAngle: Double? = nil,
         seed: Int = Int.random(in: 1...2_000_000_000),
         version: Int = 1,
         versionNonce: Int = Int.random(in: 1...2_000_000_000),
@@ -151,6 +160,7 @@ struct Element: Codable, Identifiable, Equatable {
         self.strokeColor = strokeColor; self.backgroundColor = backgroundColor
         self.fillStyle = fillStyle; self.strokeWidth = strokeWidth; self.strokeStyle = strokeStyle
         self.roughness = roughness; self.opacity = opacity
+        self.backgroundGradient = backgroundGradient; self.gradientAngle = gradientAngle
         self.seed = seed; self.version = version; self.versionNonce = versionNonce
         self.isDeleted = isDeleted; self.groupIds = groupIds; self.frameId = frameId
         self.roundness = roundness; self.boundElements = boundElements; self.updated = updated
@@ -189,6 +199,8 @@ struct Element: Codable, Identifiable, Equatable {
         strokeStyle = (try? c.decodeIfPresent(StrokeStyle.self, forKey: .strokeStyle)) .flatMap { $0 } ?? .solid
         roughness = d(.roughness, 1)
         opacity = d(.opacity, 100)
+        backgroundGradient = try? c.decodeIfPresent(String.self, forKey: .backgroundGradient)
+        gradientAngle = try? c.decodeIfPresent(Double.self, forKey: .gradientAngle)
         seed = d(.seed, Int.random(in: 1...2_000_000_000))
         version = d(.version, 1)
         versionNonce = d(.versionNonce, Int.random(in: 1...2_000_000_000))

@@ -122,8 +122,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
           }
         }
 
-        Once connected, you can create shapes, arrows, frames, charts, tables, and stencils on \
-        my live board — call get_board first to see what's there. Keep the Whitespace app running.
+        Once connected, you can draw on my live board — call get_board first to see what's \
+        there. IMPORTANT usage convention: draw whole diagrams with ONE call — create_diagram \
+        (Mermaid-style source, layout solved for you) for flowcharts/graphs, or import_elements \
+        (one JSON array) for exact custom scenes. Only use create_shape/create_text/create_arrow \
+        for single-element touch-ups, never chained to build a diagram. Keep the Whitespace app \
+        running.
         """
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(prompt, forType: .string)

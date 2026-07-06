@@ -1795,6 +1795,8 @@ final class CanvasView: NSView {
         if let id = scene.selection.first, let e = scene.element(id) {
             controller.style.strokeColor = e.strokeColor
             controller.style.backgroundColor = e.backgroundColor
+            controller.style.backgroundGradient = e.backgroundGradient
+            if let ga = e.gradientAngle { controller.style.gradientAngle = ga }
             controller.style.fillStyle = e.fillStyle
             controller.style.strokeWidth = e.strokeWidth
             controller.style.strokeStyle = e.strokeStyle
@@ -1823,6 +1825,10 @@ final class CanvasView: NSView {
             scene.update(id: id) { e in
                 e.strokeColor = s.strokeColor
                 e.backgroundColor = s.backgroundColor
+                if ["rectangle", "ellipse", "diamond"].contains(e.type) {
+                    e.backgroundGradient = s.backgroundGradient
+                    e.gradientAngle = s.backgroundGradient == nil ? nil : (s.gradientAngle ?? 90)
+                }
                 e.fillStyle = s.fillStyle
                 e.strokeWidth = s.strokeWidth
                 e.strokeStyle = s.strokeStyle

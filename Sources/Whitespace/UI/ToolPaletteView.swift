@@ -8,10 +8,14 @@ struct InspectorView: View {
     @ObservedObject var controller: CanvasController
     @State private var editingTab: Int?
     @State private var renameText = ""
+    @State private var showStrokePicker = false
+    @State private var showBgPicker = false
     @FocusState private var renameFocused: Bool
 
     private let strokeSwatches = ["#1e1e1e", "#e03131", "#2f9e44", "#1971c2", "#f08c00", "#6965db"]
-    private let bgSwatches = ["transparent", "#ffc9c9", "#b2f2bb", "#a5d8ff", "#ffec99", "#d0bfff"]
+    private let bgSwatchesBuiltIn = ["transparent", "#ffc9c9", "#b2f2bb", "#a5d8ff", "#ffec99", "#d0bfff"]
+    /// Built-in fills plus any user-defined palette colors (Settings/MCP `palette` tool).
+    private var bgSwatches: [String] { bgSwatchesBuiltIn + Settings.customColors }
     private let shortcutHints: [(key: String, label: String)] = [
         ("V", "Select"), ("R", "Rect"), ("O", "Oval"), ("A", "Arrow"),
         ("T", "Text"), ("P", "Draw"), ("⌘Z", "Undo"), ("⌫", "Delete"),
@@ -170,14 +174,22 @@ struct InspectorView: View {
         VStack(alignment: .leading, spacing: 12) {
             Group {
                 section("Stroke") {
-                    swatchRow(strokeSwatches, selected: controller.style.strokeColor) {
-                        controller.style.strokeColor = $0; apply()
+                    HStack(spacing: 6) {
+                        swatchRow(strokeSwatches, selected: controller.style.strokeColor) {
+                            controller.style.strokeColor = $0; apply()
+                        }
+                        colorWheelButton(.stroke, show: $showStrokePicker)
                     }
                 }
                 if showsFill {
                     section("Background") {
-                        swatchRow(bgSwatches, selected: controller.style.backgroundColor) {
-                            controller.style.backgroundColor = $0; apply()
+                        HStack(spacing: 6) {
+                            swatchRow(bgSwatches, selected: controller.style.backgroundColor) {
+                                controller.style.backgroundColor = $0
+                                controller.style.backgroundGradient = nil   // solid swatch clears gradient
+                                apply()
+                            }
+                            colorWheelButton(.background, show: $showBgPicker)
                         }
                     }
                     section("Fill") {
@@ -337,6 +349,32 @@ struct InspectorView: View {
                                     lineWidth: selected == hex ? 2 : 1))
                 }.buttonStyle(.plain)
             }
+        }
+    }
+
+    /// The "any color" well: rainbow ring (or the live gradient when one is
+    /// active) that opens the full picker — spectrum, dropper, hex, palette
+    /// editing, gradients.
+    private func colorWheelButton(_ target: ColorPickerPopover.Target,
+                                  show: Binding<Bool>) -> some View {
+        Button { show.wrappedValue.toggle() } label: {
+            Group {
+                if target == .background, let g = controller.style.backgroundGradient {
+                    LinearGradient(colors: [swatchColor(controller.style.backgroundColor), swatchColor(g)],
+                                   startPoint: .leading, endPoint: .trailing)
+                } else {
+                    AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red],
+                                    center: .center)
+                }
+            }
+            .frame(width: 22, height: 22)
+            .clipShape(RoundedRectangle(cornerRadius: 5))
+            .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.gray.opacity(0.4)))
+        }
+        .buttonStyle(.plain)
+        .help("Custom color, dropper, and gradients…")
+        .popover(isPresented: show, arrowEdge: .trailing) {
+            ColorPickerPopover(controller: controller, target: target) { apply() }
         }
     }
 

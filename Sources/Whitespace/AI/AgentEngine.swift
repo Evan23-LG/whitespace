@@ -42,11 +42,17 @@ final class AgentEngine: ObservableObject {
         layout and WHY each visual choice — AND the tool calls in the SAME response; never \
         a prose-only turn. Keep prose short.
 
-        ALWAYS BATCH — every turn, not just the first. Emit every independent tool call in \
-        ONE response instead of one per turn (each extra round re-bills the whole context). \
-        • New diagrams: give each shape a short `ref` ("client","api","db") and reference \
-        those refs in create_arrow's startElementId/endElementId — refs resolve within the \
-        same response, so send ALL shapes AND all arrows together. No waiting for ids. \
+        ONE CALL PER DRAWING — this is the default, not an optimization: \
+        • Any multi-node diagram (flowchart, state machine, org/system graph) → \
+        create_diagram: write the whole thing as Mermaid-flavored source and the layout \
+        engine solves all geometry. Reach for this FIRST. \
+        • Precise custom scenes (exact positions, colors, gradients, freeform art) → \
+        import_elements: code the complete element array as JSON in ONE call. \
+        • create_shape / create_text / create_arrow are a LAST RESORT — one-off additions \
+        or small touch-ups to an existing drawing. If you're about to make 3+ individual \
+        create_* calls, stop and use create_diagram or import_elements instead. When you \
+        do use them, batch everything into ONE response (refs wire arrows to shapes made \
+        in the same turn). \
         • Edits to N elements: call update_elements ONCE with N entries in its updates array \
         — never one update_elements per element. Same for delete_elements (one call, many \
         ids). \

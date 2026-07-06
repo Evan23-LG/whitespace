@@ -63,6 +63,10 @@ enum Tool: String, CaseIterable {
 struct CurrentStyle: Codable, Equatable {
     var strokeColor = "#1e1e1e"
     var backgroundColor = "transparent"
+    /// Gradient fill: second stop (nil = solid) + direction in degrees.
+    /// Optionals so styles saved by older builds still decode.
+    var backgroundGradient: String?
+    var gradientAngle: Double?
     var fillStyle: FillStyle = .hachure
     var strokeWidth: Double = 2
     var strokeStyle: StrokeStyle = .solid

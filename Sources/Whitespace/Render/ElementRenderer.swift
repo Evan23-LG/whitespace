@@ -104,8 +104,13 @@ final class ElementRenderer {
             drawFreehand(e, color: stroke, opacity: opacity, in: ctx)
         default:
             let drawable = drawable(for: e)
-            RoughRenderer.draw(drawable, stroke: stroke, fill: fill, opacity: opacity,
-                               strokeStyle: e.strokeStyle, in: ctx)
+            var gradient: (from: NSColor, to: NSColor, angleDegrees: CGFloat)?
+            if let toHex = e.backgroundGradient, let toColor = NSColor.excalidraw(toHex) {
+                gradient = (from: fill ?? toColor, to: toColor,
+                            angleDegrees: CGFloat(e.gradientAngle ?? 90))
+            }
+            RoughRenderer.draw(drawable, stroke: stroke, fill: fill, gradient: gradient,
+                               opacity: opacity, strokeStyle: e.strokeStyle, in: ctx)
             if e.type == "arrow" { drawArrowheads(e, color: stroke, opacity: opacity, in: ctx) }
         }
     }
@@ -119,6 +124,7 @@ final class ElementRenderer {
             strokeStyle: e.strokeStyle,
             seed: e.seed,
             hasFill: NSColor.excalidraw(e.backgroundColor) != nil
+                || e.backgroundGradient.flatMap { NSColor.excalidraw($0) } != nil
         )
         let drawable: RoughDrawable
         switch e.type {

@@ -88,10 +88,12 @@ final class BoardTools {
 
     static let definitions: [AgentToolDef] = [
         AgentToolDef(name: "get_board",
-            description: "Read the current board: viewport center, selection, and every element with its id, type, position, size, text, and links. Call this FIRST whenever you need to know what's on the board or before editing existing elements.",
-            schema: obj([:])),
+            description: "Read the current board: viewport center, selection, and every element with its id, type, position, size, text, and links. Multi-element composites (stencils, charts, tables) are collapsed to one `group` entry each with a union bounding box — pass `expand` with a group id to list that group's members individually. Call this FIRST whenever you need to know what's on the board or before editing existing elements.",
+            schema: obj([
+                "expand": str("Optional group id from a previous get_board — expands that one group into its member elements"),
+            ])),
         AgentToolDef(name: "create_shape",
-            description: "Draw a shape on the board. Coordinates are scene points, y grows downward; (x,y) is the TOP-LEFT corner. Use the label parameter for text inside the shape. Give a short unique `ref` and you can connect this shape with create_arrow in the SAME response — no need to wait for the id.",
+            description: "LAST RESORT — draw ONE shape. For any multi-element drawing use create_diagram (graphs; layout is computed for you) or import_elements (exact scenes as one JSON array) instead of chaining create_* calls. Coordinates are scene points, y grows downward; (x,y) is the TOP-LEFT corner. Use the label parameter for text inside the shape. Give a short unique `ref` and you can connect this shape with create_arrow in the SAME response — no need to wait for the id.",
             schema: obj([
                 "shape": strEnum("Shape kind", ["rectangle", "ellipse", "diamond"]),
                 "x": num("Top-left x"), "y": num("Top-left y"),
@@ -101,16 +103,20 @@ final class BoardTools {
                 "strokeColor": str("Optional hex like #1e1e1e"),
                 "backgroundColor": str("Optional fill hex like #a5d8ff, or 'transparent'"),
                 "rounded": ["type": "boolean", "description": "Rounded corners (rectangles)"],
+                "strokeWidth": num("Outline width in points (default 2)"),
+                "strokeStyle": strEnum("Outline style (default solid)", ["solid", "dashed", "dotted"]),
+                "backgroundGradient": str("Optional second fill hex — fills with a linear gradient from backgroundColor to this color"),
+                "gradientAngle": num("Gradient direction in degrees: 0 = left→right, 90 = top→bottom (default 90)"),
             ], required: ["shape", "x", "y", "width", "height"])),
         AgentToolDef(name: "create_text",
-            description: "Place free-standing text on the board (not inside a shape — use create_shape's label for that).",
+            description: "Place ONE free-standing text element (not inside a shape — use a shape label for that). For scenes with several texts/shapes, use create_diagram or import_elements instead.",
             schema: obj([
                 "text": str("The text"), "x": num("Top-left x"), "y": num("Top-left y"),
                 "fontSize": num("Optional size, default 20"),
                 "color": str("Optional hex color"),
             ], required: ["text", "x", "y"])),
         AgentToolDef(name: "create_arrow",
-            description: "Draw an arrow or line. EITHER give startElementId/endElementId to connect two elements — a real id OR a `ref` you assigned to a shape in this same response (preferred for diagrams; the arrow binds and follows) — OR give explicit startX/startY/endX/endY points.",
+            description: "Draw ONE arrow or line — for whole diagrams use create_diagram (edges come free with the layout) or import_elements. EITHER give startElementId/endElementId to connect two elements — a real id OR a `ref` you assigned to a shape in this same response (the arrow binds and follows) — OR give explicit startX/startY/endX/endY points.",
             schema: obj([
                 "startElementId": str("Id of the element the arrow starts from"),
                 "endElementId": str("Id of the element the arrow points to"),
@@ -119,6 +125,9 @@ final class BoardTools {
                 "style": strEnum("arrow (default) or plain line", ["arrow", "line"]),
                 "bend": strEnum("Connector geometry: straight (default, short direct hops), curved (organic flows, avoids crossings), elbow (right-angle, structured diagrams like org charts and system architecture)", ["straight", "curved", "elbow"]),
                 "color": str("Optional hex color"),
+                "label": str("Optional short text riding the arrow's midpoint (e.g. 'yes', 'on miss')"),
+                "strokeWidth": num("Line width in points (default 2)"),
+                "strokeStyle": strEnum("Line style — dashed reads as async/optional flow (default solid)", ["solid", "dashed", "dotted"]),
             ])),
         AgentToolDef(name: "create_freedraw",
             description: "Draw a freehand pen stroke through the given points, like hand-drawing.",
@@ -189,6 +198,11 @@ final class BoardTools {
                         "text": str("New text/label"),
                         "strokeColor": str("New stroke hex"),
                         "backgroundColor": str("New fill hex or 'transparent'"),
+                        "backgroundGradient": str("Second gradient hex, or 'none' to clear the gradient"),
+                        "gradientAngle": num("Gradient direction in degrees"),
+                        "strokeWidth": num("New outline width"),
+                        "strokeStyle": strEnum("New outline style", ["solid", "dashed", "dotted"]),
+                        "fontSize": num("New font size (text elements)"),
                         "angle": num("Rotation in RADIANS"),
                         "locked": ["type": "boolean"],
                     ], required: ["id"])],
@@ -224,6 +238,37 @@ final class BoardTools {
             description: "Read one note from the user's vault by the relative path returned from search_notes.",
             schema: obj(["path": str("Vault-relative path, e.g. Projects/Foo/plan.md")],
                         required: ["path"])),
+        AgentToolDef(name: "measure_text",
+            description: "Measure the rendered size of a text string at a font size BEFORE placing it — size boxes to fit their labels instead of guessing.",
+            schema: obj([
+                "text": str("The text to measure (may contain newlines)"),
+                "fontSize": num("Font size in points (default 20)"),
+                "maxWidth": num("Optional wrap width — text wraps to this and grows downward"),
+            ], required: ["text"])),
+        AgentToolDef(name: "render_board",
+            description: "Render the current board (or a region of it) to a PNG file and return the file path. READ the returned file to SEE the board — use this to visually verify layout after drawing, then fix overlaps/misalignment with update_elements.",
+            schema: obj([
+                "x": num("Optional region top-left x"), "y": num("Optional region top-left y"),
+                "width": num("Optional region width"), "height": num("Optional region height"),
+            ])),
+        AgentToolDef(name: "palette",
+            description: "Manage the reusable color palette: list built-in + custom colors and gradients, add a custom color or gradient (they also appear as swatches in the app's inspector), or remove one.",
+            schema: obj([
+                "action": strEnum("What to do", ["list", "add_color", "add_gradient", "remove"]),
+                "value": str("Hex color for add_color/remove (e.g. #40c057), or gradient 'fromHex>toHex@angleDegrees' for add_gradient (e.g. '#a5d8ff>#d0bfff@90')"),
+            ], required: ["action"])),
+        AgentToolDef(name: "create_diagram",
+            description: "THE DEFAULT way to draw. Any multi-node diagram (flowchart, state machine, architecture graph) should be ONE call here — never a chain of create_shape/create_arrow calls. Write the diagram as Mermaid-flavored text and a built-in layout engine solves all geometry — no coordinates needed. Syntax, one statement per line: 'flowchart TD' (or LR); nodes A[Rect] B(Rounded) C((Ellipse)) D{Diamond}; edges A --> B, A -->|label| B, A -.-> B (dashed), chains A --> B --> C; 'subgraph Name' … 'end' draws a titled frame around members. Returns the group box.",
+            schema: obj([
+                "source": str("The diagram source text (see syntax in the tool description)"),
+                "x": num("Optional center x (defaults to view center)"),
+                "y": num("Optional center y"),
+            ], required: ["source"])),
+        AgentToolDef(name: "import_elements",
+            description: "Inject a complete scene in ONE call: a JSON array of Excalidraw-shaped elements (type, x, y, width, height, text, strokeColor, backgroundColor, points, containerId, startBindingId/endBindingId, groupIds, …). Use your own ids — they are remapped to fresh ones with all internal references preserved, and your original ids stay usable as arrow refs afterward. Prefer create_diagram for graphs (it computes layout); use this when you need exact control of every element.",
+            schema: obj([
+                "elements": str("JSON array of element objects, e.g. [{\"type\":\"rectangle\",\"id\":\"a\",\"x\":0,\"y\":0,\"width\":200,\"height\":80,\"backgroundColor\":\"#a5d8ff\"},{\"type\":\"arrow\",\"startBindingId\":\"a\",\"endBindingId\":\"b\",\"points\":[[0,0],[0,120]]}]"),
+            ], required: ["elements"])),
     ]
 
     // MARK: Execution
@@ -238,7 +283,7 @@ final class BoardTools {
 
         switch name {
         case "get_board":
-            return boardJSON()
+            return boardJSON(expand: s("expand"))
 
         case "create_shape":
             guard let shape = s("shape"), let x = d("x"), let y = d("y"),
@@ -249,6 +294,12 @@ final class BoardTools {
                             backgroundColor: s("backgroundColor") ?? "transparent",
                             fillStyle: .solid)
             if b("rounded") { e.roundness = Element.Roundness(type: 3) }
+            if let sw = d("strokeWidth") { e.strokeWidth = sw }
+            if let ss = s("strokeStyle"), let style = StrokeStyle(rawValue: ss) { e.strokeStyle = style }
+            if let grad = s("backgroundGradient"), !grad.isEmpty {
+                e.backgroundGradient = grad
+                e.gradientAngle = d("gradientAngle") ?? 90
+            }
             var els = [e]
             if let label = s("label"), !label.isEmpty {
                 var t = Element(type: "text", x: x, y: y, width: w, height: h)
@@ -258,7 +309,7 @@ final class BoardTools {
             }
             canvas.agentAdd(els)
             if let ref = s("ref") { refMap[ref] = e.id }
-            return "created shape id=\(e.id)"
+            return "created shape id=\(e.id) box=(\(Int(x)),\(Int(y)) \(Int(w))×\(Int(h)))"
 
         case "create_text":
             guard let text = s("text"), let x = d("x"), let y = d("y") else { return "error: missing fields" }
@@ -268,7 +319,7 @@ final class BoardTools {
                             strokeColor: s("color") ?? "#1e1e1e")
             e.text = text; e.fontSize = size
             canvas.agentAdd([e])
-            return "created text id=\(e.id)"
+            return "created text id=\(e.id) box=(\(Int(e.x)),\(Int(e.y)) \(Int(e.width))×\(Int(e.height)))"
 
         case "create_arrow":
             let scene = canvas.scene
@@ -305,7 +356,26 @@ final class BoardTools {
             e.endArrowhead = (s("style") == "line") ? nil : "arrow"
             e.startBindingId = startEl?.id
             e.endBindingId = endEl?.id
-            canvas.agentAdd([e], select: false)
+            if let sw = d("strokeWidth") { e.strokeWidth = sw }
+            if let ss = s("strokeStyle"), let style = StrokeStyle(rawValue: ss) { e.strokeStyle = style }
+            var arrowEls = [e]
+            if let label = s("label"), !label.isEmpty {
+                // Label rides the arrow midpoint: a bound text with its own
+                // frame centered between the endpoints.
+                let size = 13.0
+                let lw = Double(label.count) * size * 0.62 + 32   // headroom for the wrap margin
+                let lh = size * 1.5
+                var t = Element(type: "text",
+                                x: (start.x + end.x) / 2 - lw / 2,
+                                y: (start.y + end.y) / 2 - lh / 2,
+                                width: lw, height: lh,
+                                strokeColor: s("color") ?? "#495057")
+                t.text = label; t.fontSize = size
+                t.textAlign = "center"; t.verticalAlign = "middle"
+                t.containerId = e.id
+                arrowEls.append(t)
+            }
+            canvas.agentAdd(arrowEls, select: false)
             if startEl != nil || endEl != nil { canvas.agentRebuildArrow(e.id) }
             return "created \(s("style") ?? "arrow") id=\(e.id)"
 
@@ -382,7 +452,8 @@ final class BoardTools {
                 ? CGPoint(x: d("x")!, y: d("y")!) : canvas.sceneCenter()
             let els = ChartMaker.elements(sheet, type: type, center: center)
             canvas.agentAdd(els)
-            return "created \(type) chart (\(els.count) elements)"
+            let cbox = els.dropFirst().reduce(els[0].boundingRect) { $0.union($1.boundingRect) }
+            return "created \(type) chart (\(els.count) elements) box=(\(Int(cbox.minX)),\(Int(cbox.minY)) \(Int(cbox.width))×\(Int(cbox.height)))"
 
         case "create_table":
             guard let data = s("data"), let cells = ChartMaker.cells(data) else {
@@ -392,7 +463,8 @@ final class BoardTools {
                 ? CGPoint(x: d("x")!, y: d("y")!) : canvas.sceneCenter()
             let els = TableMaker.elements(cells, center: center)
             canvas.agentAdd(els)
-            return "created table (\(cells.count) rows)"
+            let tbox = els.dropFirst().reduce(els[0].boundingRect) { $0.union($1.boundingRect) }
+            return "created table (\(cells.count) rows) box=(\(Int(tbox.minX)),\(Int(tbox.minY)) \(Int(tbox.width))×\(Int(tbox.height)))"
 
         case "list_stencils":
             var lines = StencilLibrary.systemDesign.map { "\($0.id): \($0.name)" }
@@ -412,10 +484,21 @@ final class BoardTools {
                     for eid in ids { scene.update(id: eid) { $0.x += dx; $0.y += dy } }
                 }
             }
+            // Give the stencil's elements a shared group so get_board can
+            // collapse it to one entry and the user can move it as a unit.
+            let gid = UUID().uuidString
+            canvas.agentMutate {
+                for eid in ids {
+                    scene.update(id: eid) { if $0.groupIds.isEmpty { $0.groupIds = [gid] } }
+                }
+            }
             // A stencil is several elements; ref points at the group's first so
             // an arrow binds to the component's anchor shape.
             if let ref = s("ref"), let anchor = ids.first { refMap[ref] = anchor }
-            return "inserted stencil \(id) (\(ids.count) elements: \(ids.prefix(3).joined(separator: ", "))…)"
+            let sEls = scene.elements.filter { ids.contains($0.id) }
+            let sBox = sEls.isEmpty ? .zero
+                : sEls.dropFirst().reduce(sEls[0].boundingRect) { $0.union($1.boundingRect) }
+            return "inserted stencil \(id) (\(ids.count) elements, group=\(gid)) box=(\(Int(sBox.minX)),\(Int(sBox.minY)) \(Int(sBox.width))×\(Int(sBox.height)))"
 
         case "update_elements":
             guard let updates = args["updates"] as? [[String: Any]] else { return "error: missing updates" }
@@ -431,6 +514,13 @@ final class BoardTools {
                         if let v = u["text"] as? String { e.text = v }
                         if let v = u["strokeColor"] as? String { e.strokeColor = v }
                         if let v = u["backgroundColor"] as? String { e.backgroundColor = v }
+                        if let v = u["backgroundGradient"] as? String {
+                            e.backgroundGradient = (v.isEmpty || v == "none") ? nil : v
+                        }
+                        if let v = (u["gradientAngle"] as? NSNumber)?.doubleValue { e.gradientAngle = v }
+                        if let v = (u["strokeWidth"] as? NSNumber)?.doubleValue { e.strokeWidth = v }
+                        if let v = u["strokeStyle"] as? String, let ss = StrokeStyle(rawValue: v) { e.strokeStyle = ss }
+                        if let v = (u["fontSize"] as? NSNumber)?.doubleValue { e.fontSize = v }
                         if let v = (u["angle"] as? NSNumber)?.doubleValue { e.angle = v }
                         if let v = u["locked"] as? Bool { e.locked = v }
                     }
@@ -498,6 +588,130 @@ final class BoardTools {
             guard let path = s("path"), !path.isEmpty else { return "error: missing path" }
             return NotesVault.read(path) ?? "error: note not found or unreadable: \(path)"
 
+        case "measure_text":
+            guard let text = s("text"), !text.isEmpty else { return "error: missing text" }
+            let size = CGFloat(d("fontSize") ?? 20)
+            let font = Fonts.font(family: 1, size: size)
+            let attr = NSAttributedString(string: text, attributes: [.font: font])
+            let maxW = CGFloat(d("maxWidth") ?? 100_000)
+            let rect = attr.boundingRect(
+                with: NSSize(width: maxW, height: .greatestFiniteMagnitude),
+                options: [.usesLineFragmentOrigin])
+            // Board text uses a 1.25 line height; boundingRect uses the font's
+            // natural one — scale so the answer matches what will render.
+            let lines = max(1.0, (rect.height / font.boundingRectForFont.height).rounded(.up))
+            let h = lines * size * 1.25
+            return "size=\(Int(ceil(rect.width)))×\(Int(ceil(h))) (fontSize \(Int(size)), \(Int(lines)) line\(lines > 1 ? "s" : ""))"
+
+        case "render_board":
+            var rEls = scene.elements.filter { !$0.isDeleted }
+            if let x = d("x"), let y = d("y"), let w = d("width"), let h = d("height") {
+                let region = CGRect(x: x, y: y, width: w, height: h)
+                rEls = rEls.filter { $0.boundingRect.intersects(region) }
+            }
+            guard !rEls.isEmpty else { return "error: nothing to render in that region" }
+            // Cap output around 4K px on the long edge so files stay readable.
+            let bounds = Export.contentBounds(rEls) ?? .zero
+            let scale = min(2, 4000 / max(bounds.width, bounds.height, 1))
+            guard let data = Export.png(rEls, scale: scale) else { return "error: render failed" }
+            let path = NSTemporaryDirectory() + "whitespace-render-\(Int(Date().timeIntervalSince1970 * 1000)).png"
+            do { try data.write(to: URL(fileURLWithPath: path)) }
+            catch { return "error: could not write PNG: \(error.localizedDescription)" }
+            return "rendered \(rEls.count) elements (\(Int(bounds.width))×\(Int(bounds.height)) pt @\(String(format: "%.1f", scale))x) → \(path) — Read this file to see the board"
+
+        case "palette":
+            switch s("action") ?? "list" {
+            case "add_color":
+                guard let v = s("value"), NSColor.excalidraw(v) != nil else {
+                    return "error: value must be a hex color like #40c057"
+                }
+                if !Settings.customColors.contains(v) { Settings.customColors.append(v) }
+                return "added \(v) — palette now: \(Settings.customColors.joined(separator: " "))"
+            case "add_gradient":
+                guard let v = s("value") else { return "error: missing value" }
+                let parts = v.split(separator: ">", maxSplits: 1)
+                let toParts = parts.count == 2 ? parts[1].split(separator: "@", maxSplits: 1) : []
+                guard parts.count == 2, !toParts.isEmpty,
+                      NSColor.excalidraw(String(parts[0])) != nil,
+                      NSColor.excalidraw(String(toParts[0])) != nil else {
+                    return "error: value must be 'fromHex>toHex@angle', e.g. '#a5d8ff>#d0bfff@90'"
+                }
+                let norm = toParts.count == 2 ? v : v + "@90"
+                if !Settings.customGradients.contains(norm) { Settings.customGradients.append(norm) }
+                return "added gradient \(norm) — gradients: \(Settings.customGradients.joined(separator: "  "))"
+            case "remove":
+                guard let v = s("value") else { return "error: missing value" }
+                Settings.customColors.removeAll { $0 == v }
+                Settings.customGradients.removeAll { $0 == v }
+                return "removed \(v)"
+            default:
+                var out = "built-in: transparent #ffc9c9 #b2f2bb #a5d8ff #ffec99 #d0bfff"
+                if !Settings.customColors.isEmpty {
+                    out += "\ncustom colors: " + Settings.customColors.joined(separator: " ")
+                }
+                if !Settings.customGradients.isEmpty {
+                    out += "\ncustom gradients: " + Settings.customGradients.joined(separator: "  ")
+                }
+                return out
+            }
+
+        case "create_diagram":
+            guard let src = s("source"), !src.isEmpty else { return "error: missing source" }
+            let dCenter = (d("x") != nil && d("y") != nil)
+                ? CGPoint(x: d("x")!, y: d("y")!) : canvas.sceneCenter()
+            do {
+                let els = try DiagramLayout.elements(source: src, center: dCenter)
+                canvas.agentAdd(els)
+                // Only bound arrows get re-routed by the canvas; channel-routed
+                // edges carry exact geometry and must keep it.
+                for e in els where e.type == "arrow" && e.startBindingId != nil {
+                    canvas.agentRebuildArrow(e.id)
+                }
+                let box = els.dropFirst().reduce(els[0].boundingRect) { $0.union($1.boundingRect) }
+                let nodes = els.filter { $0.type != "arrow" && $0.type != "text" && $0.type != "frame" }.count
+                let arrows = els.filter { $0.type == "arrow" }.count
+                return "created diagram (\(nodes) nodes, \(arrows) edges, \(els.count) elements) box=(\(Int(box.minX)),\(Int(box.minY)) \(Int(box.width))×\(Int(box.height)))"
+            } catch let err as DiagramLayout.ParseError {
+                return "error: \(err.message)"
+            } catch {
+                return "error: \(error.localizedDescription)"
+            }
+
+        case "import_elements":
+            guard let jsonStr = s("elements"), let data = jsonStr.data(using: .utf8) else {
+                return "error: missing elements"
+            }
+            var incoming: [Element]
+            do { incoming = try JSONDecoder().decode([Element].self, from: data) }
+            catch { return "error: elements didn't decode as an element array — \(error.localizedDescription)" }
+            guard !incoming.isEmpty else { return "error: empty element array" }
+            // Remap every id (and group token) to fresh ones, preserving all
+            // internal references. The caller's ids stay usable as refs.
+            var idMap: [String: String] = [:]
+            var groupMap: [String: String] = [:]
+            for e in incoming { idMap[e.id] = UUID().uuidString }
+            for i in incoming.indices {
+                var e = incoming[i]
+                e.id = idMap[e.id]!
+                if let c = e.containerId { e.containerId = idMap[c] ?? c }
+                if let f = e.frameId { e.frameId = idMap[f] ?? f }
+                if let sb = e.startBindingId { e.startBindingId = idMap[sb] ?? sb }
+                if let eb = e.endBindingId { e.endBindingId = idMap[eb] ?? eb }
+                e.groupIds = e.groupIds.map { g in
+                    if groupMap[g] == nil { groupMap[g] = UUID().uuidString }
+                    return groupMap[g]!
+                }
+                e.boundElements = e.boundElements?.map { .init(id: idMap[$0.id] ?? $0.id, type: $0.type) }
+                incoming[i] = e
+            }
+            for (old, new) in idMap { refMap[old] = new }
+            canvas.agentAdd(incoming)
+            for e in incoming where e.type == "arrow" && (e.startBindingId != nil || e.endBindingId != nil) {
+                canvas.agentRebuildArrow(e.id)
+            }
+            let iBox = incoming.dropFirst().reduce(incoming[0].boundingRect) { $0.union($1.boundingRect) }
+            return "imported \(incoming.count) elements box=(\(Int(iBox.minX)),\(Int(iBox.minY)) \(Int(iBox.width))×\(Int(iBox.height))) — your ids are usable as arrow refs"
+
         default:
             return "error: unknown tool \(name)"
         }
@@ -510,11 +724,41 @@ final class BoardTools {
     }
 
     /// Compact JSON snapshot of the board for the model.
-    private func boardJSON() -> String {
+    private func boardJSON(expand: String? = nil) -> String {
         let scene = canvas.scene
         let center = canvas.sceneCenter()
+        let live = scene.elements.filter { !$0.isDeleted }
+
+        // Collapse composites (stencils, charts, tables) to one entry per
+        // group so their internals don't eat the element cap. Pass `expand`
+        // with a group id to open one group up.
+        var groupBox: [String: CGRect] = [:]
+        var groupCount: [String: Int] = [:]
+        var groupKinds: [String: Set<String>] = [:]
+        for e in live {
+            guard let g = e.groupIds.first, g != expand else { continue }
+            groupBox[g] = groupBox[g].map { $0.union(e.boundingRect) } ?? e.boundingRect
+            groupCount[g, default: 0] += 1
+            groupKinds[g, default: []].insert(e.type)
+        }
+
         var els: [[String: Any]] = []
-        for e in scene.elements.prefix(150) where !e.isDeleted {
+        var emittedGroups = Set<String>()
+        for e in live {
+            if els.count >= 150 { break }
+            if let g = e.groupIds.first, g != expand {
+                guard !emittedGroups.contains(g) else { continue }
+                emittedGroups.insert(g)
+                let box = groupBox[g] ?? .zero
+                els.append([
+                    "group": g, "type": "group",
+                    "n": groupCount[g] ?? 0,
+                    "kinds": groupKinds[g]?.sorted().joined(separator: ",") ?? "",
+                    "x": Int(box.minX.rounded()), "y": Int(box.minY.rounded()),
+                    "w": Int(box.width.rounded()), "h": Int(box.height.rounded()),
+                ])
+                continue
+            }
             var d: [String: Any] = [
                 "id": e.id, "type": e.type,
                 "x": Int(e.x.rounded()), "y": Int(e.y.rounded()),
@@ -529,12 +773,13 @@ final class BoardTools {
             if let eb = e.endBindingId { d["to"] = eb }
             if let lang = e.cellLanguage { d["language"] = lang }
             if let out = e.cellOutput, !out.isEmpty { d["cellOutput"] = String(out.prefix(500)) }
+            if let g = e.backgroundGradient { d["gradient"] = g }
             els.append(d)
         }
         let doc: [String: Any] = [
             "viewportCenter": ["x": Int(center.x), "y": Int(center.y)],
             "selection": Array(scene.selection),
-            "elementCount": scene.elements.count,
+            "elementCount": live.count,
             "elements": els,
         ]
         let data = (try? JSONSerialization.data(withJSONObject: doc)) ?? Data("{}".utf8)

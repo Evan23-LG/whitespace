@@ -28,10 +28,25 @@ enum Settings {
         static let currentStyle = "currentStyle"
         static let welcomeSeeded = "welcomeSeeded"
         static let hasLaunchedBefore = "hasLaunchedBefore"
+        static let customColors = "customPaletteColors"
+        static let customGradients = "customPaletteGradients"
         static let aiProvider = "aiProvider"
         static let aiModel = "aiModel"
         static let aiBaseURL = "aiBaseURL"
         static let aiCustomProtocol = "aiCustomProtocol"
+    }
+
+    /// User-defined palette colors (hex strings), appended to the inspector's
+    /// built-in swatch rows and listed by the MCP `palette` tool.
+    static var customColors: [String] {
+        get { defaults.stringArray(forKey: Key.customColors) ?? [] }
+        set { defaults.set(newValue, forKey: Key.customColors) }
+    }
+    /// User-defined gradients, encoded "fromHex>toHex@angleDegrees"
+    /// (e.g. "#a5d8ff>#d0bfff@90").
+    static var customGradients: [String] {
+        get { defaults.stringArray(forKey: Key.customGradients) ?? [] }
+        set { defaults.set(newValue, forKey: Key.customGradients) }
     }
 
     // BYOK AI chat. The API key itself lives in the Keychain (KeychainStore),
