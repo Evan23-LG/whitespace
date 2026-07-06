@@ -50,11 +50,12 @@ final class LeftRailWindow {
         let target = targetFrame()
         var start = target
         start.origin.x = target.minX - width - 24   // fully off-screen left
-        panel.setFrame(start, display: false)
+        panel.setFrame(start, display: true)        // lay out BEFORE sliding — no mid-slide reflow
         panel.makeKeyAndOrderFront(nil)
         NSAnimationContext.runAnimationGroup { ctx in
-            ctx.duration = 0.26
-            ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            ctx.duration = 0.32
+            // Fast attack, long soft landing — reads as a glide, not a snap.
+            ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.16, 1.0, 0.3, 1.0)
             panel.animator().setFrame(target, display: true)
         }
     }
@@ -65,8 +66,8 @@ final class LeftRailWindow {
         var off = panel.frame
         off.origin.x = targetFrame().minX - width - 24
         NSAnimationContext.runAnimationGroup({ ctx in
-            ctx.duration = 0.22
-            ctx.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            ctx.duration = 0.24
+            ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.4, 0.0, 0.9, 0.6)
             panel.animator().setFrame(off, display: true)
         }, completionHandler: { [weak panel] in
             MainActor.assumeIsolated { panel?.orderOut(nil) }
@@ -100,6 +101,7 @@ private struct BoardRailView: View {
     @State private var draggedId: String?     // board id being dragged (set in onDrag)
     @State private var dropTarget: String?    // row/group id currently hovered by a drag
     @State private var keySel: String?        // keyboard-highlighted board id
+    @State private var hovered: String?       // row/header under the mouse
     @FocusState private var filterFocused: Bool
     @FocusState private var renameFocused: Bool
 
@@ -137,7 +139,7 @@ private struct BoardRailView: View {
         VStack(spacing: 10) {
             header
             filterField
-            ScrollView {
+            ScrollView(showsIndicators: false) {
                 LazyVStack(alignment: .leading, spacing: 1) {
                     if isFiltering {
                         if filtered.isEmpty {
@@ -164,6 +166,11 @@ private struct BoardRailView: View {
                                 move: { b, g, before in moveBoard(b, g, before) }))
                     }
                 }
+                // Rows glide into place on reorder, regroup, collapse, and re-sort
+                // instead of snapping.
+                .animation(.spring(response: 0.28, dampingFraction: 0.86), value: controller.railBoards)
+                .animation(.spring(response: 0.28, dampingFraction: 0.86), value: controller.railGroups)
+                .animation(.spring(response: 0.28, dampingFraction: 0.86), value: sort)
             }
             Spacer(minLength: 0)
             footer
@@ -258,11 +265,13 @@ private struct BoardRailView: View {
     private func boardRow(_ board: RailBoard) -> some View {
         let isCurrent = board.id == controller.currentBoardId
         let isKeySel = board.id == keySel
+        let isHover = board.id == hovered
         VStack(spacing: 0) {
             // Insertion indicator while a drag hovers this row.
-            Rectangle().fill(Color(hex: 0x6965db))
+            RoundedRectangle(cornerRadius: 1).fill(Color(hex: 0x6965db))
                 .frame(height: 2)
                 .opacity(dropTarget == board.id ? 1 : 0)
+                .animation(.easeOut(duration: 0.12), value: dropTarget)
             HStack(spacing: 7) {
                 Image(systemName: "rectangle.on.rectangle")
                     .font(.system(size: 11))
@@ -290,10 +299,13 @@ private struct BoardRailView: View {
             .background(
                 RoundedRectangle(cornerRadius: 7)
                     .fill(isCurrent ? Color(hex: 0x6965db).opacity(0.22)
-                          : isKeySel ? .white.opacity(0.16) : .clear)
+                          : isKeySel ? .white.opacity(0.16)
+                          : isHover ? .white.opacity(0.10) : .clear)
             )
+            .animation(.easeOut(duration: 0.12), value: isHover)
             .contentShape(Rectangle())
         }
+        .onHover { hovered = $0 ? board.id : (hovered == board.id ? nil : hovered) }
         .onTapGesture(count: 2) { beginBoardRename(board) }
         .onTapGesture { controller.selectBoardById?(board.id) }
         .contextMenu { boardMenu(board) }
@@ -311,8 +323,10 @@ private struct BoardRailView: View {
     private func groupHeader(_ group: RailGroup) -> some View {
         let count = controller.railBoards.filter { $0.groupId == group.id }.count
         HStack(spacing: 6) {
-            Image(systemName: group.collapsed ? "chevron.right" : "chevron.down")
+            Image(systemName: "chevron.right")
                 .font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
+                .rotationEffect(.degrees(group.collapsed ? 0 : 90))
+                .animation(.spring(response: 0.24, dampingFraction: 0.8), value: group.collapsed)
                 .frame(width: 10)
             Image(systemName: "folder").font(.system(size: 11)).foregroundStyle(.secondary)
             if renamingGroup == group.id {
@@ -332,9 +346,13 @@ private struct BoardRailView: View {
         .padding(.top, 6)
         .background(
             RoundedRectangle(cornerRadius: 7)
-                .fill(dropTarget == group.id ? Color(hex: 0x6965db).opacity(0.18) : .clear)
+                .fill(dropTarget == group.id ? Color(hex: 0x6965db).opacity(0.18)
+                      : hovered == group.id ? .white.opacity(0.08) : .clear)
         )
+        .animation(.easeOut(duration: 0.12), value: dropTarget)
+        .animation(.easeOut(duration: 0.12), value: hovered)
         .contentShape(Rectangle())
+        .onHover { hovered = $0 ? group.id : (hovered == group.id ? nil : hovered) }
         .onTapGesture(count: 2) { beginGroupRename(group) }
         .onTapGesture { controller.toggleGroupCollapsedAction?(group.id) }
         .contextMenu {

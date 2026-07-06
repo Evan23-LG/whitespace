@@ -60,9 +60,9 @@ struct CheatSheetView: View {
     ]
     // The edit / panel toggles reflect whatever they're currently bound to.
     private var app: [Row] {
-        [("⌘B", "Board browser"),
+        [("⌘B", "Board browser (toggle)"),
          ("⌘1–9", "Jump to board"),
-         ("⌘F", "Search boards"),
+         ("⌘F", "Search sidebar (toggle)"),
          ("⌘E", "Export board…"),
          (Shortcut.display(keyCode: Settings.saveKeyCode, mods: Settings.saveMods), "Save now"),
          (Shortcut.display(keyCode: Settings.newBoardKeyCode, mods: Settings.newBoardMods), "New board"),

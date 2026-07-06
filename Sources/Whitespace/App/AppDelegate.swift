@@ -233,7 +233,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             listBoards: { [weak self] in self?.boards.map(\.name) ?? [] },
             currentBoard: { [weak self] in self?.currentBoard ?? 0 },
             switchBoard: { [weak self] i in self?.selectBoard(i) },
-            newBoard: { [weak self] in self?.addBoard() })
+            newBoard: { [weak self] in self?.addBoard() },
+            manage: { [weak self] action, args in
+                self?.manageBoards(action, args) ?? "error: app unavailable"
+            })
         chat = ChatWindow(engine: agentEngine)
         canvas.onAskAI = { [weak self] ids in self?.chat.openPrompt(selection: ids) }
 
@@ -289,8 +292,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // typing in a text field. ⌘-combos keep the normal responder chain
         // (performKeyEquivalent), so grouping/undo/etc. still work.
         NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, self.window.isEditing, !self.isTextEditing(),
-                  !event.modifierFlags.contains(.command) else { return event }
+            guard let self, self.window.isEditing else { return event }
+            // Panel toggles are handled app-wide, BEFORE dispatch: once the
+            // rail/sidebar filter field owns the keyboard, the canvas never
+            // sees ⌘B/⌘F — so a second press must be caught here to close.
+            let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            if mods == .command {
+                switch event.charactersIgnoringModifiers {
+                case "b": self.toggleRail(); return nil
+                case "f": self.toggleSidebarSearch(); return nil
+                default: break
+                }
+            }
+            guard !self.isTextEditing(), !event.modifierFlags.contains(.command) else { return event }
             self.canvas.keyDown(with: event)
             return nil
         }
@@ -531,6 +545,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard sidebar != nil else { return }
         if !sidebar.isVisible { setSidebar(true) }
         controller.sidebarSearchTick += 1
+    }
+
+    /// ⌘F is a toggle: closed → open on the Search tab; open → close.
+    private func toggleSidebarSearch() {
+        guard sidebar != nil else { return }
+        if sidebar.isVisible { setSidebar(false) } else { openSidebarSearch() }
     }
 
     /// Capture the current canvas selection as a named custom stencil in the
@@ -859,6 +879,81 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let i = boardGroups.firstIndex(where: { $0.id == id }) else { return }
         boardGroups[i].collapsed.toggle()
         saveNow()
+    }
+
+    /// The AI/MCP `boards` tool: every rail capability, addressed by board
+    /// index and group NAME (models think in names, not internal ids).
+    private func manageBoards(_ action: String, _ args: [String: Any]) -> String {
+        let index = (args["index"] as? NSNumber)?.intValue ?? args["index"] as? Int
+        let name = (args["name"] as? String)?.trimmingCharacters(in: .whitespaces)
+        let groupArg = (args["group"] as? String)?.trimmingCharacters(in: .whitespaces)
+        func board(_ i: Int?) -> Int? { i.flatMap { boards.indices.contains($0) ? $0 : nil } }
+        func group(_ n: String?) -> BoardGroup? {
+            n.flatMap { gn in boardGroups.first { $0.name == gn } }
+        }
+        let groupList = boardGroups.isEmpty ? "none"
+            : boardGroups.map(\.name).joined(separator: ", ")
+
+        switch action {
+        case "list":
+            let names = Dictionary(uniqueKeysWithValues: boardGroups.map { ($0.id, $0.name) })
+            var out = boards.enumerated().map { i, b in
+                var line = "\(i)\(i == currentBoard ? " (current)" : ""): \(b.name)"
+                if let g = b.groupId, let gn = names[g] { line += " [group: \(gn)]" }
+                return line
+            }.joined(separator: "\n")
+            out += "\ngroups: \(groupList)"
+            return out
+        case "switch":
+            guard let i = board(index) else { return "error: bad index" }
+            selectBoard(i)
+            return "switched to \(boards[i].name)"
+        case "new":
+            addBoard()
+            return "created \(boards[currentBoard].name) (now current)"
+        case "rename":
+            guard let i = board(index) else { return "error: bad index" }
+            guard let name, !name.isEmpty else { return "error: missing name" }
+            renameBoard(i, name)
+            return "renamed board \(i) to \(name)"
+        case "duplicate":
+            guard let i = board(index) else { return "error: bad index" }
+            duplicateBoard(boards[i].id)
+            return "duplicated as \(boards[currentBoard].name) (now current)"
+        case "close":
+            guard let i = board(index) else { return "error: bad index" }
+            guard boards.count > 1 else { return "error: can't close the last board" }
+            let closing = boards[i].name
+            closeBoard(i)
+            return "closed \(closing)"
+        case "new_group":
+            let g = newBoardGroup()
+            if let name, !name.isEmpty { renameBoardGroup(g.id, name) }
+            return "created group \(name?.isEmpty == false ? name! : g.name)"
+        case "rename_group":
+            guard let g = group(groupArg) else { return "error: no group named '\(groupArg ?? "")' (groups: \(groupList))" }
+            guard let name, !name.isEmpty else { return "error: missing name" }
+            renameBoardGroup(g.id, name)
+            return "renamed group to \(name)"
+        case "delete_group":
+            guard let g = group(groupArg) else { return "error: no group named '\(groupArg ?? "")' (groups: \(groupList))" }
+            deleteBoardGroup(g.id)
+            return "deleted group \(g.name) — its boards are now ungrouped"
+        case "move_to_group":
+            guard let i = board(index) else { return "error: bad index" }
+            let moving = boards[i].name
+            if let groupArg, !groupArg.isEmpty {
+                guard let g = group(groupArg) else {
+                    return "error: no group named '\(groupArg)' — create it with new_group (groups: \(groupList))"
+                }
+                moveBoardInRail(boards[i].id, toGroup: g.id, before: nil)
+                return "moved \(moving) into \(g.name)"
+            }
+            moveBoardInRail(boards[i].id, toGroup: nil, before: nil)
+            return "ungrouped \(moving)"
+        default:
+            return "error: unknown action '\(action)'"
+        }
     }
 
     /// Rail drag-sort: land `boardId` in `gid` (nil = ungrouped) immediately

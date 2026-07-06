@@ -13,6 +13,9 @@ final class BoardTools {
     let currentBoard: () -> Int
     let switchBoard: (Int) -> Void
     let newBoard: () -> Void
+    /// Full board manager (rename/duplicate/close/groups), wired by the app.
+    /// nil in the dev harness → the boards tool falls back to list/switch/new.
+    let manage: ((String, [String: Any]) -> String)?
 
     /// Model-assigned refs → real element ids. The model labels shapes as it
     /// creates them ("client", "db"…) and references those labels in arrows in
@@ -58,13 +61,15 @@ final class BoardTools {
          listBoards: @escaping () -> [String],
          currentBoard: @escaping () -> Int,
          switchBoard: @escaping (Int) -> Void,
-         newBoard: @escaping () -> Void) {
+         newBoard: @escaping () -> Void,
+         manage: ((String, [String: Any]) -> String)? = nil) {
         self.canvas = canvas
         self.controller = controller
         self.listBoards = listBoards
         self.currentBoard = currentBoard
         self.switchBoard = switchBoard
         self.newBoard = newBoard
+        self.manage = manage
     }
 
     // MARK: Definitions
@@ -195,10 +200,14 @@ final class BoardTools {
             description: "Select elements and bring them into the user's view (zooms to fit). Use after creating something so the user sees it.",
             schema: obj(["ids": idArray("Element ids to highlight")], required: ["ids"])),
         AgentToolDef(name: "boards",
-            description: "Manage boards (tabs): list them, switch to one by index, or create a new one.",
+            description: "Manage boards (tabs) and their browser groups. Actions: list (indexes, current board, group membership), switch, new, rename, duplicate (lands on the copy), close (permanent — cannot be undone), new_group, rename_group, delete_group (boards become ungrouped), move_to_group.",
             schema: obj([
-                "action": strEnum("What to do", ["list", "switch", "new"]),
-                "index": num("Board index for 'switch' (0-based, from 'list')"),
+                "action": strEnum("What to do", ["list", "switch", "new", "rename", "duplicate",
+                                                 "close", "new_group", "rename_group",
+                                                 "delete_group", "move_to_group"]),
+                "index": num("Board index (0-based, from 'list') for switch/rename/duplicate/close/move_to_group"),
+                "name": str("New name, for rename / new_group / rename_group"),
+                "group": str("Group name: the target for rename_group/delete_group, or the destination for move_to_group (omit or \"\" to ungroup)"),
             ], required: ["action"])),
         AgentToolDef(name: "list_notes",
             description: "Review the user's Obsidian vault file structure (folders and .md files, indented). Call this FIRST when the request touches the user's notes to see what's there and decide which folder/file to open — then read_note or search_notes within it. Pass a folder to drill in.",
@@ -446,7 +455,11 @@ final class BoardTools {
             return "shown"
 
         case "boards":
-            switch s("action") {
+            let action = s("action") ?? ""
+            // The app wires the full board-manager (groups, rename, duplicate,
+            // close…); the dev harness runs without it and keeps the basics.
+            if let manage { return manage(action, args) }
+            switch action {
             case "list":
                 let names = listBoards()
                 let cur = currentBoard()
