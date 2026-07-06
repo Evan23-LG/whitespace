@@ -3,13 +3,29 @@
     <channel>
         <title>Whitespace</title>
         <item>
+            <title>0.6</title>
+            <pubDate>Mon, 06 Jul 2026 10:02:42 -0500</pubDate>
+            <sparkle:version>6</sparkle:version>
+            <sparkle:shortVersionString>0.6</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.6/Whitespace-0.6.dmg" length="3586972" sparkle:edSignature="VxqYuDdDaFfhacZN0cWMdLSeJ8cwhNQRvN5C9LvzBd1gllmkPmeCFTnUk7JSi8SEtozJHkkx0EdLc/V4eU9gAQ==" type="application/octet-stream"/>
+            <sparkle:deltas>
+                <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.6/Whitespace6-5.delta" sparkle:deltaFrom="5" length="646830" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="lx0aqVSZsv2KwNbj8QF8Ek6LVPVLjq9gdL1JNKXeiNTV8wXR0ISfH9CVA4ql5T72TyKR26ZcHjhKQko2LRGdCQ=="/>
+                <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.6/Whitespace6-4.delta" sparkle:deltaFrom="4" length="687490" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="Nj3Du4C48YO/lsuvO3GdPnzZTSuvr/1XWgKEvrRtXHlivID2zwoGhbN/rmBKJqeSoLUt66J6Pw6GQdvk/lUODA=="/>
+                <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.6/Whitespace6-3.delta" sparkle:deltaFrom="3" length="1015434" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="kvjBL18X4NQznq2YoZXG4+lxPrdsFcbdePpgZVDEZuGB8xeoYkyQYuJ6pY3Q5s7ZTym6R8YWsAIKBksVE6QOAQ=="/>
+                <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.6/Whitespace6-2.delta" sparkle:deltaFrom="2" length="1027246" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="REdSbQydMqWVRIz7F7ouYnRax0AvoxmAOjh++/NMecnM8xwxlxLh0XdNuW5GEokqU3HHh2Mm2tVnv0w1nu9QBw=="/>
+                <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.6/Whitespace6-1.delta" sparkle:deltaFrom="1" length="1040294" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="2T1NtkZiUSX25pKIP3Jjap228DXCXU4y6sH1A4I79Gq7PUU4Lla2cnD8O0auhRPTPSfn+OHrbfHqFBQVNJbyAw=="/>
+            </sparkle:deltas>
+        </item>
+        <item>
             <title>0.5</title>
             <pubDate>Sun, 05 Jul 2026 17:13:18 -0400</pubDate>
             <sparkle:version>5</sparkle:version>
             <sparkle:shortVersionString>0.5</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.5/Whitespace-0.5.dmg" length="3259590" sparkle:edSignature="ZzLSuRXU8iooqMETUQx+ZvFXgxz8b/lIcDhkvHlvVdMj8RXN7iEtKmrz4cMs+aSEkISdMS/JeHWI5wARLioBBQ==" type="application/octet-stream"/>
+            <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.6/Whitespace-0.5.dmg" length="3259590" sparkle:edSignature="ZzLSuRXU8iooqMETUQx+ZvFXgxz8b/lIcDhkvHlvVdMj8RXN7iEtKmrz4cMs+aSEkISdMS/JeHWI5wARLioBBQ==" type="application/octet-stream"/>
             <sparkle:deltas>
                 <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.5/Whitespace5-4.delta" sparkle:deltaFrom="4" length="247390" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="oMRhvBrvKDOhqm3netE6vjwWHBU0ryGF98sZ9bt0g3T6JdncWSCE7zvFA3fVwcMZgDp08KGLsF2UDE4PFFl8Ag=="/>
                 <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.5/Whitespace5-3.delta" sparkle:deltaFrom="3" length="638694" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="hkh0BZOByODNuSZyIYEB+law70/ImClCvvRGf0rw1qnOmd5/pnOTL0wNOBTncjF3LRmniLlkIapK2asr/oZ3Bw=="/>
@@ -24,24 +40,11 @@
             <sparkle:shortVersionString>0.4</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.5/Whitespace-0.4.dmg" length="3224092" sparkle:edSignature="lNwx26bIHSlsvWF+hJeHzyAotpwb9qBRi4bbDwlQ+hOQrzk4mg3RMpOfZgZnOE/PwtT7IyidEWR1boWTSTV1Cw==" type="application/octet-stream"/>
+            <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.6/Whitespace-0.4.dmg" length="3224092" sparkle:edSignature="lNwx26bIHSlsvWF+hJeHzyAotpwb9qBRi4bbDwlQ+hOQrzk4mg3RMpOfZgZnOE/PwtT7IyidEWR1boWTSTV1Cw==" type="application/octet-stream"/>
             <sparkle:deltas>
                 <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.4/Whitespace4-3.delta" sparkle:deltaFrom="3" length="585398" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="MylHtu0tNyQxnqu+7wnGiQk2f2Bq2+EWtiNUZg/FbFZQmeduXA0LXEMoZ0nJRZc+6m6lgcJK6w//Y/Ln3iSNCQ=="/>
                 <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.4/Whitespace4-2.delta" sparkle:deltaFrom="2" length="616818" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="kBe83dtnyhGmfpwF6rSUrRBGaVR3t2pYGyfMrTr3oyuL4mINtmgcajj6WlEHlgp/KYCvqeiuvHsOr5zJn4UHDA=="/>
                 <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.4/Whitespace4-1.delta" sparkle:deltaFrom="1" length="627594" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="+Z9W4s/DAhdf9pcNwjeybA4I1hoEgh4/2ApR54m6CKV36j+ukwpKyfhST/29vygwIIHrpgzYH9by9zD2E+qfBw=="/>
-            </sparkle:deltas>
-        </item>
-        <item>
-            <title>0.3</title>
-            <pubDate>Thu, 02 Jul 2026 21:31:42 -0400</pubDate>
-            <sparkle:version>3</sparkle:version>
-            <sparkle:shortVersionString>0.3</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.5/Whitespace-0.3.dmg" length="2817779" sparkle:edSignature="0ZIuu5DchEsC+YoXvOAFVwAXklolQa84uGxcnn4+J033Xl7x/qYM4ToEm3bhJk6rDXIEzBIxw8NxSFm7MaOoCA==" type="application/octet-stream"/>
-            <sparkle:deltas>
-                <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.3/Whitespace3-2.delta" sparkle:deltaFrom="2" length="165210" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="Fsq0XHEK6urPXSotSQ0yOJQDjFwMVvo069q89Mp6ELMhjgq2zDU/Jw3Qyhqp+bAjBueKEAYxdj3eqkO8BIhMDQ=="/>
-                <enclosure url="https://github.com/zpphxd/whitespace/releases/download/v0.3/Whitespace3-1.delta" sparkle:deltaFrom="1" length="189774" type="application/octet-stream" sparkle:deltaFromSparkleExecutableSize="977808" sparkle:deltaFromSparkleLocales="de,he,ar,el,ja,fa,uk" sparkle:edSignature="S7fPCz0pbTAmtCdlY2e38g1cLgC0hoeF6vWq/2WYIB/5bUzq7KS/C/PVQE2DG6GanGZSKeGXmr2t4tnspBubBg=="/>
             </sparkle:deltas>
         </item>
     </channel>
