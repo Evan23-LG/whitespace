@@ -2,15 +2,9 @@ import AppKit
 import Carbon.HIToolbox
 import Combine
 import UniformTypeIdentifiers
-import Sparkle
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-
-    /// Sparkle auto-updater. Started at launch; checks the appcast feed
-    /// (SUFeedURL in Info.plist) and installs Developer ID-signed updates.
-    private let updaterController = SPUStandardUpdaterController(
-        startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
 
     private var window: DesktopWindow!
     private var canvas: CanvasView!
@@ -52,14 +46,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         let alert = NSAlert()
-        alert.messageText = "Connect an AI Model (MCP)"
-        alert.informativeText = """
+        alert.messageText = L("Connect an AI Model (MCP)")
+        alert.informativeText = L("""
         Turn this on to let an AI model — Claude Code, Claude Desktop, Cursor — draw and edit \
         on this whiteboard. It runs on your Mac only (localhost), secured with a token, and \
         never exposes code execution.
-        """
-        alert.addButton(withTitle: "Turn On")
-        alert.addButton(withTitle: "Cancel")
+        """)
+        alert.addButton(withTitle: L("Turn On"))
+        alert.addButton(withTitle: L("Cancel"))
         NSApp.activate(ignoringOtherApps: true)
         if alert.runModal() == .alertFirstButtonReturn, mcpServer?.start() == true {
             Settings.mcpEnabled = true
@@ -72,25 +66,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func showMCPConnected() {
         guard let s = mcpServer else { return }
         let alert = NSAlert()
-        alert.messageText = "AI Model Connection is On"
-        alert.informativeText = """
+        alert.messageText = L("AI Model Connection is On")
+        alert.informativeText = L("""
         An AI model can now draw on this board over MCP (drawing & editing only — no code \
-        execution). Endpoint: \(s.endpoint)
+        execution). Endpoint: %@
 
         Click "Copy Setup Prompt", then paste it into Claude Code, Claude Desktop, or Cursor. \
         The prompt tells the assistant exactly how to connect itself — no manual config.
-        """
-        alert.addButton(withTitle: "Copy Setup Prompt")
-        alert.addButton(withTitle: "Turn Off")
-        alert.addButton(withTitle: "Done")
+        """, s.endpoint)
+        alert.addButton(withTitle: L("Copy Setup Prompt"))
+        alert.addButton(withTitle: L("Turn Off"))
+        alert.addButton(withTitle: L("Done"))
         NSApp.activate(ignoringOtherApps: true)
         switch alert.runModal() {
         case .alertFirstButtonReturn:
             copyMCPSetupPrompt(endpoint: s.endpoint)
             let done = NSAlert()
-            done.messageText = "Copied — now paste it"
-            done.informativeText = "Paste into your AI assistant (Claude Code / Desktop / Cursor) and it will connect to this whiteboard. Keep Whitespace running."
-            done.addButton(withTitle: "OK")
+            done.messageText = L("Copied — now paste it")
+            done.informativeText = L("Paste into your AI assistant (Claude Code / Desktop / Cursor) and it will connect to this whiteboard. Keep Whitespace running.")
+            done.addButton(withTitle: L("OK"))
             NSApp.activate(ignoringOtherApps: true)
             done.runModal()
         case .alertSecondButtonReturn:
@@ -135,18 +129,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var autosaveItem: DispatchWorkItem?
     private var pendingOpenURL: URL?
-    /// First-ever session keeps a Dock icon (regular activation policy).
-    private var firstSessionDock = false
 
-    /// Open a `.excalidraw` passed via `open -a Whitespace <file>` (or Finder).
-    /// Dock-icon click (first session) re-enters drawing mode — the icon should
-    /// always visibly do something.
+    /// Reopening the app in Finder brings the board back into edit mode.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !window.isEditing { toggleEdit() }
         return false
     }
 
-    /// Runs on ANY exit path — Sparkle relaunch, logout, shutdown — not just the
+    /// Runs on ANY exit path — logout, shutdown — not just the
     /// menu-bar Quit. Flushes the pending autosave debounce and the style
     /// debounce, and terminates kernel child processes cleanly.
     func applicationWillTerminate(_ notification: Notification) {
@@ -170,16 +160,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let screen = NSScreen.main else { return }
-
-        // First session only: run as a REGULAR app so a Dock icon appears and
-        // launching visibly does something. Every later launch is the normal
-        // Dock-less menu-bar app.
-        if !Settings.hasLaunchedBefore {
-            Settings.hasLaunchedBefore = true
-            firstSessionDock = true
-            NSApp.setActivationPolicy(.regular)
-            NSApp.activate(ignoringOtherApps: true)
-        }
 
         let ws = Workspace.load()
         boards = ws.boards
@@ -230,6 +210,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.insertImageAction = { [weak self] in self?.insertImage() }
         controller.insertCellAction = { [weak self] lang in self?.canvas.insertCell(language: lang) }
         controller.insertTestCellAction = { [weak self] in self?.canvas.insertTestCell() }
+        controller.insertCalendarAction = { [weak self] preset in self?.canvas.insertCalendar(preset: preset) }
         controller.exportNotebookAction = { [weak self] in self?.export(.ipynb) }
         controller.openNotebookAction = { [weak self] in self?.openNotebook() }
         controller.runGraphAction = { [weak self] in self?.canvas.runGraph() }
@@ -267,20 +248,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .debounce(for: .seconds(0.5), scheduler: DispatchQueue.main)
             .sink { Settings.savedStyle = $0 }
         controller.setEditOpacity = { [weak self] v in
-            Settings.editBoardOpacity = v; self?.canvas.editBoardOpacity = v; self?.canvas.needsDisplay = true
+            self?.menuBar.rebuildMenu()
+            self?.canvas.editBoardOpacity = v; self?.canvas.needsDisplay = true
         }
         controller.setKeepIcons = { [weak self] on in
             Settings.keepDesktopIcons = on
             if let self, self.window.isEditing { self.window.setEditing(true) }
         }
-        controller.setLinkColorAction = { [weak self] hex in
-            Settings.linkColor = hex; self?.canvas.needsDisplay = true
+        controller.setLinkColorAction = { [weak self] _ in
+            self?.menuBar.rebuildMenu()
+            self?.canvas.needsDisplay = true
         }
-        controller.setLinkStyleAction = { [weak self] style in
-            Settings.linkStyle = style; self?.canvas.restyleFileNodes()
+        controller.setLinkStyleAction = { [weak self] _ in
+            self?.canvas.restyleFileNodes()
         }
         controller.setStayOnWallpaperAction = { [weak self] on in
-            Settings.stayOnWallpaper = on
             guard let self, !self.window.isEditing else { return }
             on ? self.window.orderFront(nil) : self.window.orderOut(nil)   // apply now if idle
         }
@@ -367,10 +349,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // contents may not be visible — confirm first.
             let alert = NSAlert()
             alert.alertStyle = .warning
-            alert.messageText = "Delete “\(self.boards[i].name)”?"
-            alert.informativeText = "This permanently deletes the board and everything on it. It can't be undone."
-            alert.addButton(withTitle: "Delete")
-            alert.addButton(withTitle: "Cancel")
+            alert.messageText = L("Delete “%@”?", self.boards[i].name)
+            alert.informativeText = L("This permanently deletes the board and everything on it. It can't be undone.")
+            alert.addButton(withTitle: L("Delete"))
+            alert.addButton(withTitle: L("Cancel"))
             NSApp.activate(ignoringOtherApps: true)
             guard alert.runModal() == .alertFirstButtonReturn else { return }
             self.closeBoard(i)
@@ -416,15 +398,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onSearch: { [weak self] in self?.openSearch() },
             onConnectVault: { [weak self] in self?.connectVault() },
             onInsertVaultNote: { [weak self] in self?.insertVaultNote() },
-            onManageMCP: { [weak self] in self?.manageMCP() },
-            onCheckForUpdates: { [weak self] in self?.updaterController.checkForUpdates(nil) }
+            onManageMCP: { [weak self] in self?.manageMCP() }
         )
 
         registerHotKeys()
-        shortcuts = ShortcutsWindow()
-        shortcuts.onChange = { [weak self] in self?.registerHotKeys() }
+
         controller.openShortcutsAction = { [weak self] in self?.cheatSheet.toggle() }
-        controller.configureHotkeysAction = { [weak self] in self?.shortcuts.show() }
+        controller.configureHotkeysAction = { [weak self] in
+            self?.shortcuts = ShortcutsWindow()
+            self?.shortcuts.onChange = { [weak self] in self?.registerHotKeys() }
+            self?.shortcuts.show()
+        }
 
         NotificationCenter.default.addObserver(
             self, selector: #selector(screensChanged),
@@ -439,8 +423,75 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         restoreCamera(currentBoard)   // reopen the last tab where you left it
         syncAINotesVault()            // AI reads the active board's vault
-        seedWelcomeIfNeeded()
-        promptLaunchAtLoginIfNeeded()
+        if ProcessInfo.processInfo.environment["WS_DEMO"] == "1" {
+            seedCalendarDemo()
+        } else if !AppPaths.isDemoBuild {
+            seedWelcomeIfNeeded()
+            promptLaunchAtLoginIfNeeded()
+        }
+
+        // Dev self-check: open the calendar settings panel shortly after launch.
+        if ProcessInfo.processInfo.environment["WS_OPEN_SETTINGS"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                NotificationCenter.default.post(name: .bigCalendarOpenSettings, object: SettingsTab.general.rawValue)
+            }
+        }
+
+        // Dev diagnostic: `WS_DIAG=<file>` writes footprint + CPU for the first
+        // 9 s (launch + first snapshot render) and the following 9 s (idle).
+        if let diag = ProcessInfo.processInfo.environment["WS_DIAG"], !diag.isEmpty {
+            let cpu0 = ProcessMetrics.cpuSeconds()
+            let fp0 = ProcessMetrics.footprintMB()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 9) {
+                let cpu1 = ProcessMetrics.cpuSeconds(), fp1 = ProcessMetrics.footprintMB()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 9) {
+                    let cpu2 = ProcessMetrics.cpuSeconds(), fp2 = ProcessMetrics.footprintMB()
+                    let text = String(format: "start: %.1f MB\n0-9s (launch+render): footprint %.1f MB, cpu %.3f s (%.1f%%)\n9-18s (idle): footprint %.1f MB, cpu %.3f s (%.1f%%)\n",
+                                      fp0, fp1, cpu1 - cpu0, (cpu1 - cpu0) / 9 * 100,
+                                      fp2, cpu2 - cpu1, (cpu2 - cpu1) / 9 * 100)
+                    try? text.write(toFile: diag, atomically: true, encoding: .utf8)
+                }
+            }
+        }
+    }
+
+    /// Demo build only: first launch on an empty board drops a calendar widget
+    /// (the original Big Desktop Calendar) with sample content, plus a headline,
+    /// so the component is visible at once.
+    private func seedCalendarDemo() {
+        guard scene.elements.isEmpty else { return }
+        let screen = window.frame
+        let cardW = min(1120, screen.width - 160)
+        let cardH = cardW * 880 / 1400
+        let x = (screen.width - cardW) / 2
+        let y = (screen.height - cardH) / 2 + 22
+
+        var els: [Element] = []
+        els.append(Element(type: "text", x: x, y: y - 62, width: cardW, height: 40,
+                           strokeColor: "#1e1e1e", opacity: 100,
+                           text: L("Plan the week, see the year"),
+                           fontSize: 30, fontFamily: 1, textAlign: "left", verticalAlign: "top"))
+        els.append(Element(type: "text", x: x, y: y - 26, width: cardW, height: 24,
+                           strokeColor: "#868e96", opacity: 100,
+                           text: L("Double-click the calendar to edit it"),
+                           fontSize: 14, fontFamily: 1, textAlign: "left", verticalAlign: "top"))
+        var cal = Element(type: "calendar", x: x, y: y, width: cardW, height: cardH)
+        cal.calendarData = CalendarPayload.demo().jsonString()
+        els.append(cal)
+
+        scene.load(els)
+        boards[0].elements = els
+        canvas.boardDidChange()
+        saveNow()
+
+        // Demo self-check: WS_OPEN_EDITOR=1 opens the live calendar window right
+        // away (what a double-click does), so the demo can be verified head-on.
+        if ProcessInfo.processInfo.environment["WS_OPEN_EDITOR"] == "1" {
+            let id = cal.id
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+                self?.canvas.editCalendar(id)
+            }
+        }
     }
 
     /// First run only: seed a hand-drawn welcome board — onboarding made of
@@ -456,7 +507,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             canvas.boardDidChange()
         } else {
             boards[currentBoard].elements = scene.elements
-            boards.append(BoardDoc(name: "Welcome", elements: els))
+            boards.append(BoardDoc(name: L("Welcome"), elements: els))
             currentBoard = boards.count - 1
             scene.load(els)
             canvas.boardDidChange()
@@ -466,49 +517,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         saveNow()
     }
 
-    /// First launch only: offer to open Whitespace automatically at login,
-    /// then to keep itself updated automatically (in that order).
     private func promptLaunchAtLoginIfNeeded() {
-        let needLogin = !Settings.askedLaunchAtLogin && !LoginItem.isEnabled
-        let needUpdates = !Settings.askedAutoUpdates
-        guard needLogin || needUpdates else { return }
+        guard !Settings.askedLaunchAtLogin, !LoginItem.isEnabled else { return }
         Settings.askedLaunchAtLogin = true
-        Settings.askedAutoUpdates = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-            // The canvas sits on the desktop layer, so a plain modal can hide
-            // behind the active app. Briefly become a regular app so the prompts
-            // are guaranteed frontmost, then drop back to menu-bar-only — unless
-            // this is the first session, which keeps its Dock icon throughout.
-            NSApp.setActivationPolicy(.regular)
-            NSApp.activate(ignoringOtherApps: true)
-            if needLogin {
-                let alert = NSAlert()
-                alert.messageText = "Open Whitespace at login?"
-                alert.informativeText = "Whitespace lives in your menu bar and on the desktop. Launch it automatically each time you log in? You can change this anytime from the menu-bar menu."
-                alert.addButton(withTitle: "Open at Login")
-                alert.addButton(withTitle: "Not Now")
-                if alert.runModal() == .alertFirstButtonReturn {
-                    LoginItem.setEnabled(true)
-                    self.menuBar.refreshLoginItem()
-                }
+            // Present the prompt without switching to a Dock-based app.
+            NSApp.activate()
+            let alert = NSAlert()
+            alert.messageText = L("Open Whitespace at login?")
+            alert.informativeText = L("Whitespace lives in your menu bar and on the desktop. Launch it automatically each time you log in? You can change this anytime from the menu-bar menu.")
+            alert.addButton(withTitle: L("Open at Login"))
+            alert.addButton(withTitle: L("Not Now"))
+            alert.window.level = .floating
+            if alert.runModal() == .alertFirstButtonReturn {
+                LoginItem.setEnabled(true)
+                self.menuBar.refreshLoginItem()
             }
-            if needUpdates {
-                let alert = NSAlert()
-                alert.messageText = "Keep Whitespace up to date automatically?"
-                alert.informativeText = "New versions download in the background and install on relaunch — no interruptions. You can change this anytime from the menu-bar menu."
-                alert.addButton(withTitle: "Enable Auto-Updates")
-                alert.addButton(withTitle: "Not Now")
-                let updater = self.updaterController.updater
-                if alert.runModal() == .alertFirstButtonReturn {
-                    updater.automaticallyChecksForUpdates = true
-                    updater.automaticallyDownloadsUpdates = true
-                } else {
-                    // Answered here — Sparkle shouldn't re-ask with its own
-                    // permission dialog later.
-                    updater.automaticallyChecksForUpdates = false
-                }
-            }
-            if !self.firstSessionDock { NSApp.setActivationPolicy(.accessory) }
         }
     }
 
@@ -608,18 +632,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             NSSound.beep(); return
         }
         let alert = NSAlert()
-        alert.messageText = "Save to Library"
-        alert.informativeText = "Name this stencil so you can drop it again later."
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = L("Save to Library")
+        alert.informativeText = L("Name this stencil so you can drop it again later.")
+        alert.addButton(withTitle: L("Save"))
+        alert.addButton(withTitle: L("Cancel"))
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
-        field.placeholderString = "e.g. Auth flow"
+        field.placeholderString = L("e.g. Auth flow")
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let typed = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         let stencil = CustomStencil(id: UUID().uuidString,
-                                    name: typed.isEmpty ? "Untitled" : typed,
+                                    name: typed.isEmpty ? L("Untitled") : typed,
                                     elements: elements)
         var lib = controller.customStencils
         lib.append(stencil)
@@ -632,7 +656,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func importLibrary() {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
-        panel.message = "Choose Excalidraw library files (.excalidrawlib)"
+        panel.message = L("Choose Excalidraw library files (.excalidrawlib)")
         var types: [UTType] = [.json]
         if let t = UTType(filenameExtension: "excalidrawlib") { types.insert(t, at: 0) }
         if let t = UTType(filenameExtension: "excalidraw") { types.append(t) }
@@ -642,8 +666,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !imported.isEmpty else {
             NSSound.beep()
             let a = NSAlert()
-            a.messageText = "Nothing to import"
-            a.informativeText = "That file didn't contain any library items Whitespace could read."
+            a.messageText = L("Nothing to import")
+            a.informativeText = L("That file didn't contain any library items Whitespace could read.")
             a.runModal()
             return
         }
@@ -663,8 +687,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         PersonalLibraryStore.save(lib)
         if skipped > 0 {
             let a = NSAlert()
-            a.messageText = "Imported \(added) stencil\(added == 1 ? "" : "s")"
-            a.informativeText = "Skipped \(skipped) already in your library."
+            a.messageText = L(added == 1 ? "Imported %@ stencil" : "Imported %@ stencils", String(added))
+            a.informativeText = L("Skipped %@ already in your library.", String(skipped))
             a.runModal()
         }
     }
@@ -744,7 +768,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func addBoard() {
         boards[currentBoard].elements = scene.elements
         stashCamera()
-        let board = BoardDoc(name: "Board \(boards.count + 1)")
+        let board = BoardDoc(name: "\(L("Board")) \(boards.count + 1)")
         boards.append(board)
         currentBoard = boards.count - 1
         scene.load(board.elements)
@@ -763,7 +787,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         boards[currentBoard].elements = scene.elements
         stashCamera()   // keep the board we're leaving's viewport
         let name = url.deletingPathExtension().lastPathComponent
-        var board = BoardDoc(name: name.isEmpty ? "Opened" : name, elements: elements)
+        var board = BoardDoc(name: name.isEmpty ? L("Opened") : name, elements: elements)
         if !doc.sidecar.isEmpty { board.sidecar = doc.sidecar }
         boards.append(board)
         currentBoard = boards.count - 1
@@ -781,7 +805,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let t = UTType(filenameExtension: "excalidraw") {
             panel.allowedContentTypes = [t, .json]
         }
-        panel.message = "Open an .excalidraw file as a new board"
+        panel.message = L("Open an .excalidraw file as a new board")
         NSApp.activate(ignoringOtherApps: true)
         if panel.runModal() == .OK, let url = panel.url { openExcalidraw(url) }
     }
@@ -804,8 +828,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let elements = index == currentBoard ? scene.elements : boards[index].elements
         guard Export.contentBounds(elements) != nil else {
             let alert = NSAlert()
-            alert.messageText = "Nothing to export"
-            alert.informativeText = "“\(boards[index].name)” is empty."
+            alert.messageText = L("Nothing to export")
+            alert.informativeText = L("“%@” is empty.", boards[index].name)
             alert.runModal(); return
         }
         let panel = NSSavePanel()
@@ -948,8 +972,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @discardableResult
     private func newBoardGroup() -> BoardGroup {
         var n = boardGroups.count + 1
-        while boardGroups.contains(where: { $0.name == "Group \(n)" }) { n += 1 }
-        let group = BoardGroup(name: "Group \(n)")
+        while boardGroups.contains(where: { $0.name == L("Group %@", String(n)) }) { n += 1 }
+        let group = BoardGroup(name: L("Group %@", String(n)))
         boardGroups.append(group)
         saveNow()
         return group
@@ -1093,14 +1117,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let elements = elementsToExport()
         guard Export.contentBounds(elements) != nil else {
             let alert = NSAlert()
-            alert.messageText = "Nothing to export"
-            alert.informativeText = "Draw something first, then export."
+            alert.messageText = L("Nothing to export")
+            alert.informativeText = L("Draw something first, then export.")
             alert.runModal()
             return
         }
         let selecting = !scene.selection.isEmpty
         let boardName = boards.indices.contains(currentBoard) ? boards[currentBoard].name : "whiteboard"
-        let name = selecting ? "\(boardName) selection" : boardName
+        let name = selecting ? L("%@ selection", boardName) : boardName
         let ext: String
         let type: UTType
         switch kind {
@@ -1134,7 +1158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// ⌘E: the Liquid Glass wheel with one wedge per export format.
     private func openExportWheel() {
         let options = [
-            ChartWheelOption(type: "vault", title: "Vault"),
+            ChartWheelOption(type: "vault", title: L("Vault")),
             ChartWheelOption(type: "png", title: "PNG"),
             ChartWheelOption(type: "svg", title: "SVG"),
             ChartWheelOption(type: "html", title: "HTML"),
@@ -1142,7 +1166,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ChartWheelOption(type: "excalidraw", title: "Excalidraw"),
         ]
         exportWheel.present(options: options,
-                            hubTitle: "Export board",
+                            hubTitle: L("Export board"),
                             hubSymbol: "square.and.arrow.up") { [weak self] choice in
             guard let self, let choice else { return }
             switch choice {
@@ -1180,8 +1204,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
-        panel.prompt = "Save Here"
-        panel.message = "Choose where Whitespace saves boards to your vault (created once, reused after)."
+        panel.prompt = L("Save Here")
+        panel.message = L("Choose where Whitespace saves boards to your vault (created once, reused after).")
         panel.directoryURL = fm.fileExists(atPath: base.path) ? base : fm.homeDirectoryForCurrentUser
         panel.nameFieldStringValue = "Whitespace"
         NSApp.activate(ignoringOtherApps: true)
@@ -1198,12 +1222,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func saveToVault() {
         let elements = elementsToExport()
         guard Export.contentBounds(elements) != nil else {
-            let a = NSAlert(); a.messageText = "Nothing to save"
-            a.informativeText = "Draw something first."; a.runModal(); return
+            let a = NSAlert(); a.messageText = L("Nothing to save")
+            a.informativeText = L("Draw something first."); a.runModal(); return
         }
         guard let dir = vaultExportFolder() else { return }
         let boardName = boards.indices.contains(currentBoard) ? boards[currentBoard].name : "whiteboard"
-        let name = scene.selection.isEmpty ? boardName : "\(boardName) selection"
+        let name = scene.selection.isEmpty ? boardName : L("%@ selection", boardName)
         let stamp = Self.vaultDateFormatter.string(from: Date())
         let safe = name.replacingOccurrences(of: "/", with: "-")
         let base = "\(safe) \(stamp)"
@@ -1223,10 +1247,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Confirm quietly with a reveal option.
         let a = NSAlert()
-        a.messageText = "Saved to your vault"
+        a.messageText = L("Saved to your vault")
         a.informativeText = "\(stem).png (+ .excalidraw source)\nin \(dir.path)"
-        a.addButton(withTitle: "OK")
-        a.addButton(withTitle: "Reveal in Finder")
+        a.addButton(withTitle: L("OK"))
+        a.addButton(withTitle: L("Reveal in Finder"))
         NSApp.activate(ignoringOtherApps: true)
         if a.runModal() == .alertSecondButtonReturn {
             NSWorkspace.shared.activateFileViewerSelecting([png])
@@ -1244,7 +1268,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
         panel.allowedContentTypes = [Self.ipynbType, .json]
-        panel.message = "Choose a Jupyter notebook to import"
+        panel.message = L("Choose a Jupyter notebook to import")
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK, let url = panel.url, let data = try? Data(contentsOf: url) else { return }
         let cells = Notebook.importIPYNB(data, at: CGPoint(x: 80, y: 80))
@@ -1279,10 +1303,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     .replacingOccurrences(of: "\n", with: " ")
                 let kind: String
                 switch e.type {
-                case "cell": kind = "Code"
-                case "frame": kind = "Frame"
-                case "image", "link": kind = "Link"
-                default: kind = matchedLink ? "Link" : (e.type == "text" ? "Text" : "Shape")
+                case "cell": kind = L("Code")
+                case "frame": kind = L("Frame")
+                case "image", "link": kind = L("Link")
+                default: kind = matchedLink ? L("Link") : (e.type == "text" ? L("Text") : L("Shape"))
                 }
                 hits.append(SearchHit(boardIndex: bi, boardName: board.name,
                                       elementId: e.id, snippet: snippet.isEmpty ? "(untitled)" : snippet,
@@ -1306,8 +1330,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
-        panel.prompt = "Connect"
-        panel.message = "Choose your Obsidian vault folder"
+        panel.prompt = L("Connect")
+        panel.message = L("Choose your Obsidian vault folder")
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK, let url = panel.url else { return }
         boards[currentBoard].vaultPath = url.path
@@ -1380,8 +1404,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard boards.indices.contains(currentBoard),
               let vaultPath = boards[currentBoard].vaultPath else {
             let alert = NSAlert()
-            alert.messageText = "No vault connected"
-            alert.informativeText = "Connect an Obsidian vault to this board first (Connect Obsidian Vault…)."
+            alert.messageText = L("No vault connected")
+            alert.informativeText = L("Connect an Obsidian vault to this board first (Connect Obsidian Vault…).")
             NSApp.activate(ignoringOtherApps: true)
             alert.runModal()
             return
@@ -1393,8 +1417,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.allowsMultipleSelection = false
         panel.directoryURL = vaultURL
         if let md = UTType(filenameExtension: "md") { panel.allowedContentTypes = [md] }
-        panel.prompt = "Insert"
-        panel.message = "Choose a note from the vault"
+        panel.prompt = L("Insert")
+        panel.message = L("Choose a note from the vault")
         NSApp.activate(ignoringOtherApps: true)
         guard panel.runModal() == .OK, let noteURL = panel.url else { return }
 
@@ -1420,8 +1444,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.canChooseFiles = true
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
-        panel.prompt = "Link"
-        panel.message = "Choose a file or folder to link onto the whiteboard"
+        panel.prompt = L("Link")
+        panel.message = L("Choose a file or folder to link onto the whiteboard")
         NSApp.activate(ignoringOtherApps: true)
         if panel.runModal() == .OK, let url = panel.url {
             canvas.addFileNode(path: url.path)
@@ -1433,7 +1457,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.canChooseFiles = true
         panel.allowsMultipleSelection = false
         panel.allowedContentTypes = [.image]
-        panel.message = "Choose an image to place on the whiteboard"
+        panel.message = L("Choose an image to place on the whiteboard")
         NSApp.activate(ignoringOtherApps: true)
         if panel.runModal() == .OK, let url = panel.url { canvas.addImage(path: url.path) }
     }
@@ -1441,10 +1465,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Prompt for a URL and drop a 🔗 link node.
     private func linkURL() {
         let alert = NSAlert()
-        alert.messageText = "Link a URL"
-        alert.informativeText = "Web (https://…) or app link (obsidian://…)."
-        alert.addButton(withTitle: "Link")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = L("Link a URL")
+        alert.informativeText = L("Web (https://…) or app link (obsidian://…).")
+        alert.addButton(withTitle: L("Link"))
+        alert.addButton(withTitle: L("Cancel"))
         let tf = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 24))
         tf.placeholderString = "https://…"
         alert.accessoryView = tf

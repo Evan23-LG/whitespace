@@ -3,28 +3,31 @@
 set -e
 cd "$(dirname "$0")"
 
-echo "Building release binary (clean, to avoid stale incremental builds)…"
-# Remove the actual product dir, not just the .build/release symlink.
-rm -rf .build/*/release .build/release
+# Build once for both localized editions. The default includes Xiaolai.
+EDITION="${WS_EDITION:-bundled}"
+case "$EDITION" in
+    lite|bundled) ;;
+    *) echo "WS_EDITION must be lite or bundled" >&2; exit 2 ;;
+esac
 swift build -c release
 
 APP="Whitespace.app"
+BUNDLE_ID="com.zachpowers.whitespace"
+if [ "${WS_CALENDAR_PREVIEW:-0}" = 1 ]; then
+    APP="Whitespace Calendar Preview.app"
+    BUNDLE_ID="com.zachpowers.whitespace.calendarpreview"
+fi
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 cp .build/release/Whitespace "$APP/Contents/MacOS/Whitespace"
 
-# Bundle Sparkle (auto-updates). Ship the universal framework and make sure the
-# executable can find it at @executable_path/../Frameworks.
-FWSRC=".build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
-if [ -d "$FWSRC" ]; then
-    mkdir -p "$APP/Contents/Frameworks"
-    cp -R "$FWSRC" "$APP/Contents/Frameworks/"
-    install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/MacOS/Whitespace" 2>/dev/null || true
-fi
-
 # Bundled resources (hand-drawn Excalifont for exact Excalidraw text metrics).
-[ -f Resources/Excalifont.ttf ] && cp Resources/Excalifont.ttf "$APP/Contents/Resources/"
+cp Resources/Excalifont.ttf "$APP/Contents/Resources/"
+cp Resources/Translations.json LICENSE THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/"
+if [ "$EDITION" = bundled ]; then
+    cp Resources/Xiaolai-Regular.ttf Resources/Xiaolai-OFL.txt "$APP/Contents/Resources/"
+fi
 [ -f Resources/MagicCrayon.png ] && cp Resources/MagicCrayon.png "$APP/Contents/Resources/"
 
 # App icon: generate AppIcon.icns from AppIcon.png (all required sizes).
@@ -42,14 +45,8 @@ if [ -f AppIcon.png ]; then
     ICON_PLIST="    <key>CFBundleIconFile</key>        <string>AppIcon</string>"
 fi
 
-# Version + build number. Bump WS_BUILD on every release so Sparkle can tell a
-# newer build apart (it compares CFBundleVersion).
-WS_VERSION="${WS_VERSION:-0.1}"
-WS_BUILD="${WS_BUILD:-1}"
-# Auto-update feed + Sparkle public key (private key lives in the login Keychain).
-SU_FEED="${SU_FEED:-https://raw.githubusercontent.com/zpphxd/whitespace/main/appcast.xml}"
-SU_PUBKEY="NoBaHIsyf2s3IFodl6O06TMR5uyyuR6qQo3KutcVFyA="
-
+WS_VERSION="${WS_VERSION:-0.1.0}"
+WS_BUILD="${WS_BUILD:-8}"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -57,35 +54,24 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <dict>
     <key>CFBundleName</key>            <string>Whitespace</string>
     <key>CFBundleDisplayName</key>     <string>Whitespace</string>
-    <key>CFBundleIdentifier</key>      <string>com.zachpowers.whitespace</string>
+    <key>CFBundleIdentifier</key>      <string>${BUNDLE_ID}</string>
     <key>CFBundleVersion</key>         <string>${WS_BUILD}</string>
     <key>CFBundleShortVersionString</key><string>${WS_VERSION}</string>
     <key>CFBundlePackageType</key>     <string>APPL</string>
     <key>CFBundleExecutable</key>      <string>Whitespace</string>
-    <key>LSMinimumSystemVersion</key>  <string>13.0</string>
+    <key>LSMinimumSystemVersion</key>  <string>14.0</string>
     <key>LSUIElement</key>             <true/>
     <key>NSHighResolutionCapable</key> <true/>
-    <key>SUFeedURL</key>               <string>${SU_FEED}</string>
-    <key>SUPublicEDKey</key>          <string>${SU_PUBKEY}</string>
-    <key>SUEnableAutomaticChecks</key> <true/>
-    <key>SUScheduledCheckInterval</key><integer>86400</integer>
 ${ICON_PLIST}
 </dict>
 </plist>
 PLIST
 
-# Sign with the Developer ID when available — a stable identity keeps Keychain
-# ACLs (the BYOK AI key) trusted across rebuilds. Ad-hoc identities change on
-# every build, which forced a keychain password prompt on each AI request.
-DEVID="${DEVID:-Developer ID Application: ZACHARY PHILIP POWERS (3Q5YCK6M5B)}"
-if security find-identity -v -p codesigning 2>/dev/null | grep -q "Developer ID Application"; then
-    find "$APP/Contents/Frameworks" \( -name "*.framework" -o -name "*.dylib" -o -name "*.xpc" \) 2>/dev/null | while read -r f; do
-        codesign --force --options runtime --sign "$DEVID" "$f" 2>/dev/null || true
-    done
+# Never assume access to the upstream developer's signing identity.
+if [ -n "${DEVID:-}" ]; then
     codesign --force --deep --options runtime --sign "$DEVID" "$APP"
 else
-    # Fallback: ad-hoc so macOS will still run it locally without Gatekeeper friction.
-    codesign --force --deep --sign - "$APP" 2>/dev/null || true
+    codesign --force --deep --sign - "$APP"
 fi
-
-echo "Built $APP"
+codesign --verify --deep --strict "$APP"
+echo "Built $APP ($EDITION)"

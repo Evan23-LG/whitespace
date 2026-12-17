@@ -165,9 +165,9 @@ final class AgentEngine: ObservableObject {
                 func k(_ n: Int) -> String {
                     n >= 1000 ? String(format: "%.1fk", Double(n) / 1000) : "\(n)"
                 }
-                lastUsage = "\(k(usage.input + usage.cacheRead + usage.cacheWrite)) in"
-                    + (usage.cacheRead > 0 ? " (\(k(usage.cacheRead)) cached)" : "")
-                    + " · \(k(usage.output)) out"
+                lastUsage = L("%@ in", k(usage.input + usage.cacheRead + usage.cacheWrite))
+                    + (usage.cacheRead > 0 ? " (" + L("%@ cached", k(usage.cacheRead)) + ")" : "")
+                    + " · " + L("%@ out", k(usage.output))
             }
         }
         for _ in 0..<maxToolRounds {
@@ -201,6 +201,6 @@ final class AgentEngine: ObservableObject {
             turns.append(.toolResults(results))
             statusLine = "thinking…"
         }
-        entries.append(ChatEntry(kind: .error, text: "Stopped after \(maxToolRounds) tool rounds."))
+        entries.append(ChatEntry(kind: .error, text: L("Stopped after %@ tool rounds.", String(maxToolRounds))))
     }
 }

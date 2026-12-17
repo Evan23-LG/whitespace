@@ -88,11 +88,7 @@ struct WorkspaceData: Codable {
 
 enum Workspace {
     static var url: URL {
-        let dir = FileManager.default
-            .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Whitespace", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("workspace.json")
+        AppPaths.supportDir.appendingPathComponent("workspace.json")
     }
 
     /// Directory for generated/imported images (QR codes, drops), under the app support folder.
@@ -113,7 +109,7 @@ enum Workspace {
         }
         // Migrate legacy desktop.excalidraw into the first board.
         let legacy = DocumentStore.load(from: DocumentStore.defaultURL)
-        return WorkspaceData(boards: [BoardDoc(name: "Board 1", elements: legacy)], current: 0)
+        return WorkspaceData(boards: [BoardDoc(name: "\(L("Board")) 1", elements: legacy)], current: 0)
     }
 
     static func save(_ ws: WorkspaceData) {

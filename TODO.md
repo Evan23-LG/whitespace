@@ -29,7 +29,6 @@ not here.)
 - [ ] Open `.excalidraw` files with embedded images (`files` dataURL map) —
       materialize like `.excalidrawlib` import already does
 - [ ] Library import: file-size guard + decode off the main thread
-- [ ] Sparkle: show release notes in the update dialog (embed from GitHub notes)
 - [ ] Universal binary (arm64 + x86_64) for Intel Macs
 
 ## Internals

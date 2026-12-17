@@ -65,8 +65,7 @@ enum LibraryImport {
     /// `link` at the file (Whitespace renders images from `link`, not `fileId`).
     private static func materializeImages(_ elements: [Element], files: [String: Lib.FileEntry]) -> [Element] {
         guard elements.contains(where: { $0.type == "image" }), !files.isEmpty else { return elements }
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Whitespace/library-assets", isDirectory: true)
+        let dir = AppPaths.supportDir.appendingPathComponent("library-assets", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
 
         var cache: [String: String] = [:]

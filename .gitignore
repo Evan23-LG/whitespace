@@ -6,10 +6,8 @@ Package.resolved
 # Built app bundle (produced by make_app.sh)
 Whitespace.app/
 
-# Distribution artifacts (produced by make_dmg.sh / make_release.sh).
-# appcast.xml IS tracked — it's the Sparkle feed served from the repo.
-Whitespace.dmg
-dmg-background.tiff
+# Keep local installer archives out of source control.
+*.dmg
 releases/
 *.key
 
@@ -23,3 +21,4 @@ releases/
 .claude/
 ORYZO-1/
 web
+Whitespace Calendar Preview.app/

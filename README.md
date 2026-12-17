@@ -5,38 +5,50 @@
 <h1 align="center">Whitespace</h1>
 
 <p align="center">
-  Turn your macOS desktop into an interactive, Excalidraw-style whiteboard —
-  native, written in Swift.
+  A native macOS desktop whiteboard with editable year calendars and holiday subscriptions.
 </p>
 
 <p align="center">
-  <a href="https://whitesp.com"><b>whitesp.com</b></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/zpphxd/whitespace/releases/latest">Download</a>
-  &nbsp;·&nbsp;
-  <a href="docs/GUIDE.md">Guide</a>
+  <a href="#build">Build from source</a> · <a href="docs/GUIDE.md">Guide</a> · <a href="docs/RELEASE-0.1.0.md">Calendar features</a>
 </p>
 
-<p align="center">
-  <img src="assets/demo.gif" width="736" alt="Toggling Whitespace: the desktop becomes a hand-drawn whiteboard, then the drawings settle behind the icons">
-</p>
+![A photo exhibition plan with sketches, tasks and a year calendar on one whiteboard](assets/board-en.png)
 
-## Install
+## Build
 
-**[⬇ Download Whitespace.dmg](https://github.com/zpphxd/whitespace/releases/latest)** — signed & notarized, auto-updates, 3.4 MB. Apple Silicon, macOS 13+.
-
-Website: **[whitesp.com](https://whitesp.com)**.
-
-Or build from source:
+This fork distributes source code only. Use an Apple Silicon Mac with macOS 14 or later and Xcode 26 or later. Open Xcode once to finish setup.
 
 ```sh
-git clone https://github.com/zpphxd/whitespace && cd whitespace
-./make_app.sh && open Whitespace.app
+git clone https://github.com/Evan23-LG/whitespace.git
+cd whitespace
+swift test
+./make_app.sh
+open Whitespace.app
 ```
 
-Look for the scribble in the menu bar — **⌥⌘W** turns the desktop into the board.
+If you used **Code → Download ZIP**, open Terminal in the extracted folder and start with `swift test`. You can move the locally built `Whitespace.app` to Applications.
 
----
+The app lives in the menu bar, including on first launch. Press **⌥⌘W** to toggle drawing. To update, quit Whitespace, back up `~/Library/Application Support/Whitespace/`, run `git pull --ff-only` in your clone and rebuild. Replace the copy in Applications if you installed one there.
+
+## Calendar
+
+Click the calendar icon in the toolbar to add a year planner. Double-click it to edit notes or drag across dates to plan a multi-day event. Press **Esc** to hide the calendar controls. Right-click to adjust the theme, opacity and text contrast or select a holiday feed. Holiday names retain their original language when you switch the app interface.
+
+<details>
+<summary>See the calendar and board in other interface languages</summary>
+
+| Interface | Board | Calendar |
+| --- | --- | --- |
+| English | [Board](assets/board-en.png) | [Calendar](assets/calendar-en.png) |
+| Simplified Chinese | [Board](assets/board-zh-Hans.png) | [Calendar](assets/calendar-zh-Hans.png) |
+| Japanese | [Board](assets/board-ja.png) | [Calendar](assets/calendar-ja.png) |
+| Korean | [Board](assets/board-ko.png) | [Calendar](assets/calendar-ko.png) |
+
+</details>
+
+## Whiteboard
+
+![Switching between the desktop and the whiteboard](assets/demo.gif)
 
 Whitespace lives **on the desktop layer**, above your wallpaper. Toggle drawing
 mode and the whole desktop becomes a hand-drawn whiteboard with a floating Liquid
@@ -137,23 +149,12 @@ look re-implemented in pure Swift. No web view, no Electron.
 
 ⌥⌘W, ⌥⌘Q, ⌘S, and ⌘T are remappable; **?** shows the full in-app reference.
 
-## Build & run (development)
-
-Requires **Xcode 26 / Swift 6** on macOS.
-
-```bash
-swift build && .build/debug/Whitespace      # quick dev run
-./make_app.sh                               # build Whitespace.app (release, with icon)
-```
-
-`make_app.sh` produces a Dock-less (`LSUIElement`) `Whitespace.app`; move it to
-`/Applications` so Spotlight can find it.
-
 ## Architecture
 
 | Path | Responsibility |
 |---|---|
 | `App/` | desktop window, menu-bar control, global hotkeys, settings |
+| `Calendar/` | Year planner, holiday feeds and calendar snapshots |
 | `Canvas/` | `CanvasView` (Core Graphics), camera/pan-zoom, tools, interaction |
 | `Model/` | Excalidraw-compatible `Element`/document, scene state, undo, arrow binding, charts/tables |
 | `Rough/` | Swift port of the rough.js renderer + hachure fill |
@@ -180,8 +181,10 @@ swift build && .build/debug/Whitespace      # quick dev run
 
 ## License
 
+Based on [Whitespace](https://github.com/zpphxd/whitespace) by Zach Powers and [Big Desktop Calendar](https://github.com/zpphxd/big-desktop-calendar).
+
 MIT — see [LICENSE](LICENSE). Bundled/ported third-party work (rough.js,
-perfect-freehand, Excalifont, the System Design stencil library, Sparkle) is
+perfect-freehand, Excalifont, Xiaolai and the System Design stencil library) is
 credited in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 🤖 Built with [Claude Code](https://claude.com/claude-code)

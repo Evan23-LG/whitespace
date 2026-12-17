@@ -7,6 +7,7 @@ import SwiftUI
 /// and — for backgrounds — a gradient builder (second stop + angle) with saved
 /// gradient chips. Every change applies live to the style and selection.
 struct ColorPickerPopover: View {
+    @ObservedObject private var localization = Localization.shared
     @ObservedObject var controller: CanvasController
     let target: Target
     let apply: () -> Void
@@ -95,18 +96,18 @@ struct ColorPickerPopover: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Text(target == .stroke ? "Stroke color" : "Fill color")
+            Text(target == .stroke ? L("Stroke color") : L("Fill color"))
                 .font(.system(size: 12, weight: .semibold))
             Spacer()
             if target == .background {
-                Button("None") {
+                Button(L("None")) {
                     controller.style.backgroundColor = "transparent"
                     apply()
                 }
                 .buttonStyle(.plain)
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
-                .help("Transparent fill")
+                .help(L("Transparent fill"))
             }
         }
     }
@@ -174,7 +175,7 @@ struct ColorPickerPopover: View {
                     .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
             }
             .buttonStyle(.plain)
-            .help("Pick a color from anywhere on screen")
+            .help(L("Pick a color from anywhere on screen"))
             TextField("#1e1e1e", text: $hexText)
                 .textFieldStyle(.plain)
                 .font(.system(size: 12, design: .monospaced))
@@ -196,10 +197,10 @@ struct ColorPickerPopover: View {
     private var paletteSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Palette").font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                Text(L("Palette")).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
                 Spacer()
                 if !customColors.isEmpty {
-                    Button("Clear custom") {
+                    Button(L("Clear custom")) {
                         customColors = []
                         Settings.customColors = []
                     }
@@ -219,10 +220,10 @@ struct ColorPickerPopover: View {
                     .buttonStyle(.plain)
                     .contextMenu {
                         if isCustom {
-                            Button("Set to current color") {
+                            Button(L("Set to current color")) {
                                 replaceCustom(hex, with: Self.hexString(h: hue, s: sat, b: bri))
                             }
-                            Button("Delete", role: .destructive) { removeCustom(hex) }
+                            Button(L("Delete"), role: .destructive) { removeCustom(hex) }
                         }
                     }
                 }
@@ -240,7 +241,7 @@ struct ColorPickerPopover: View {
                         .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 4))
                 }
                 .buttonStyle(.plain)
-                .help("Save the current color to the palette")
+                .help(L("Save the current color to the palette"))
             }
         }
     }
@@ -265,7 +266,7 @@ struct ColorPickerPopover: View {
         VStack(alignment: .leading, spacing: 8) {
             Divider()
             HStack {
-                Text("Gradient").font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                Text(L("Gradient")).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
                 Spacer()
                 Toggle("", isOn: Binding(
                     get: { gradientOn },
@@ -287,11 +288,11 @@ struct ColorPickerPopover: View {
             if gradientOn {
                 // Which stop the spectrum/hex/dropper edits.
                 HStack(spacing: 6) {
-                    stopChip("Start", hex: mainHex, active: stop == .main) {
+                    stopChip(L("Start"), hex: mainHex, active: stop == .main) {
                         stop = .main; load(currentHex())
                     }
                     Image(systemName: "arrow.right").font(.system(size: 9)).foregroundStyle(.secondary)
-                    stopChip("End", hex: controller.style.backgroundGradient ?? "#d0bfff",
+                    stopChip(L("End"), hex: controller.style.backgroundGradient ?? "#d0bfff",
                              active: stop == .gradientEnd) {
                         stop = .gradientEnd; load(currentHex())
                     }
@@ -305,7 +306,7 @@ struct ColorPickerPopover: View {
                         Image(systemName: "plus.square.on.square").font(.system(size: 11))
                     }
                     .buttonStyle(.plain)
-                    .help("Save this gradient")
+                    .help(L("Save this gradient"))
                 }
                 let angle = controller.style.gradientAngle ?? 90
                 LinearGradient(colors: [swatchFill(mainHex),
@@ -368,7 +369,7 @@ struct ColorPickerPopover: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
-            Button("Delete", role: .destructive) {
+            Button(L("Delete"), role: .destructive) {
                 customGradients.removeAll { $0 == g }
                 Settings.customGradients = customGradients
             }

@@ -25,12 +25,6 @@ The bundled architecture stencils in
 [excalidraw/excalidraw-libraries](https://github.com/excalidraw/excalidraw-libraries)
 (all libraries there are MIT-licensed).
 
-## Sparkle — Sparkle License (MIT-style)
-Auto-updates use the [Sparkle](https://github.com/sparkle-project/Sparkle)
-framework, pulled in as a Swift Package Manager dependency and bundled in the
-distributed app. Copyright (c) 2006–present the Sparkle Project.
-License: <https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE>.
-
 ## Excalifont — SIL Open Font License 1.1
 `Resources/Excalifont.ttf` is the Excalifont typeface by Excalidraw
 (Copyright (c) 2024 Excalidraw), converted from the woff2 distributed with
@@ -136,3 +130,39 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
 </details>
+
+## Xiaolai Regular
+
+[Xiaolai v3.126](https://github.com/lxgw/kose-font/releases/tag/v3.126) by LXGW,
+derived from SetoFont by Nozomi Seto. Distributed under the
+[SIL Open Font License 1.1](Resources/Xiaolai-OFL.txt).
+
+## Big Desktop Calendar — MIT
+
+The calendar module in `Sources/Whitespace/Calendar/` adapts
+[Big Desktop Calendar](https://github.com/zpphxd/big-desktop-calendar).
+The [original license](https://github.com/zpphxd/big-desktop-calendar/blob/main/LICENSE) follows.
+
+```
+MIT License
+
+Copyright (c) 2026 zpphxd
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

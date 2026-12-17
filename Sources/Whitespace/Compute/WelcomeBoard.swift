@@ -31,17 +31,17 @@ enum WelcomeBoard {
         }
 
         // ── Headline ────────────────────────────────────────────────────
-        text("Welcome to Whitespace", 430, 150, size: 46)
-        text("Your desktop is the whiteboard now.", 460, 225, size: 22, color: "#868e96")
+        text(L("Welcome to Whitespace"), 430, 150, size: 46)
+        text(L("Your desktop is the whiteboard now."), 460, 225, size: 22, color: "#868e96")
 
         // Up toward the floating toolbar.
         arrow([[0, 0], [-14, -56], [6, -108]], 730, 128)
-        text("your tools", 750, 55, size: 16, color: "#6965db")
+        text(L("your tools"), 750, 55, size: 16, color: "#6965db")
 
         // Up-right toward the menu-bar scribble.
         arrow([[0, 0], [110, -48], [214, -92]], 1020, 132)
-        text("Whitespace lives in the menu bar\n(the scribble icon)", 950, 160, size: 16, color: "#6965db", width: 320)
-        text("Want an AI model to draw here? That menu →\nAI Model Connection (MCP) sets it up.", 950, 225, size: 16, color: "#6965db", width: 340)
+        text(L("Whitespace lives in the menu bar\n(the scribble icon)"), 950, 160, size: 16, color: "#6965db", width: 320)
+        text(L("Want an AI model to draw here? That menu →\nAI Model Connection (MCP) sets it up."), 950, 225, size: 16, color: "#6965db", width: 340)
 
         // ── Hotkey sticky note ──────────────────────────────────────────
         let (cx, cy) = at(455, 315)
@@ -50,8 +50,8 @@ enum WelcomeBoard {
                            fillStyle: .solid, strokeWidth: 1.5)
         card.roundness = Element.Roundness(type: 3)
         els.append(card)
-        text("The three keys that matter", 480, 335, size: 17, color: "#a07d1c")
-        text("⌥⌘W   show / hide the whiteboard\n⌥⌘Q   hide the tool panels\n  ?      every shortcut", 480, 375, size: 20, width: 430)
+        text(L("The three keys that matter"), 480, 335, size: 17, color: "#a07d1c")
+        text(L("⌥⌘W   show / hide the whiteboard\n⌥⌘Q   hide the tool panels\n  ?      every shortcut"), 480, 375, size: 20, width: 430)
 
         // ── The medium, demonstrated ────────────────────────────────────
         els.append(Element(type: "rectangle", x: ox + 480, y: oy + 580, width: 110, height: 72,
@@ -67,11 +67,11 @@ enum WelcomeBoard {
         }
         squiggle.simulatePressure = true
         els.append(squiggle)
-        text("rough shapes, a real pen — paste data for charts, ⌘E to export", 480, 690, size: 16, color: "#868e96", width: 640)
-        text("Make the board yours: menu bar scribble → Board Appearance —\nsolid white, translucent, or clear, plus dots / grid backgrounds.", 480, 725, size: 16, color: "#868e96", width: 640)
+        text(L("rough shapes, a real pen — paste data for charts, ⌘E to export"), 480, 690, size: 16, color: "#868e96", width: 640)
+        text(L("Make the board yours: menu bar scribble → Board Appearance —\nsolid white, translucent, or clear, plus dots / grid backgrounds."), 480, 725, size: 16, color: "#868e96", width: 640)
 
         // ── Sign-off ────────────────────────────────────────────────────
-        text("This note is just drawings. Select it and press ⌫ when you're ready.", 460, 790, size: 17, color: "#868e96", width: 640)
+        text(L("This note is just drawings. Select it and press ⌫ when you're ready."), 460, 790, size: 17, color: "#868e96", width: 640)
 
         return els
     }

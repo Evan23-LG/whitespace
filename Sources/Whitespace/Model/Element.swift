@@ -89,6 +89,11 @@ struct Element: Codable, Identifiable, Equatable {
     var cellOutputData: String?   // base64 (image) / JSON (table) / raw (html)
     var cellKind: String?         // "test" → pass/fail assertion cell (nil = code)
 
+    // Calendar widget (Whitespace extension to the Excalidraw schema — ignored
+    // by other tools, tolerated on decode). `calendarData` is the Big Desktop
+    // Calendar payload as JSON (CalendarPayload: planner + notes + look).
+    var calendarData: String?
+
     struct Roundness: Codable, Equatable {
         var type: Int
         var value: Double?
@@ -153,7 +158,8 @@ struct Element: Codable, Identifiable, Equatable {
         cellFailed: Bool? = nil,
         cellOutputType: String? = nil,
         cellOutputData: String? = nil,
-        cellKind: String? = nil
+        cellKind: String? = nil,
+        calendarData: String? = nil
     ) {
         self.id = id; self.type = type
         self.x = x; self.y = y; self.width = width; self.height = height; self.angle = angle
@@ -180,6 +186,7 @@ struct Element: Codable, Identifiable, Equatable {
         self.cellExecCount = cellExecCount; self.cellFailed = cellFailed
         self.cellOutputType = cellOutputType; self.cellOutputData = cellOutputData
         self.cellKind = cellKind
+        self.calendarData = calendarData
     }
 
     // Lenient decoding: tolerate any subset of keys (files from other tools vary).
@@ -241,5 +248,6 @@ struct Element: Codable, Identifiable, Equatable {
         cellOutputType = try? c.decodeIfPresent(String.self, forKey: .cellOutputType)
         cellOutputData = try? c.decodeIfPresent(String.self, forKey: .cellOutputData)
         cellKind = try? c.decodeIfPresent(String.self, forKey: .cellKind)
+        calendarData = try? c.decodeIfPresent(String.self, forKey: .calendarData)
     }
 }

@@ -8,7 +8,7 @@ struct SearchHit: Identifiable {
     let boardName: String
     let elementId: String
     let snippet: String
-    var kind: String = "Text"   // grouping bucket: Text / Link / Code / Frame / Shape
+    var kind: String = L("Text")   // grouping bucket: Text / Link / Code / Frame / Shape
 }
 
 /// Key-capable panel so the search field accepts typing (and Esc closes).
@@ -74,6 +74,7 @@ final class SearchWindow {
 
 /// Search field + results list, styled as a Liquid Glass card.
 private struct SearchView: View {
+    @ObservedObject private var localization = Localization.shared
     let query: (String) -> [SearchHit]
     let onPick: (SearchHit) -> Void
     let onCancel: () -> Void
@@ -84,7 +85,7 @@ private struct SearchView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            TextField("Search all boards…", text: $text)
+            TextField(L("Search all boards…"), text: $text)
                 .textFieldStyle(.plain)
                 .font(.system(size: 16))
                 .focused($focused)
@@ -95,8 +96,8 @@ private struct SearchView: View {
                 .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
 
             if hits.isEmpty {
-                Text(text.isEmpty ? "Type to search text and links across every board."
-                                  : "No matches.")
+                Text(text.isEmpty ? L("Type to search text and links across every board.")
+                                  : L("No matches."))
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 4)

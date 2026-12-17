@@ -14,11 +14,7 @@ struct CustomStencil: Codable, Identifiable, Equatable {
 /// alongside the board document.
 enum PersonalLibraryStore {
     static var url: URL {
-        let dir = FileManager.default
-            .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Whitespace", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("library.json")
+        AppPaths.supportDir.appendingPathComponent("library.json")
     }
 
     static func load() -> [CustomStencil] {

@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import Quartz
+import SwiftUI
 
 /// The drawing surface: renders the scene under the camera and handles all
 /// pointer/keyboard interaction (create, select, move, resize, pan, zoom).
@@ -10,7 +11,17 @@ final class CanvasView: NSView {
     let scene: Scene
     let controller: CanvasController
     private let renderer = ElementRenderer()
-    private var camera = Camera()
+    private var camera = Camera() {
+        // Keep the in-place calendar editing view glued to its element.
+        didSet {
+            if liveCalendar != nil { layoutLiveCalendar() }
+            if peekOverlay != nil { layoutPeekOverlay() }
+            for (id, fb) in fallbackOverlays {
+                if let e = scene.element(id) { layoutOverlay(fb, for: e) }
+            }
+            scheduleCalendarContrastUpdate()
+        }
+    }
 
     /// Element ids the sidebar search wants washed in place (the yellow highlight).
     private var searchHighlights: Set<String> = []
@@ -18,7 +29,27 @@ final class CanvasView: NSView {
     var isEditing = false {
         didSet {
             needsDisplay = true
-            if !isEditing { commitText(); commitCellEdit() }
+            if isEditing {
+                startShiftPeekPolling()
+            } else {
+                if drag.holdsCalendarAppearance { drag = .none }
+                stopShiftPeekPolling()
+                commitText(); commitCellEdit()
+                // Stop Drawing / leaving edit mode must NOT drop the live
+                // calendar first: the cached bitmap below is still the previous
+                // theme/content. Keep the live copy until the fresh bitmap
+                // lands (same seamless wait as click-outside / Esc), otherwise
+                // the old theme shows for a second and then flashes to the new.
+                if liveCalendar != nil {
+                    endLiveCalendar()
+                } else {
+                    closeCalendarSettings()
+                }
+            }
+            // The backdrop changes with the mode (edit wash vs wallpaper):
+            // auto-contrast must re-evaluate, not wait for another draw action.
+            refreshCalendarSnapshots()
+            updateLiveBackdropLuminance()
             updatePipeAnimation()
         }
     }
@@ -39,17 +70,33 @@ final class CanvasView: NSView {
     /// Whiteboard backdrop opacity. Idle is *always* transparent — drawings float
     /// on the wallpaper — so leaving edit mode is a clean on/off flip. Only the
     /// edit-mode backdrop is configurable (light wash / solid / transparent).
-    var idleBoardOpacity: CGFloat = 0
-    var editBoardOpacity: CGFloat = Settings.editBoardOpacity
+    var idleBoardOpacity: CGFloat = 0 {
+        didSet { if idleBoardOpacity != oldValue { backdropSettingsChanged() } }
+    }
+    var editBoardOpacity: CGFloat = Settings.editBoardOpacity {
+        didSet { if editBoardOpacity != oldValue { backdropSettingsChanged() } }
+    }
 
     /// Whiteboard background pattern drawn under the elements while editing:
     /// "dots", "grid", or "none". Follows pan/zoom.
     var boardPattern: String = Settings.boardPattern {
-        didSet { if boardPattern != oldValue { needsDisplay = true } }
+        didSet {
+            if boardPattern != oldValue {
+                needsDisplay = true
+                refreshCalendarSnapshots()   // dot/grid texture changes the effective backdrop a little
+            }
+        }
     }
 
     // Interaction state
     private enum Drag {
+        var holdsCalendarAppearance: Bool {
+            switch self {
+            case .move, .resize, .resizeGroup, .pan: return true
+            default: return false
+            }
+        }
+
         case none
         case create(id: String)
         case line(id: String)
@@ -65,7 +112,20 @@ final class CanvasView: NSView {
         case lasso
         case laser
     }
-    private var drag: Drag = .none
+    private var drag: Drag = .none {
+        didSet {
+            if drag.holdsCalendarAppearance {
+                contrastTimer?.invalidate()
+                contrastTimer = nil
+                CalendarSnapshotStore.shared.pauseRendering()
+            } else if oldValue.holdsCalendarAppearance {
+                refreshCalendarSnapshots()
+                syncFallbackCalendars()
+                needsDisplay = true
+            }
+        }
+    }
+
 
     /// Per-element starting geometry captured when a group resize begins, so every
     /// member can be remapped from the group's original box to the dragged one.
@@ -142,12 +202,37 @@ final class CanvasView: NSView {
         self.controller = controller
         super.init(frame: frame)
         scene.onChange = { [weak self] in
-            self?.needsDisplay = true
-            self?.onSceneChange?()
-            self?.updatePipeAnimation()
+            guard let self else { return }
+            // Keep calendar element snapshots in step with the scene (debounced
+            // inside the store); the board repaints when a snapshot lands.
+            CalendarSnapshotStore.shared.onUpdate = { [weak self] in self?.calendarSnapshotsDidUpdate() }
+            refreshCalendarSnapshots()
+            self.syncFallbackCalendars()
+            self.needsDisplay = true
+            self.onSceneChange?()
+            self.updatePipeAnimation()
         }
         registerForDraggedTypes([.fileURL])
         wireController()
+        // Existing boards loaded from disk arrive before `onChange` exists —
+        // make sure their calendar snapshots start rendering right away (and
+        // that the result is announced), and that a calendar without a bitmap
+        // yet shows the live view immediately.
+        CalendarSnapshotStore.shared.onUpdate = { [weak self] in self?.calendarSnapshotsDidUpdate() }
+        refreshCalendarSnapshots()
+        syncFallbackCalendars()
+
+        // The original app observed this in `App.swift` (which wasn't ported):
+        // the calendar's gear button / "Settings…" menu entries post it.
+        NotificationCenter.default.addObserver(self, selector: #selector(holidaysUpdated(_:)),
+                                               name: HolidaySubscriptions.changed, object: nil)
+        for event in [Localization.changed, Notification.Name.NSCalendarDayChanged] {
+            NotificationCenter.default.addObserver(self, selector: #selector(calendarEnvironmentChanged), name: event, object: nil)
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(calendarEnvironmentChanged),
+                                                         name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(bigCalendarOpenSettings(_:)),
+                                               name: .bigCalendarOpenSettings, object: nil)
 
         // Redraw when a background QuickLook thumbnail becomes available.
         NotificationCenter.default.addObserver(self, selector: #selector(thumbnailReady),
@@ -200,7 +285,7 @@ final class CanvasView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     private func wireController() {
-        controller.applyStyleToSelection = { [weak self] in self?.applyStyleToSelection() }
+        controller.applyStyleToSelection = { [weak self] in self?.applyStyleToSelection(changingFont: $0) }
         controller.deleteSelection = { [weak self] in self?.deleteSelectionAction() }
         controller.bringSelectionToFront = { [weak self] in
             guard let self else { return }
@@ -273,25 +358,29 @@ final class CanvasView: NSView {
         if isEditing { BackgroundPattern.draw(boardPattern, bounds: bounds, camera: camera, in: ctx) }
 
         drawSearchHighlights(in: ctx)
+        // The live editor paints marked text and deletions. Never paint the
+        // saved copy underneath it, including on transparent boards.
+        let editing = overlayHiddenIDs.union(editingTextId.map { [$0] } ?? [])
         if let anim = dropAnim {
             // Pop-in: freshly dropped stencil scales up about its center with a
             // slight overshoot while fading in; the rest draws normally.
             let t = min(1, (CACurrentMediaTime() - anim.start) / dropAnimDuration)
-            renderer.draw(scene: scene, camera: camera, in: ctx, hiding: anim.ids)
+            renderer.draw(scene: scene, camera: camera, in: ctx, hiding: anim.ids.union(editing))
             let eased = easeOutBack(CGFloat(t))
-            let animElements = scene.elements.filter { anim.ids.contains($0.id) }
+            let animElements = scene.elements.filter { anim.ids.contains($0.id) && !editing.contains($0.id) }
             renderer.drawOverlay(elements: animElements, camera: camera, pivot: anim.center,
                                  scale: 0.55 + 0.45 * eased,
                                  alpha: min(1, CGFloat(t) * 3), in: ctx)
         } else {
-            renderer.draw(scene: scene, camera: camera, in: ctx)
+            renderer.draw(scene: scene, camera: camera, in: ctx, hiding: editing)
         }
 
-        drawSelection(in: ctx)
+        if editingTextId == nil { drawSelection(in: ctx) }
         drawMarquee(in: ctx)
         drawLasso(in: ctx)
         drawLaser(in: ctx)
         drawEditBorder(in: ctx)
+        if let live = liveCalendar { drawLiveCalendarHint(above: live.container.frame, in: ctx) }
     }
 
     private func drawEditBorder(in ctx: CGContext) {
@@ -310,6 +399,11 @@ final class CanvasView: NSView {
 
     private func drawSelection(in ctx: CGContext) {
         guard isEditing, let bounds = selectionBounds() else { return }
+        // While a live copy is mounted over an element (in-place editor, Shift
+        // peek, first-bitmap fallback) the canvas bitmap beneath it is hidden;
+        // its selection border/handles would otherwise show through a
+        // transparent background — drop the selection chrome for that moment.
+        if !scene.selection.isDisjoint(with: overlayHiddenIDs) { return }
 
         // Single line/arrow: show draggable point handles (and midpoint "ghost"
         // handles that insert a new bend when dragged) instead of a box.
@@ -495,6 +589,9 @@ final class CanvasView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         guard isEditing else { return }
+        // A click on the canvas itself is outside the live calendar: finish the
+        // in-place edit, then handle the click normally.
+        if liveCalendar != nil { endLiveCalendar() }
         window?.makeFirstResponder(self)
         commitText()
         commitCellEdit()
@@ -511,8 +608,9 @@ final class CanvasView: NSView {
         if event.clickCount == 2 {
             if let hit = scene.hitTest(p, tolerance: 8 / camera.zoom) {
                 if hit.type == "cell" { beginEditingCell(hit); return }
+                if hit.type == "calendar" { beginLiveCalendar(hit); return }
                 if let link = hit.link, !link.isEmpty { openLink(link); return }
-                if hit.type == "text" { beginEditingText(hit); return }
+                if hit.type == "text" { beginEditingText(hit, at: viewPoint(event)); return }
                 if ["rectangle", "ellipse", "diamond"].contains(hit.type) {
                     beginContainerText(hit); return
                 }
@@ -886,7 +984,7 @@ final class CanvasView: NSView {
         if type == "rectangle" || type == "diamond" {
             e.roundness = controller.style.rounded ? Element.Roundness(type: 3) : nil
         } else if type == "frame" {
-            e.text = "Frame"
+            e.text = L("Frame")
             e.backgroundColor = "transparent"
         }
         scene.add(e)
@@ -926,7 +1024,7 @@ final class CanvasView: NSView {
         updateSelectionState()
     }
 
-    private let connectableTypes: Set<String> = ["rectangle", "ellipse", "diamond", "text", "image", "cell"]
+    private let connectableTypes: Set<String> = ["rectangle", "ellipse", "diamond", "text", "image", "cell", "calendar"]
 
     private func topShape(at p: CGPoint, excluding excludeId: String, tolerance: CGFloat = 4) -> Element? {
         for e in scene.elements.reversed()
@@ -1107,16 +1205,24 @@ final class CanvasView: NSView {
         // Work in the shape's unrotated frame: bring the pointer into it, move the
         // dragged edges, clamp to a minimum size.
         let pLocal = theta == 0 ? p : rotatePoint(p, around: cOld, by: -theta)
-        var r = start
-        if handle.movesLeft { let nx = min(pLocal.x, r.maxX - 4); r.size.width = r.maxX - nx; r.origin.x = nx }
-        if handle.movesRight { r.size.width = max(4, pLocal.x - r.minX) }
-        if handle.movesTop { let ny = min(pLocal.y, r.maxY - 4); r.size.height = r.maxY - ny; r.origin.y = ny }
-        if handle.movesBottom { r.size.height = max(4, pLocal.y - r.minY) }
 
         // Pin the opposite edge/corner in WORLD space so a rotated shape grows
         // from the side you grabbed, not from its center.
         let ax = handle.movesLeft ? start.maxX : (handle.movesRight ? start.minX : start.midX)
         let ay = handle.movesTop ? start.maxY : (handle.movesBottom ? start.minY : start.midY)
+
+        var r = start
+        if element.type == "calendar" {
+            // Calendars scale as a whole: width and height grow together, keeping
+            // the 1400 : 880 design ratio (no independent w/h stretch).
+            r = CalendarAspect.lockedRect(handle: handle, start: start,
+                                          anchor: CGPoint(x: ax, y: ay), pointer: pLocal)
+        } else {
+            if handle.movesLeft { let nx = min(pLocal.x, r.maxX - 4); r.size.width = r.maxX - nx; r.origin.x = nx }
+            if handle.movesRight { r.size.width = max(4, pLocal.x - r.minX) }
+            if handle.movesTop { let ny = min(pLocal.y, r.maxY - 4); r.size.height = r.maxY - ny; r.origin.y = ny }
+            if handle.movesBottom { r.size.height = max(4, pLocal.y - r.minY) }
+        }
         let anchorWorld = theta == 0 ? CGPoint(x: ax, y: ay)
                                      : rotatePoint(CGPoint(x: ax, y: ay), around: cOld, by: theta)
         let m = CGPoint(x: r.midX, y: r.midY)
@@ -1269,6 +1375,11 @@ final class CanvasView: NSView {
                     e.y = r.minY + (snap.rect.minY - start.minY) * sy
                     e.width  = max(1, snap.rect.width  * sx)
                     e.height = max(1, snap.rect.height * sy)
+                    if e.type == "calendar" {
+                        // Inside a group scale the calendar keeps its 1400 : 880 ratio too.
+                        e.width = max(CalendarAspect.minWidth, e.width)
+                        e.height = e.width / CalendarAspect.ratio
+                    }
                     if e.type == "text", let fs = snap.fontSize { e.fontSize = max(4, fs * fontScale) }
                     // Compact link labels are font-driven (box is ignored when
                     // drawn) — scale the font and refit the box so they scale
@@ -1293,12 +1404,13 @@ final class CanvasView: NSView {
     func clearBoard() {
         guard !scene.elements.isEmpty else { return }
         let alert = NSAlert()
-        alert.messageText = "Clear this board?"
-        alert.informativeText = "Removes everything on the current board. You can undo with ⌘Z."
-        alert.addButton(withTitle: "Clear")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = L("Clear this board?")
+        alert.informativeText = L("Removes everything on the current board. You can undo with ⌘Z.")
+        alert.addButton(withTitle: L("Clear"))
+        alert.addButton(withTitle: L("Cancel"))
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
+        teardownLiveCalendar()
         commitText()
         scene.beginEdit()
         renderer.invalidateAll()
@@ -1348,8 +1460,11 @@ final class CanvasView: NSView {
     }
 
     func boardDidChange() {
+        teardownLiveCalendar()
         renderer.invalidateAll()
         commitText()
+        refreshCalendarSnapshots()
+        syncFallbackCalendars()
         updateSelectionState()
         updatePipeAnimation()
         needsDisplay = true
@@ -1358,7 +1473,10 @@ final class CanvasView: NSView {
     /// The current pan/zoom, so each board tab can keep its own viewport.
     var cameraState: (offset: CGPoint, zoom: CGFloat) {
         get { (camera.offset, camera.zoom) }
-        set { camera.offset = newValue.offset; camera.zoom = newValue.zoom; needsDisplay = true }
+        set {
+            camera = Camera(offset: newValue.offset, zoom: newValue.zoom)
+            needsDisplay = true
+        }
     }
 
     /// Select an element (by id) and center the camera on it, keeping the current
@@ -1533,48 +1651,71 @@ final class CanvasView: NSView {
             let localPath = isURL ? nil : (link as NSString).expandingTildeInPath
             contextPath = localPath
             let fileExists = localPath.map { FileManager.default.fileExists(atPath: $0) } ?? false
-            menu.addItem(withTitle: "Open", action: #selector(ctxOpen), keyEquivalent: "")
+            menu.addItem(withTitle: L("Open"), action: #selector(ctxOpen), keyEquivalent: "")
             if fileExists {
-                menu.addItem(withTitle: "Quick Look", action: #selector(ctxQuickLook), keyEquivalent: "")
-                menu.addItem(withTitle: "Reveal in Finder", action: #selector(ctxReveal), keyEquivalent: "")
+                menu.addItem(withTitle: L("Quick Look"), action: #selector(ctxQuickLook), keyEquivalent: "")
+                menu.addItem(withTitle: L("Reveal in Finder"), action: #selector(ctxReveal), keyEquivalent: "")
             }
             menu.addItem(.separator())
-            menu.addItem(withTitle: "Create QR Code", action: #selector(ctxQRCode), keyEquivalent: "")
+            menu.addItem(withTitle: L("Create QR Code"), action: #selector(ctxQRCode), keyEquivalent: "")
             menu.addItem(.separator())
         }
         // A QR image carries its encoded value in the PNG metadata — surface it.
         if let hit, hit.type == "image", let p = hit.link,
            let payload = QRCode.payload(fromPNGAt: (p as NSString).expandingTildeInPath) {
             contextQRPayload = payload
-            menu.addItem(withTitle: "Open QR Link", action: #selector(ctxOpenQR), keyEquivalent: "")
-            menu.addItem(withTitle: "Copy QR Value", action: #selector(ctxCopyQR), keyEquivalent: "")
+            menu.addItem(withTitle: L("Open QR Link"), action: #selector(ctxOpenQR), keyEquivalent: "")
+            menu.addItem(withTitle: L("Copy QR Value"), action: #selector(ctxCopyQR), keyEquivalent: "")
+            menu.addItem(.separator())
+        }
+        // Calendar widgets open their planner editor, and their skin can be
+        // switched right here without entering edit mode.
+        if let hit, hit.type == "calendar" {
+            contextCalendarId = hit.id
+            menu.addItem(withTitle: L("Edit Calendar…"), action: #selector(ctxEditCalendar), keyEquivalent: "")
+            menu.addItem(withTitle: L("Calendar Settings…"), action: #selector(ctxCalendarSettings), keyEquivalent: "")
+            let curPayload = CalendarPayload(json: hit.calendarData) ?? CalendarPayload()
+            let current = curPayload.theme
+            let lookItem = NSMenuItem(title: L("Calendar Look"), action: nil, keyEquivalent: "")
+            let sub = NSMenu()
+            for t in ThemeID.allCases {
+                let item = NSMenuItem(title: t.name, action: #selector(ctxCalendarTheme(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = t.rawValue
+                item.state = t == current ? .on : .off
+                sub.addItem(item)
+            }
+            lookItem.submenu = sub
+            menu.addItem(lookItem)
+            let ghostItem = menu.addItem(withTitle: L("Transparent Background"), action: #selector(ctxCalendarTransparent), keyEquivalent: "")
+            ghostItem.state = curPayload.backgroundOpacity <= 0.01 ? .on : .off
             menu.addItem(.separator())
         }
         // Any selection (single hit or marquee) can be handed to the assistant.
         if !scene.selection.isEmpty {
             let n = scene.selection.count
-            menu.addItem(withTitle: n == 1 ? "Ask AI About This…" : "Ask AI About These \(n)…",
+            menu.addItem(withTitle: n == 1 ? L("Ask AI About This…") : L("Ask AI About These %@…", String(n)),
                          action: #selector(ctxAskAI), keyEquivalent: "")
             menu.addItem(.separator())
-            menu.addItem(withTitle: "Duplicate", action: #selector(ctxDuplicate), keyEquivalent: "d")
-            menu.addItem(withTitle: "Flip Horizontal", action: #selector(ctxFlipH), keyEquivalent: "")
-            menu.addItem(withTitle: "Flip Vertical", action: #selector(ctxFlipV), keyEquivalent: "")
+            menu.addItem(withTitle: L("Duplicate"), action: #selector(ctxDuplicate), keyEquivalent: "d")
+            menu.addItem(withTitle: L("Flip Horizontal"), action: #selector(ctxFlipH), keyEquivalent: "")
+            menu.addItem(withTitle: L("Flip Vertical"), action: #selector(ctxFlipV), keyEquivalent: "")
             // Arrowhead swap only makes sense when an arrow is in the selection.
             if scene.selection.contains(where: { scene.element($0)?.type == "arrow" }) {
-                menu.addItem(withTitle: "Flip Arrowheads", action: #selector(ctxFlipArrowheads), keyEquivalent: "")
+                menu.addItem(withTitle: L("Flip Arrowheads"), action: #selector(ctxFlipArrowheads), keyEquivalent: "")
             }
-            menu.addItem(withTitle: "Lock", action: #selector(ctxLock), keyEquivalent: "")
+            menu.addItem(withTitle: L("Lock"), action: #selector(ctxLock), keyEquivalent: "")
             menu.addItem(.separator())
-            menu.addItem(withTitle: "Delete", action: #selector(ctxDelete), keyEquivalent: "")
+            menu.addItem(withTitle: L("Delete"), action: #selector(ctxDelete), keyEquivalent: "")
         }
         // Unlock: this specific locked element, and/or everything if any are locked.
         if contextLockId != nil || scene.elements.contains(where: \.locked) {
             if menu.items.last?.isSeparatorItem == false { menu.addItem(.separator()) }
             if contextLockId != nil {
-                menu.addItem(withTitle: "Unlock", action: #selector(ctxUnlock), keyEquivalent: "")
+                menu.addItem(withTitle: L("Unlock"), action: #selector(ctxUnlock), keyEquivalent: "")
             }
             if scene.elements.contains(where: \.locked) {
-                menu.addItem(withTitle: "Unlock All", action: #selector(ctxUnlockAll), keyEquivalent: "")
+                menu.addItem(withTitle: L("Unlock All"), action: #selector(ctxUnlockAll), keyEquivalent: "")
             }
         }
         guard !menu.items.isEmpty else { return nil }
@@ -1583,6 +1724,40 @@ final class CanvasView: NSView {
     }
 
     private var contextQRPayload: String?
+    private var contextCalendarId: String?
+    @objc private func ctxEditCalendar() {
+        guard let id = contextCalendarId else { return }
+        editCalendar(id)
+    }
+    @objc private func ctxCalendarSettings() {
+        guard let id = contextCalendarId else { return }
+        showCalendarSettings(for: id, live: false)
+    }
+    /// Switch a calendar element's skin from the board (no edit mode needed):
+    /// writes the new theme into the payload, exactly as the live editor does.
+    /// One-click transparent background: toggles the calendar's paper / wall
+    /// fully off (`backgroundOpacity = 0`) or back to solid.
+    @objc private func ctxCalendarTransparent() {
+        guard let id = contextCalendarId, let e = scene.element(id), e.type == "calendar" else { return }
+        var payload = CalendarPayload(json: e.calendarData) ?? CalendarPayload()
+        payload.backgroundOpacity = payload.backgroundOpacity > 0.01 ? 0 : 1
+        scene.beginEdit()
+        scene.update(id: id) { $0.calendarData = payload.jsonString() }
+        needsDisplay = true
+    }
+
+    @objc private func ctxCalendarTheme(_ sender: NSMenuItem) {
+        guard let id = contextCalendarId,
+              let raw = sender.representedObject as? String,
+              let t = ThemeID(rawValue: raw),
+              let e = scene.element(id), e.type == "calendar" else { return }
+        var payload = CalendarPayload(json: e.calendarData) ?? CalendarPayload()
+        guard payload.theme != t else { return }
+        payload.theme = t
+        scene.beginEdit()
+        scene.update(id: id) { $0.calendarData = payload.jsonString() }
+        needsDisplay = true
+    }
     @objc private func ctxOpenQR() { if let p = contextQRPayload { openLink(p) } }
     @objc private func ctxCopyQR() {
         guard let p = contextQRPayload else { return }
@@ -1748,11 +1923,7 @@ final class CanvasView: NSView {
                 // Free (unbound) text re-fits its box; bound labels are re-synced
                 // to their container below, so leave their box alone.
                 if e.type == "text", e.containerId == nil {
-                    let font = Fonts.font(family: e.fontFamily ?? 5, size: CGFloat(ns))
-                    let lines = (e.text ?? "").components(separatedBy: "\n")
-                    let w = lines.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-                    e.width = Double(w) + 8
-                    e.height = ns * 1.25 * Double(max(1, lines.count))
+                    layoutText(&e, value: e.originalText ?? e.text ?? "")
                 }
                 // Compact link nodes (URLs) re-fit to the caption; file/folder
                 // cards keep their box (matches applyStyleToSelection).
@@ -1817,7 +1988,7 @@ final class CanvasView: NSView {
         }
     }
 
-    private func applyStyleToSelection() {
+    private func applyStyleToSelection(changingFont: Bool) {
         guard !scene.selection.isEmpty else { return }
         scene.beginEdit()
         let s = controller.style
@@ -1849,13 +2020,10 @@ final class CanvasView: NSView {
                 if e.type == "freedraw" {
                     e.simulatePressure = s.pressureSensitive
                 }
-                if e.type == "text" {
+                if e.type == "text", changingFont {
                     e.fontSize = s.fontSize
                     e.fontFamily = s.fontFamily
-                    let font = Fonts.font(family: s.fontFamily, size: CGFloat(s.fontSize))
-                    let w = ((e.text ?? "") as NSString).size(withAttributes: [.font: font]).width
-                    e.width = Double(w) + 8
-                    e.height = s.fontSize * 1.25
+                    layoutText(&e, value: e.originalText ?? e.text ?? "")
                 }
                 if e.type == "file" {
                     e.fontSize = s.fontSize
@@ -1877,22 +2045,29 @@ final class CanvasView: NSView {
         }
         // If a text element is being edited live, reflect color/size in the editor.
         if let id = editingTextId, scene.selection.contains(id), let tv = textEditor {
-            tv.font = Fonts.font(family: s.fontFamily, size: CGFloat(s.fontSize) * camera.zoom)
+            if changingFont {
+                tv.setCanvasFont(family: s.fontFamily, size: s.fontSize * camera.zoom,
+                                 lineHeight: scene.element(id)?.lineHeight ?? 1.25)
+            }
             tv.textColor = NSColor.excalidraw(s.strokeColor)
             tv.insertionPointColor = NSColor.excalidraw(s.strokeColor)
+            focusTextEditor(tv)
         }
     }
 
     /// Toolbar undo/redo — same behavior as ⌘Z / ⇧⌘Z.
     func performUndo() {
+        teardownLiveCalendar()
         scene.undo(); renderer.invalidateAll(); updateSelectionState(); needsDisplay = true
     }
     func performRedo() {
+        teardownLiveCalendar()
         scene.redo(); renderer.invalidateAll(); updateSelectionState(); needsDisplay = true
     }
 
     private func deleteSelectionAction() {
         guard !scene.selection.isEmpty else { return }
+        teardownLiveCalendar()
         scene.beginEdit()
         let sel = scene.selection
         sel.forEach { renderer.invalidate($0) }
@@ -2023,11 +2198,11 @@ final class CanvasView: NSView {
 
     /// Chart types offered in the paste wheel, plus Table and a "paste as text".
     private func chartWheelOptions() -> [ChartWheelOption] {
-        let titles = ["bar": "Bar", "line": "Line", "hbar": "Horizontal",
-                      "step": "Step", "scatter": "Scatter", "lollipop": "Lollipop"]
+        let titles = ["bar": L("Bar"), "line": AppLanguage.preferred == .english ? "Line" : L("Line chart"), "hbar": L("Horizontal"),
+                      "step": L("Step"), "scatter": L("Scatter"), "lollipop": L("Lollipop")]
         return ChartMaker.types.map { ChartWheelOption(type: $0, title: titles[$0] ?? $0.capitalized) }
-            + [ChartWheelOption(type: "table", title: "Table"),
-               ChartWheelOption(type: "text", title: "Text")]
+            + [ChartWheelOption(type: "table", title: L("Table")),
+               ChartWheelOption(type: "text", title: L("Text"))]
     }
 
     /// Add a native hand-drawn table from pasted grid data, grouped and selected.
@@ -2232,6 +2407,7 @@ final class CanvasView: NSView {
         if e.type == "text" { beginEditingText(e) }
         else if ["rectangle", "ellipse", "diamond"].contains(e.type) { beginContainerText(e) }
         else if e.type == "cell" { beginEditingCell(e) }
+        else if e.type == "calendar" { beginLiveCalendar(e) }
     }
 
     override func scrollWheel(with event: NSEvent) {
@@ -2287,14 +2463,34 @@ final class CanvasView: NSView {
     }
 
     /// Edit an existing text element in place (double-click).
-    private func beginEditingText(_ e: Element) {
+    private func beginEditingText(_ e: Element, at click: CGPoint? = nil) {
         scene.beginEdit()
         scene.selection = [e.id]
         updateSelectionState()
-        presentTextEditor(for: e)
+        presentTextEditor(for: e, click: click)
     }
 
-    private func presentTextEditor(for e: Element) {
+    private func focusTextEditor(_ editor: TextBoxView) {
+        guard let window else { return }
+        if window.isVisible && !NSApp.isActive { NSApp.activate(ignoringOtherApps: true) }
+        window.makeKey()
+        if window.makeFirstResponder(editor), window.firstResponder === editor { return }
+        // A panel may still be resigning its field editor. Retry once, only
+        // while this edit is current and no other control has taken focus.
+        DispatchQueue.main.async { [weak self, weak editor, weak window] in
+            guard let self, let editor, let window, self.isEditing,
+                  self.textEditor === editor, editor.window === window,
+                  window.firstResponder === self || window.firstResponder === window ||
+                  window.firstResponder == nil else { return }
+            window.makeFirstResponder(editor)
+        }
+    }
+
+    private func presentTextEditor(for e: Element, click: CGPoint? = nil) {
+        if let current = textEditor {
+            if editingTextId == e.id { focusTextEditor(current); return }
+            commitText()
+        }
         let size = CGFloat(e.fontSize ?? 20) * camera.zoom
         let lineH = size * 1.25
         // Edit the UNWRAPPED text; a fixed-width box re-wraps it live (the editor
@@ -2333,9 +2529,9 @@ final class CanvasView: NSView {
         tv.isHorizontallyResizable = false
         tv.autoresizingMask = [.width]
         tv.string = existing
-        tv.font = Fonts.font(family: e.fontFamily ?? 1, size: size)
-        tv.alignment = bound ? .center : .left
         tv.isRichText = false
+        tv.alignment = bound ? .center : .left
+        tv.setCanvasFont(family: e.fontFamily ?? 1, size: size, lineHeight: e.lineHeight ?? 1.25)
         tv.isAutomaticQuoteSubstitutionEnabled = false
         tv.isAutomaticDashSubstitutionEnabled = false
         tv.allowsUndo = true
@@ -2347,42 +2543,47 @@ final class CanvasView: NSView {
         tv.insertionPointColor = NSColor.excalidraw(e.strokeColor)
         tv.onCommit = { [weak self] in self?.commitText() }
         addSubview(tv)
-        window?.makeFirstResponder(tv)
-        tv.setSelectedRange(NSRange(location: (existing as NSString).length, length: 0))
         textEditor = tv
         editingTextId = e.id
+        focusTextEditor(tv)
+        var insertion = (existing as NSString).length
+        // Preserve append-at-end for short notes. On tall notes the end may
+        // be outside the canvas, so start at the double-click instead.
+        if let click, tv.frame.maxY > visibleRect.maxY {
+            insertion = tv.characterIndexForInsertion(at: tv.convert(click, from: self))
+        }
+        tv.setSelectedRange(NSRange(location: insertion, length: 0))
+        needsDisplay = true
+    }
+
+    private func layoutText(_ e: inout Element, value: String) {
+        e.originalText = value
+        e.text = value
+        guard e.containerId == nil else { return }
+        let size = e.fontSize ?? 20
+        let font = Fonts.font(family: e.fontFamily ?? 1, size: size)
+        let fixed = e.autoResize == false && e.width > 8
+        let display = fixed ? wrapText(value, font: font, maxWidth: e.width - 4) : value
+        e.text = display
+        let lines = display.components(separatedBy: "\n")
+        if !fixed {
+            let width = lines.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+            e.width = width + 8
+        }
+        e.height = size * (e.lineHeight ?? 1.25) * Double(lines.count)
     }
 
     private func commitText() {
         guard let tv = textEditor, let id = editingTextId else { return }
         let value = tv.string
-        let size = CGFloat(scene.element(id)?.fontSize ?? 20)
-        let family = scene.element(id)?.fontFamily ?? 1
         if value.isEmpty {
             scene.remove(id: id)
         } else {
-            scene.update(id: id) { e in
-                e.originalText = value
-                let font = Fonts.font(family: family, size: size)
-                if e.containerId == nil, e.autoResize == false, e.width > 8 {
-                    // Fixed-width free text: keep the width, re-wrap to it.
-                    let wrapped = self.wrapText(value, font: font, maxWidth: CGFloat(e.width) - 4)
-                    e.text = wrapped
-                    let lines = wrapped.components(separatedBy: "\n")
-                    e.height = Double(size) * 1.25 * Double(max(1, lines.count))
-                } else if e.containerId == nil {  // auto free text hugs its content
-                    e.text = value
-                    let lines = value.components(separatedBy: "\n")
-                    let width = lines.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-                    e.width = Double(width) + 8
-                    e.height = Double(size) * 1.25 * Double(max(1, lines.count))
-                } else {  // bound text keeps the shape's box
-                    e.text = value
-                }
-            }
+            scene.update(id: id) { e in layoutText(&e, value: value) }
             renderer.invalidate(id)
         }
         tv.removeFromSuperview()
+        if isEditing { window?.makeFirstResponder(self) }
         textEditor = nil
         editingTextId = nil
         controller.tool = .select
@@ -2536,6 +2737,672 @@ final class CanvasView: NSView {
         controller.tool = .select
         updateSelectionState()
         needsDisplay = true
+    }
+
+    /// Drop a calendar widget at the view center. It is a snapshot of the
+    /// original Big Desktop Calendar (`CalendarRootView`); double-click it (or
+    /// Return) to open the same UI live in a window and edit it.
+    func insertCalendar(preset: String = "") {
+        let center = camera.viewToScene(CGPoint(x: bounds.midX, y: bounds.midY))
+        let size = CGSize(width: 1120, height: 704)   // 1400 × 880 design ratio
+        scene.beginEdit()
+        var e = makeElement(type: "calendar",
+                            x: center.x - size.width / 2, y: center.y - size.height / 2,
+                            width: size.width, height: size.height)
+        e.calendarData = CalendarPayload().jsonString()
+        e.backgroundColor = "transparent"
+        scene.add(e)
+        scene.selection = [e.id]
+        controller.tool = .select
+        updateSelectionState()
+        needsDisplay = true
+    }
+
+    @objc private func holidaysUpdated(_ note: Notification) {
+        guard let source = note.object as? HolidaySource else { return }
+        CalendarSnapshotStore.shared.invalidateHolidays(source)
+        refreshCalendarSnapshots()
+        syncFallbackCalendars()
+        needsDisplay = true
+    }
+
+    @objc private func calendarEnvironmentChanged() {
+        wallpaperLumCache.removeAll()
+        imageLumCache.removeAll()
+        liveCalendar?.store.dayChanged()
+        CalendarSnapshotStore.shared.invalidate()
+        backdropSettingsChanged()
+        syncFallbackCalendars()
+    }
+
+    private var hasAdaptiveSnapshots = false
+    private var contrastTimer: Timer?
+
+    // Move overlays immediately, but sample the final viewport only after the
+    // gesture settles. A camera change cannot affect fixed ink or opaque paper.
+    private func scheduleCalendarContrastUpdate() {
+        guard !drag.holdsCalendarAppearance else { return }
+        let store = liveCalendar?.store
+        guard hasAdaptiveSnapshots || (store?.inkMode == "auto" && (store?.backgroundOpacity ?? 1) < 1) else { return }
+        if let timer = contrastTimer, timer.isValid {
+            timer.fireDate = Date(timeIntervalSinceNow: 0.08)
+            return
+        }
+        contrastTimer = Timer.scheduledTimer(timeInterval: 0.08, target: self,
+                                             selector: #selector(cameraDidSettle(_:)), userInfo: nil, repeats: false)
+    }
+
+    @objc private func cameraDidSettle(_ timer: Timer) {
+        contrastTimer = nil
+        if hasAdaptiveSnapshots { refreshCalendarSnapshots() }
+        if let store = liveCalendar?.store, store.backgroundOpacity < 1, store.inkMode == "auto" {
+            updateLiveBackdropLuminance()
+        }
+    }
+
+    private func refreshCalendarSnapshots() {
+        guard !drag.holdsCalendarAppearance else { return }
+        hasAdaptiveSnapshots = false
+        CalendarSnapshotStore.shared.refresh(scene.elements) { e in
+            // The snapshot store requests a backdrop only for adaptive ink.
+            hasAdaptiveSnapshots = true
+            return backdropLuminance(for: e.rect, elementID: e.id)
+        }
+    }
+
+    // MARK: In-place calendar editing
+
+    /// State for a calendar element being edited **in place** on the board: the
+    /// original Big Desktop Calendar view (`CalendarRootView`) mounted as a
+    /// subview exactly over the element, so there is no separate window.
+    private struct LiveCalendar {
+        let id: String
+        let store: CalendarStore
+        let bridge: WindowBridge
+        let container: NSView
+        let host: NSView
+        /// Edit finished, but the board bitmap hasn't caught up yet: keep the
+        /// live view up (no flicker back to the previous skin) until it lands.
+        var exiting = false
+    }
+    private var liveCalendar: LiveCalendar?
+    private var liveEscMonitor: Any?
+    private let calendarSettings = CalendarSettingsWindowController()
+    // Auto-contrast: cached, downscaled desktop wallpaper luminance per file.
+    private struct WallpaperLum { let aspect: CGFloat; let cells: [Double] }
+    private var wallpaperLumCache: [String: WallpaperLum] = [:]
+    private var imageLumCache: [String: [Double]] = [:]
+    private var calendarSettingsStore: CalendarStore?
+
+    /// Start editing a calendar element in place (context-menu / demo hook).
+    func editCalendar(_ id: String) {
+        guard let e = scene.element(id), e.type == "calendar" else { return }
+        beginLiveCalendar(e)
+    }
+
+    /// Mount the live original calendar over `e`. Double-click, Return, or the
+    /// context menu land here. Clicking outside the calendar or pressing Esc
+    /// finishes; every edit was already written onto the element as it happened.
+    private func beginLiveCalendar(_ e: Element) {
+        guard isEditing, liveCalendar?.id != e.id else { return }
+        endPeekOverlay()
+        if liveCalendar != nil { teardownLiveCalendar() }
+        commitText(); commitCellEdit()
+        scene.selection = [e.id]
+        controller.tool = .select
+        updateSelectionState()
+
+        // No camera change here: the original layout is scale-proportional
+        // (`calendarScale`), so the live view is laid out at the element's own
+        // on-screen size — same geometry and text wrapping as its snapshot, so
+        // entering/leaving edit doesn't jump or hide anything on the board.
+
+        let payload = CalendarPayload(json: e.calendarData) ?? CalendarPayload()
+        let bridge = WindowBridge(insets: EdgeInsets())
+        let store = CalendarStore(inMemory: true)
+        store.applyBoardPayload(payload)
+        store.behindLuminance = backdropLuminance(for: e.rect, elementID: e.id)
+        let elementID = e.id
+        store.onPersist = { [weak self] in
+            guard let self, let s = self.liveCalendar?.store else { return }
+            let data = s.boardPayload().jsonString()
+            self.scene.beginEdit()
+            self.scene.update(id: elementID) { $0.calendarData = data }
+            self.needsDisplay = true
+        }
+
+        // Laid out at 1400×880 and scaled as one piece — same layout pass as
+        // the snapshot, so text never reflows / changes truncation in edit mode.
+        bridge.isEditing = true
+        let host = NSHostingView(rootView: ScaledLiveCalendar(store: store, bridge: bridge))
+        bridge.editor = host
+        host.frame = NSRect(origin: .zero, size: CalendarSnapshot.designSize)
+        host.autoresizingMask = [.width, .height]
+
+        let container = LiveEditorContainerView(frame: .zero)
+        container.wantsLayer = true
+        container.layer?.masksToBounds = true
+        container.layer?.cornerRadius = 16
+        container.addSubview(host)
+        addSubview(container)
+
+        liveCalendar = LiveCalendar(id: e.id, store: store, bridge: bridge, container: container, host: host)
+        // The bitmap snapshot under the overlay is irrelevant while editing; skip
+        // re-rendering it for every change (on exit, the fresh one is rendered).
+        CalendarSnapshotStore.shared.suppressed.insert(e.id)
+        removeFallback(e.id)
+        layoutLiveCalendar()
+
+        liveEscMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .rightMouseDown]) { [weak self] event in
+            guard let self, let live = self.liveCalendar, !live.exiting, event.window === self.window else { return event }
+            if event.type == .rightMouseDown {
+                let frame = live.container.frame
+                let point = self.viewPoint(event)
+                guard frame.contains(point), frame.width > 0 else { return event }
+                let k = CalendarSnapshot.designSize.width / frame.width
+                let local = CGPoint(x: (point.x - frame.minX) * k, y: (point.y - frame.minY) * k)
+                return live.bridge.rightClick?(event, local) == true ? nil : event
+            }
+            guard event.keyCode == 53 else { return event }
+            if live.bridge.overlayOpen || live.store.searchActive || live.store.editingStickyID != nil {
+                NotificationCenter.default.post(name: .bigCalendarEscape, object: live.bridge)
+            } else {
+                self.endLiveCalendar()
+            }
+            return nil
+        }
+        window?.makeFirstResponder(host)
+        needsDisplay = true
+    }
+
+    /// Finish the in-place edit (click outside / Esc). Every change was already
+    /// written onto the element, so what remains is the board bitmap catching up:
+    /// if it is stale, keep the live view on screen until the fresh bitmap lands
+    /// and then swap — the board never flashes the previous skin back.
+    private func endLiveCalendar() {
+        guard let live = liveCalendar, !live.exiting else { return }
+        guard let e = scene.element(live.id), e.type == "calendar" else {
+            teardownLiveCalendar()
+            return
+        }
+        if CalendarSnapshotStore.shared.isCurrent(live.id, data: e.calendarData) {
+            teardownLiveCalendar()
+            return
+        }
+        liveCalendar?.exiting = true
+        live.bridge.isEditing = false
+        (live.container as? LiveEditorContainerView)?.passesThrough = true
+        if let m = liveEscMonitor { NSEvent.removeMonitor(m); liveEscMonitor = nil }
+        CalendarSnapshotStore.shared.suppressed.remove(live.id)
+        refreshCalendarSnapshots()
+        // Safety net: whatever happens, the overlay may not outlive its snapshot.
+        let id = live.id
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in
+            guard let self, self.liveCalendar?.id == id, self.liveCalendar?.exiting == true else { return }
+            self.teardownLiveCalendar()
+        }
+    }
+
+    /// Remove the live view right now (board switch, undo, delete, leaving edit
+    /// mode, or once the fresh bitmap has landed).
+    private func teardownLiveCalendar() {
+        endPeekOverlay()
+        // A settings panel bound to the live store (or to an element that may
+        // be changing) must not outlive the editing session.
+        closeCalendarSettings()
+        guard let live = liveCalendar else { return }
+        live.bridge.shiftHover.point = nil
+        live.bridge.rightClick = nil
+        live.container.removeFromSuperview()
+        liveCalendar = nil
+        if let m = liveEscMonitor { NSEvent.removeMonitor(m); liveEscMonitor = nil }
+        CalendarSnapshotStore.shared.suppressed.remove(live.id)
+        refreshCalendarSnapshots()
+        syncFallbackCalendars()
+        if window?.firstResponder === live.host { window?.makeFirstResponder(self) }
+        needsDisplay = true
+    }
+
+    /// A snapshot landed (or cache changed): repaint, and if an exited edit was
+    /// waiting for its fresh bitmap, finish the swap now.
+    private func calendarSnapshotsDidUpdate() {
+        syncFallbackCalendars()
+        needsDisplay = true
+        guard let live = liveCalendar, live.exiting, let e = scene.element(live.id) else { return }
+        if CalendarSnapshotStore.shared.isCurrent(live.id, data: e.calendarData) {
+            teardownLiveCalendar()
+        }
+    }
+
+    /// Keep the live view glued to its element as the camera pans / zooms.
+    private func layoutLiveCalendar() {
+        guard let live = liveCalendar, let e = scene.element(live.id) else { return }
+        let dest = calendarImageRectInView(e.rect)
+        guard live.container.frame != dest else { return }
+        live.container.frame = dest
+        // Same corner rounding as the snapshot, scaled with the element.
+        live.container.layer?.cornerRadius = 20 * dest.width / CalendarSnapshot.designSize.width
+        live.host.frame = NSRect(origin: .zero, size: dest.size)
+        needsDisplay = true
+    }
+
+    /// Where the calendar's bitmap (1400 × 880 design) lands inside the element,
+    /// in view coordinates — aspect-fit, the same box `drawCalendar` fills.
+    private func calendarImageRectInView(_ r: CGRect) -> CGRect {
+        let design = CalendarSnapshot.designSize
+        let k = min(r.width / design.width, r.height / design.height)
+        let w = design.width * k, h = design.height * k
+        let sceneRect = CGRect(x: r.midX - w / 2, y: r.midY - h / 2, width: w, height: h)
+        let o = camera.sceneToView(sceneRect.origin)
+        return CGRect(x: o.x, y: o.y, width: sceneRect.width * camera.zoom, height: sceneRect.height * camera.zoom)
+    }
+
+    /// Elements whose cached bitmap must not be painted because a live copy
+    /// (in-place editor, Shift peek, or first-bitmap fallback) is mounted
+    /// exactly over them — with a transparent calendar background the stale
+    /// bitmap underneath would otherwise show through as a ghost / double.
+    private var overlayHiddenIDs: Set<String> {
+        var ids = Set<String>()
+        if let live = liveCalendar { ids.insert(live.id) }
+        if let pk = peekOverlay { ids.insert(pk.id) }
+        for id in fallbackOverlays.keys { ids.insert(id) }
+        return ids
+    }
+
+    /// The board wash (白板 opacity) or wallpaper changed: auto-contrast has to
+    /// re-evaluate both for the snapshot and for a live in-place editor.
+    private func backdropSettingsChanged() {
+        refreshCalendarSnapshots()
+        updateLiveBackdropLuminance()
+        needsDisplay = true
+    }
+
+    private func updateLiveBackdropLuminance() {
+        guard let live = liveCalendar, let e = scene.element(live.id) else { return }
+        let l = backdropLuminance(for: e.rect, elementID: e.id)
+        if l != live.store.behindLuminance { live.store.behindLuminance = l }
+    }
+
+    // MARK: Auto-contrast: brightness behind a calendar element
+
+    // Sample a grid across the actual footprint. Each foreground layer is
+    // composited only at covered points, including alpha in linked PNGs.
+    private func backdropLuminance(for rect: CGRect, elementID: String) -> Double {
+        let wash = min(1, max(0, Double(isEditing ? editBoardOpacity : idleBoardOpacity)))
+        let origin = camera.sceneToView(rect.origin)
+        let viewRect = CGRect(origin: origin, size: CGSize(width: rect.width * camera.zoom, height: rect.height * camera.zoom))
+        let screenRect = window?.convertToScreen(convert(viewRect, to: nil)) ?? .zero
+        let screens = wash < 1 ? NSScreen.screens.filter { $0.frame.intersects(screenRect) } : []
+        let walls = screens.map { ($0.frame, wallpaperLum(for: $0)) }
+        let points = (0..<96).map { i in
+            CGPoint(x: (CGFloat(i % 12) + 0.5) / 12, y: (CGFloat(i / 12) + 0.5) / 8)
+        }
+        var levels = points.map { p -> Double in
+            let pt = CGPoint(x: screenRect.minX + p.x * screenRect.width, y: screenRect.maxY - p.y * screenRect.height)
+            // Appearance is independent of the wallpaper. Default to dark text.
+            guard let (frame, grid) = walls.first(where: { $0.0.contains(pt) }), let grid else { return wash + (1 - wash) * 0.8 }
+            let w = max(frame.width, frame.height * grid.aspect), h = w / grid.aspect
+            let x = (pt.x - frame.midX) / w + 0.5, y = (frame.midY - pt.y) / h + 0.5
+            return wash + (1 - wash) * grid.cells[Self.sampleIndex(x, y)]
+        }
+        for el in scene.elements {
+            if el.id == elementID { break }
+            let r = el.rect
+            guard !el.isDeleted, r.intersects(rect), r.width > 0, r.height > 0 else { continue }
+            let opacity = Double(el.opacity) / 100
+            var pixels: [Double]?
+            var value = 0.0, alpha = 1.0
+            if el.type == "image", let path = el.link, !path.contains("://") {
+                if imageLumCache[path] == nil {
+                    if imageLumCache.count >= 64 { imageLumCache.removeAll() }
+                    imageLumCache[path] = sampleImage(URL(fileURLWithPath: (path as NSString).expandingTildeInPath))?.cells ?? []
+                }
+                guard let cells = imageLumCache[path], !cells.isEmpty else { continue }
+                pixels = cells
+            } else {
+                guard ["rectangle", "ellipse", "diamond", "frame"].contains(el.type),
+                      let color = NSColor.excalidraw(el.backgroundColor)?.usingColorSpace(.sRGB) else { continue }
+                alpha = Double(color.alphaComponent)
+                value = Double(0.2126 * color.redComponent + 0.7152 * color.greenComponent + 0.0722 * color.blueComponent) * alpha
+            }
+            for (i, p) in points.enumerated() {
+                let x = (rect.minX + p.x * rect.width - r.minX) / r.width
+                let y = (rect.minY + p.y * rect.height - r.minY) / r.height
+                guard (0...1).contains(x), (0...1).contains(y) else { continue }
+                let dx = abs(x - 0.5), dy = abs(y - 0.5)
+                if el.type == "ellipse" && dx * dx + dy * dy > 0.25 { continue }
+                if el.type == "diamond" && dx + dy > 0.5 { continue }
+                if let pixels {
+                    let index = Self.sampleIndex(x, y)
+                    value = pixels[index]
+                    alpha = pixels[index + 1]
+                }
+                levels[i] += opacity * (value - alpha * levels[i])
+            }
+        }
+        return levels.reduce(0, +) / Double(levels.count)
+    }
+
+    private static func sampleIndex(_ x: CGFloat, _ y: CGFloat) -> Int {
+        2 * (min(19, max(0, Int(y * 20))) * 32 + min(31, max(0, Int(x * 32))))
+    }
+
+    private func wallpaperLum(for screen: NSScreen) -> WallpaperLum? {
+        guard let url = NSWorkspace.shared.desktopImageURL(for: screen) else { return nil }
+        if let hit = wallpaperLumCache[url.path] { return hit }
+        let result = sampleImage(url)
+        wallpaperLumCache[url.path] = result
+        return result
+    }
+
+    private func sampleImage(_ url: URL) -> WallpaperLum? {
+        guard let image = NSImage(contentsOf: url),
+              let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: nil, width: 32, height: 20, bitsPerComponent: 8, bytesPerRow: 128,
+                                  space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 32, height: 20))
+        guard let ptr = ctx.data?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        var cells = [Double]()
+        for i in stride(from: 0, to: 32 * 20 * 4, by: 4) {
+            let luma = 0.2126 * Double(ptr[i]) + 0.7152 * Double(ptr[i+1]) + 0.0722 * Double(ptr[i+2])
+            cells.append(luma / 255)
+            cells.append(Double(ptr[i+3]) / 255)
+        }
+        return WallpaperLum(aspect: CGFloat(cg.width) / CGFloat(cg.height), cells: cells)
+    }
+
+    // MARK: Calendar settings
+
+    /// Original `openSettings(_:)` posts `.bigCalendarOpenSettings`; wire it to
+    /// the settings panel. While editing in place the panel edits the live
+    /// store (changes show immediately + persist through `onPersist`); from the
+    /// board it edits a store that writes the element's payload on every change.
+    @objc private func bigCalendarOpenSettings(_ note: Notification) {
+        let tab = (note.object as? String).flatMap(SettingsTab.init(rawValue:)) ?? .general
+        if let live = liveCalendar {
+            showCalendarSettings(for: live.id, live: true, tab: tab)
+            return
+        }
+        let cals = scene.elements.filter { $0.type == "calendar" && !$0.isDeleted }
+        guard let e = cals.first(where: { scene.selection.contains($0.id) }) ?? cals.first else { return }
+        showCalendarSettings(for: e.id, live: false, tab: tab)
+    }
+
+    private func showCalendarSettings(for id: String, live: Bool, tab: SettingsTab = .general) {
+        let store: CalendarStore
+        if live, let liveStore = liveCalendar?.store {
+            store = liveStore
+        } else {
+            guard let e = scene.element(id), e.type == "calendar" else { return }
+            let s = CalendarStore(inMemory: true)
+            s.applyBoardPayload(CalendarPayload(json: e.calendarData) ?? CalendarPayload())
+            s.behindLuminance = backdropLuminance(for: e.rect, elementID: e.id)
+            s.onPersist = { [weak self, weak s] in
+                guard let self, let s else { return }
+                let data = s.boardPayload().jsonString()
+                self.scene.beginEdit()
+                self.scene.update(id: id) { $0.calendarData = data }
+                self.needsDisplay = true
+            }
+            store = s
+            calendarSettingsStore = s
+        }
+        calendarSettings.show(store: store, tab: tab) { [weak self] in
+            self?.calendarSettingsStore = nil
+        }
+    }
+
+    private func closeCalendarSettings() {
+        calendarSettings.close()
+        calendarSettingsStore = nil
+    }
+
+    // MARK: Shift peek
+
+    /// Board-level peek overlay (normal, non-editing mode): a click-through
+    /// live copy of one calendar element whose bridge drives the same original
+    /// `ShiftPeekLayer` so holding Shift shows the day bubble on the board too.
+    private struct PeekOverlay {
+        let id: String
+        let data: String?
+        let store: CalendarStore
+        let bridge: WindowBridge
+        let container: NSView
+        let host: NSView
+    }
+    private var peekOverlay: PeekOverlay?
+    private var shiftPeekTimer: Timer?
+    private var shiftHeldSince: Date?
+
+    /// Port of the original app's 20 Hz `pollShift()` from `App.swift` (not
+    /// ported wholesale): holding Shift **alone** for ≥ 0.18 s — not while
+    /// typing a capital in a text field — drives `bridge.shiftHover.point`,
+    /// which is what the original `ShiftPeekLayer` draws from. Coordinates are
+    /// the root's design space (1400 × 880), because `ScaledLiveCalendar`
+    /// lays the original root out at that size and scales it as one piece.
+    private func startShiftPeekPolling() {
+        guard shiftPeekTimer == nil else { return }
+        let t = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.pollShiftPeek() }
+        }
+        RunLoop.main.add(t, forMode: .common)
+        shiftPeekTimer = t
+    }
+
+    private func stopShiftPeekPolling() {
+        shiftPeekTimer?.invalidate()
+        shiftPeekTimer = nil
+        shiftHeldSince = nil
+        endPeekOverlay()
+        liveCalendar?.bridge.shiftHover.point = nil
+    }
+
+    private func pollShiftPeek() {
+        guard isEditing, let win = window else { return }
+        let flags = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            .subtracting([.capsLock, .function, .numericPad])
+        let typing = NSApp.isActive && (win.firstResponder is NSText || NSApp.keyWindow?.firstResponder is NSText)
+        if flags == .shift && !typing {
+            if shiftHeldSince == nil { shiftHeldSince = Date() }
+        } else {
+            shiftHeldSince = nil
+        }
+        let held = shiftHeldSince.map { Date().timeIntervalSince($0) >= 0.18 } ?? false
+        let mouse = NSEvent.mouseLocation
+        let vp = convert(win.convertPoint(fromScreen: mouse), from: nil)
+
+        // 1) In-place editing: feed the live original calendar's ShiftPeekLayer.
+        if let live = liveCalendar {
+            if peekOverlay != nil { endPeekOverlay() }
+            var point: CGPoint?
+            if held, !live.exiting, !live.bridge.overlayOpen, live.store.editingStickyID == nil {
+                let frame = live.container.frame
+                if frame.width > 1, frame.contains(vp) {
+                    let k = frame.width / CalendarSnapshot.designSize.width
+                    point = CGPoint(x: (vp.x - frame.minX) / k, y: (vp.y - frame.minY) / k)
+                }
+            }
+            if live.bridge.shiftHover.point != point { live.bridge.shiftHover.point = point }
+            return
+        }
+
+        // 2) Board mode: Shift held over a calendar element peeks into it.
+        guard held else {
+            endPeekOverlay()
+            for fb in fallbackOverlays.values where fb.bridge.shiftHover.point != nil {
+                fb.bridge.shiftHover.point = nil
+            }
+            return
+        }
+        let sceneP = camera.viewToScene(vp)
+        guard let e = scene.elements.last(where: { el in
+            el.type == "calendar" && !el.isDeleted && el.hitTest(sceneP, tolerance: 0)
+        }) else { endPeekOverlay(); return }
+
+        // If a first-bitmap fallback overlay already shows this element, drive
+        // its original ShiftPeekLayer instead of mounting a second live copy.
+        if let fb = fallbackOverlays[e.id], fb.data == e.calendarData {
+            if peekOverlay != nil {
+                for other in fallbackOverlays.values where other.bridge.shiftHover.point != nil {
+                    other.bridge.shiftHover.point = nil
+                }
+                endPeekOverlay()
+            }
+            var point: CGPoint?
+            if !fb.bridge.overlayOpen, fb.store.editingStickyID == nil {
+                let frame = fb.container.frame
+                if frame.width > 1, frame.contains(vp) {
+                    let k = frame.width / CalendarSnapshot.designSize.width
+                    point = CGPoint(x: (vp.x - frame.minX) / k, y: (vp.y - frame.minY) / k)
+                }
+            }
+            if fb.bridge.shiftHover.point != point { fb.bridge.shiftHover.point = point }
+            return
+        }
+
+        if peekOverlay?.id != e.id || peekOverlay?.data != e.calendarData {
+            // Only peek at an up-to-date snapshot; otherwise wait for it.
+            guard CalendarSnapshotStore.shared.isCurrent(e.id, data: e.calendarData) else { endPeekOverlay(); return }
+            beginPeekOverlay(e)
+        }
+        guard let pk = peekOverlay else { return }
+        layoutPeekOverlay()
+        var point: CGPoint?
+        if !pk.bridge.overlayOpen, pk.store.editingStickyID == nil {
+            let frame = pk.container.frame
+            if frame.width > 1, frame.contains(vp) {
+                let k = frame.width / CalendarSnapshot.designSize.width
+                point = CGPoint(x: (vp.x - frame.minX) / k, y: (vp.y - frame.minY) / k)
+            }
+        }
+        if pk.bridge.shiftHover.point != point { pk.bridge.shiftHover.point = point }
+    }
+
+    /// Mount a read-only, click-through live calendar over `e`'s box (the same
+    /// 1400×880 layout the bitmap uses, so it can stand in for it invisibly).
+    private func makeLiveOverlay(for e: Element) -> PeekOverlay {
+        defer { needsDisplay = true }   // the underlying bitmap is hidden while it is up
+        let payload = CalendarPayload(json: e.calendarData) ?? CalendarPayload()
+        let bridge = WindowBridge(insets: EdgeInsets())
+        let store = CalendarStore(inMemory: true)
+        store.applyBoardPayload(payload)
+        store.behindLuminance = backdropLuminance(for: e.rect, elementID: e.id)
+        let host = PassthroughHostingView(rootView: ScaledLiveCalendar(store: store, bridge: bridge))
+        host.frame = NSRect(origin: .zero, size: CalendarSnapshot.designSize)
+        host.autoresizingMask = [.width, .height]
+        let container = PassthroughContainerView(frame: .zero)
+        container.wantsLayer = true
+        container.layer?.masksToBounds = true
+        container.addSubview(host)
+        addSubview(container)
+        let overlay = PeekOverlay(id: e.id, data: e.calendarData, store: store, bridge: bridge, container: container, host: host)
+        layoutOverlay(overlay, for: e)
+        if ProcessInfo.processInfo.environment["WS_DIAG"] != nil {
+            Log.write("cal live-overlay mount \(e.id.prefix(6))")
+        }
+        return overlay
+    }
+
+    private func layoutOverlay(_ overlay: PeekOverlay, for e: Element) {
+        let dest = calendarImageRectInView(e.rect)
+        if overlay.container.frame != dest {
+            overlay.container.frame = dest
+            overlay.container.layer?.cornerRadius = 20 * dest.width / CalendarSnapshot.designSize.width
+            overlay.host.frame = NSRect(origin: .zero, size: dest.size)
+        }
+    }
+
+    private func beginPeekOverlay(_ e: Element) {
+        endPeekOverlay()
+        peekOverlay = makeLiveOverlay(for: e)
+    }
+
+    private func endPeekOverlay() {
+        guard let pk = peekOverlay else { return }
+        pk.bridge.shiftHover.point = nil
+        pk.container.removeFromSuperview()
+        peekOverlay = nil
+        needsDisplay = true
+    }
+
+    private func layoutPeekOverlay() {
+        guard let pk = peekOverlay, let e = scene.element(pk.id) else {
+            endPeekOverlay()
+            return
+        }
+        layoutOverlay(pk, for: e)
+    }
+
+    // MARK: Live fallback until the first bitmap lands
+
+    /// A freshly inserted calendar (or the first launch) has no bitmap for the
+    /// first ~0.6 s. Instead of a flat placeholder card, a passthrough live
+    /// view is mounted right away and swapped for the bitmap the moment it
+    /// lands — same layout pass, so the swap is invisible; the board shows the
+    /// real calendar from the very first frame.
+    private var fallbackOverlays: [String: PeekOverlay] = [:]
+
+    private func removeFallback(_ id: String) {
+        if let fb = fallbackOverlays[id] {
+            fb.container.removeFromSuperview()
+            fallbackOverlays[id] = nil
+            needsDisplay = true
+            if ProcessInfo.processInfo.environment["WS_DIAG"] != nil {
+                Log.write("cal fallback removed \(id.prefix(6))")
+            }
+        }
+    }
+
+    private func syncFallbackCalendars() {
+        let cals = scene.elements.filter { $0.type == "calendar" && !$0.isDeleted }
+        let ids = Set(cals.map(\.id))
+        for id in fallbackOverlays.keys where !ids.contains(id) { removeFallback(id) }
+
+        for e in cals {
+            if liveCalendar?.id == e.id {
+                removeFallback(e.id)
+                continue
+            }
+            if CalendarSnapshotStore.shared.image(for: e.id) != nil {
+                removeFallback(e.id)
+                continue
+            }
+            if let fb = fallbackOverlays[e.id] {
+                // Keep it; refresh only if the content changed while waiting.
+                if fb.data != e.calendarData {
+                    removeFallback(e.id)
+                    fallbackOverlays[e.id] = makeLiveOverlay(for: e)
+                } else {
+                    layoutOverlay(fb, for: e)
+                }
+            } else {
+                fallbackOverlays[e.id] = makeLiveOverlay(for: e)
+            }
+        }
+    }
+
+    /// Small pill above the live calendar: how to finish.
+    private func drawLiveCalendarHint(above frame: CGRect, in ctx: CGContext) {
+        let text = L("Editing calendar in place — click outside or press Esc to finish")
+        let attrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 12, weight: .medium),
+            .foregroundColor: NSColor.white,
+        ]
+        let str = NSAttributedString(string: text, attributes: attrs)
+        let size = str.size()
+        let padX: CGFloat = 11, padY: CGFloat = 6
+        let w = size.width + padX * 2, h = size.height + padY * 2
+        // Below the calendar by default (titles / notes usually sit above it).
+        var y = frame.maxY + 8
+        if y + h > bounds.height - 8 { y = frame.minY - h - 8 }
+        let x = min(max(frame.minX, 8), max(8, bounds.width - w - 8))
+        let pill = CGRect(x: x, y: y, width: w, height: h)
+        let path = NSBezierPath(roundedRect: pill, xRadius: h / 2, yRadius: h / 2)
+        NSColor(hex: 0x6965db).setFill()
+        path.fill()
+        str.draw(at: CGPoint(x: pill.minX + padX, y: pill.minY + padY))
     }
 
     /// A test cell: passes if it runs without raising; the header shows PASS/FAIL.

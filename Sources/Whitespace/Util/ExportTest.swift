@@ -3,7 +3,7 @@ import AppKit
 /// Dev harness: build a small scene and write PNG + SVG via `Export`, to verify
 /// the export pipeline. Invoked with `--export-test <dir>`.
 enum ExportTest {
-    static func run(to dir: String) {
+    @MainActor static func run(to dir: String) {
         var elements: [Element] = []
         var rrect = Element(type: "rectangle", x: 60, y: 60, width: 160, height: 100,
                             backgroundColor: "#a5d8ff", fillStyle: .hachure, strokeStyle: .dashed, seed: 7)

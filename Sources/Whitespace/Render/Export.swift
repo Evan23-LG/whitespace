@@ -27,7 +27,7 @@ enum Export {
 
     // MARK: PNG
 
-    static func png(_ elements: [Element], scale: CGFloat = 2) -> Data? {
+    @MainActor static func png(_ elements: [Element], scale: CGFloat = 2) -> Data? {
         guard let bounds = contentBounds(elements) else { return nil }
         let frame = bounds.insetBy(dx: -pad, dy: -pad)
         let w = Int(frame.width * scale), h = Int(frame.height * scale)
@@ -46,7 +46,33 @@ enum Export {
         ctx.scaleBy(x: scale, y: -scale)
         let scene = Scene(elements: elements)
         let camera = Camera(offset: frame.origin, zoom: 1)
-        ElementRenderer().draw(scene: scene, camera: camera, in: ctx)
+        let renderer = ElementRenderer()
+        renderer.calendarImage = { element, context in
+            // The PNG has a white base even when the desktop is dark. Read
+            // pixels from this RGBA bitmap before compositing the calendar.
+            let payload = CalendarPayload(json: element.calendarData) ?? CalendarPayload()
+            var level = 1.0
+            if payload.backgroundOpacity < 1, payload.inkMode == "auto",
+               let data = context.data?.assumingMemoryBound(to: UInt8.self) {
+                context.flush()
+                let r = element.rect
+                var sum = 0.0
+                for i in 0..<96 {
+                    let x = r.minX + r.width * (CGFloat(i % 12) + 0.5) / 12
+                    let y = r.minY + r.height * (CGFloat(i / 12) + 0.5) / 8
+                    let pt = context.convertToDeviceSpace(CGPoint(x: x, y: y))
+                    let row = min(h - 1, max(0, h - 1 - Int(pt.y)))
+                    let offset = row * context.bytesPerRow + 4 * min(w - 1, max(0, Int(pt.x)))
+                    sum += 0.2126 * Double(data[offset]) + 0.7152 * Double(data[offset+1]) + 0.0722 * Double(data[offset+2])
+                }
+                level = sum / (96 * 255)
+            }
+            let light = payload.resolvedLightInk(backdropLuminance: level)
+            let factor = min(2, max(1, element.width * scale / 2800))
+            return CalendarSnapshot.image(payload: payload, renderScale: factor, lightInk: light)?
+                .cgImage(forProposedRect: nil, context: nil, hints: nil)
+        }
+        renderer.draw(scene: scene, camera: camera, in: ctx)
 
         guard let image = ctx.makeImage() else { return nil }
         return NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
@@ -59,7 +85,13 @@ enum Export {
         let f = bounds.insetBy(dx: -pad, dy: -pad)
         // Embed the hand-drawn font so exported SVG/HTML renders it anywhere
         // (Excalifont is bundled, not installed system-wide).
-        let fontFace = Fonts.embeddedFontFaceCSS
+        var fontFace = Fonts.embeddedFontFaceCSS
+        if elements.contains(where: { e in
+            !e.isDeleted && e.type == "text" && (e.fontFamily == 1001 ||
+                ((e.fontFamily ?? 1) == 1 && e.text?.unicodeScalars.contains { $0.value >= 0x2E80 } == true))
+        }) {
+            fontFace += Fonts.embed("Xiaolai", file: "Xiaolai-Regular")
+        }
         let defs = fontFace.isEmpty ? "" : "<defs><style>\(fontFace)</style></defs>\n"
         var out = """
         <svg xmlns="http://www.w3.org/2000/svg" width="\(num(f.width))" height="\(num(f.height))" \

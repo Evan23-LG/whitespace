@@ -7,13 +7,7 @@ This guide covers everything it can do and how to use it.
 
 ## Install & launch
 
-```bash
-swift build            # or: open Package.swift in Xcode
-./make_app.sh          # assembles Whitespace.app (Developer ID-signed if a cert
-                       # is available, else ad-hoc)
-cp -R Whitespace.app /Applications/
-open -a Whitespace
-```
+Follow the [source build instructions](../README.md#build).
 
 Whitespace is a **menu-bar app** (no Dock icon). It appears as a scribble icon in
 the status bar, and its canvas lives on the **desktop layer** — above your

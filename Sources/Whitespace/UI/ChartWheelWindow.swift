@@ -14,7 +14,7 @@ final class ChartWheelWindow {
     private var completion: ((String?) -> Void)?
 
     func present(options: [ChartWheelOption],
-                 hubTitle: String = "Choose a chart",
+                 hubTitle: String = L("Choose a chart"),
                  hubSymbol: String = "chart.bar.xaxis",
                  completion: @escaping (String?) -> Void) {
         finish(nil)   // clear any stale wheel first

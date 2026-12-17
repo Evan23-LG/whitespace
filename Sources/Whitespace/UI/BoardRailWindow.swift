@@ -83,9 +83,9 @@ private enum RailSort: String, CaseIterable {
     case manual, name, recent
     var label: String {
         switch self {
-        case .manual: return "Manual (drag order)"
-        case .name: return "Name"
-        case .recent: return "Recently edited"
+        case .manual: return L("Manual (drag order)")
+        case .name: return L("Name")
+        case .recent: return L("Recently edited")
         }
     }
 }
@@ -97,6 +97,7 @@ private enum RailEntry: Hashable {
 }
 
 private struct BoardRailView: View {
+    @ObservedObject private var localization = Localization.shared
     @ObservedObject var controller: CanvasController
 
     @State private var filter = ""
@@ -209,7 +210,7 @@ private struct BoardRailView: View {
                 LazyVStack(alignment: .leading, spacing: 1) {
                     if isFiltering {
                         if filtered.isEmpty {
-                            Text("No matching boards.")
+                            Text(L("No matching boards."))
                                 .font(.system(size: 12)).foregroundStyle(.secondary)
                                 .padding(.horizontal, 6).padding(.top, 4)
                         }
@@ -256,7 +257,7 @@ private struct BoardRailView: View {
     private var header: some View {
         HStack(spacing: 6) {
             Image(systemName: "square.grid.2x2").font(.system(size: 12)).foregroundStyle(.secondary)
-            Text("Boards").font(.system(size: 13, weight: .semibold))
+            Text(L("Boards")).font(.system(size: 13, weight: .semibold))
             Text("\(controller.railBoards.count)")
                 .font(.system(size: 11)).foregroundStyle(.secondary)
             Spacer()
@@ -273,29 +274,29 @@ private struct BoardRailView: View {
                 Image(systemName: "arrow.up.arrow.down").font(.system(size: 11, weight: .medium))
             }
             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-            .help("Sort boards")
+            .help(L("Sort boards"))
             Button { controller.newGroupAction?() } label: {
                 Image(systemName: "folder.badge.plus").font(.system(size: 12, weight: .medium))
             }
             .buttonStyle(.plain)
-            .help("New group")
+            .help(L("New group"))
             Button { controller.addTab?() } label: {
                 Image(systemName: "plus").font(.system(size: 12, weight: .semibold))
             }
             .buttonStyle(.plain)
-            .help("New board")
+            .help(L("New board"))
             Button { controller.toggleRailAction?() } label: {
                 Image(systemName: "xmark").font(.system(size: 11, weight: .medium))
             }
             .buttonStyle(.plain)
-            .help("Close (⌘B)")
+            .help(L("Close (⌘B)"))
         }
     }
 
     private var filterField: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary).font(.system(size: 11))
-            TextField("Filter boards…", text: $filter)
+            TextField(L("Filter boards…"), text: $filter)
                 .textFieldStyle(.plain)
                 .font(.system(size: 13))
                 .focused($filterFocused)
@@ -327,7 +328,7 @@ private struct BoardRailView: View {
     }
 
     private var footer: some View {
-        Text("↑↓ rows · ←→ groups · ↩ open · ⌘↑⌘↓ boards")
+        Text(L("↑↓ rows · ←→ groups · ↩ open · ⌘↑⌘↓ boards"))
             .font(.system(size: 10)).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .center)
     }
@@ -440,8 +441,8 @@ private struct BoardRailView: View {
         .simultaneousGesture(TapGesture().onEnded { controller.toggleGroupCollapsedAction?(group.id) })
         .simultaneousGesture(TapGesture(count: 2).onEnded { beginGroupRename(group) })
         .contextMenu {
-            Button("Rename") { beginGroupRename(group) }
-            Button("Delete Group", role: .destructive) { controller.deleteGroupAction?(group.id) }
+            Button(L("Rename")) { beginGroupRename(group) }
+            Button(L("Delete Group"), role: .destructive) { controller.deleteGroupAction?(group.id) }
         }
         .onDrop(of: [.text], delegate: RailDrop(
             targetBoard: nil, targetGroup: group.id, id: group.id,
@@ -451,26 +452,26 @@ private struct BoardRailView: View {
 
     @ViewBuilder
     private func boardMenu(_ board: RailBoard) -> some View {
-        Button("Rename") { beginBoardRename(board) }
-        Button("Duplicate") { controller.duplicateBoardById?(board.id) }
-        Menu("Move to") {
-            Button("No group") { moveBoard(board.id, nil, nil) }
+        Button(L("Rename")) { beginBoardRename(board) }
+        Button(L("Duplicate")) { controller.duplicateBoardById?(board.id) }
+        Menu(L("Move to")) {
+            Button(L("No group")) { moveBoard(board.id, nil, nil) }
                 .disabled(board.groupId == nil)
             ForEach(controller.railGroups) { g in
                 Button(g.name) { moveBoard(board.id, g.id, nil) }
                     .disabled(board.groupId == g.id)
             }
             Divider()
-            Button("New group…") { controller.newGroupWithBoardAction?(board.id) }
+            Button(L("New group…")) { controller.newGroupWithBoardAction?(board.id) }
         }
-        Menu("Export") {
+        Menu(L("Export")) {
             Button("PNG") { controller.exportBoardById?(board.id, "png") }
             Button("SVG") { controller.exportBoardById?(board.id, "svg") }
             Button("HTML") { controller.exportBoardById?(board.id, "html") }
             Button("Excalidraw") { controller.exportBoardById?(board.id, "excalidraw") }
         }
         Divider()
-        Button("Delete Board…", role: .destructive) { controller.closeBoardById?(board.id) }
+        Button(L("Delete Board…"), role: .destructive) { controller.closeBoardById?(board.id) }
             .disabled(controller.railBoards.count <= 1)
     }
 

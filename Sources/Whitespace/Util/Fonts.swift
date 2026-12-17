@@ -6,24 +6,24 @@ import AppKit
 enum Fonts {
     private static let candidates = ["Excalifont", "Bradley Hand", "Chalkboard SE", "Noteworthy"]
 
-    /// Register the bundled Excalifont with Core Text (process scope). Looks in
-    /// the app bundle first, then repo-relative paths so dev-harness CLI runs
-    /// (`--render-stencils` etc.) get the same metrics.
+    static let xiaolaiDownload = URL(string: "https://github.com/lxgw/kose-font/releases/download/v3.126/Xiaolai-Regular.ttf")!
+    static var hasXiaolai: Bool { NSFont(name: "Xiaolai", size: 12) != nil }
+
     static func registerBundled() {
-        guard NSFont(name: "Excalifont", size: 12) == nil else { return }   // already available
-        var urls: [URL] = []
-        if let u = Bundle.main.url(forResource: "Excalifont", withExtension: "ttf") { urls.append(u) }
-        let exe = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
-        urls.append(exe.appendingPathComponent("../../Resources/Excalifont.ttf").standardizedFileURL)
-        urls.append(URL(fileURLWithPath: "Resources/Excalifont.ttf"))
-        for url in urls where FileManager.default.fileExists(atPath: url.path) {
-            if CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil) { return }
+        for name in ["Excalifont", "Xiaolai-Regular"] {
+            if let url = fontURL(name) {
+                CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+            }
         }
     }
 
     static func handDrawn(size: CGFloat) -> NSFont {
         for name in candidates {
-            if let font = NSFont(name: name, size: size) { return font }
+            if let font = NSFont(name: name, size: size) {
+                guard let xiaolai = NSFont(name: "Xiaolai", size: size) else { return font }
+                let descriptor = font.fontDescriptor.addingAttributes([.cascadeList: [xiaolai.fontDescriptor]])
+                return NSFont(descriptor: descriptor, size: size) ?? font
+            }
         }
         return NSFont.systemFont(ofSize: size)
     }
@@ -35,9 +35,10 @@ enum Fonts {
         let psName: String  // PostScript/family name to load
     }
 
-    /// Curated fonts that ship with macOS (so they always render).
+    /// Bundled and system fonts. Preserve existing family IDs in saved boards.
     static let options: [Option] = [
         .init(id: 1, name: "Hand-drawn", psName: "Excalifont"),
+        .init(id: 1001, name: "Xiaolai", psName: "Xiaolai"),
         .init(id: 9, name: "Chalkboard", psName: "Chalkboard SE"),
         .init(id: 7, name: "Noteworthy", psName: "Noteworthy"),
         .init(id: 6, name: "Marker Felt", psName: "Marker Felt"),
@@ -52,33 +53,30 @@ enum Fonts {
     static func option(_ id: Int) -> Option { options.first { $0.id == id } ?? options[0] }
 
     static func font(family: Int, size: CGFloat) -> NSFont {
-        NSFont(name: option(family).psName, size: size) ?? handDrawn(size: size)
+        if family == 1 { return handDrawn(size: size) }
+        return NSFont(name: option(family).psName, size: size) ?? handDrawn(size: size)
     }
 
     /// SVG font-family stack for export.
-    static func cssFamily(_ family: Int) -> String { "\(option(family).psName), sans-serif" }
-
-    /// Locate the bundled Excalifont TTF (app bundle first, then dev-harness
-    /// repo-relative paths — same search as `registerBundled`).
-    private static func excalifontURL() -> URL? {
-        var urls: [URL] = []
-        if let u = Bundle.main.url(forResource: "Excalifont", withExtension: "ttf") { urls.append(u) }
-        let exe = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
-        urls.append(exe.appendingPathComponent("../../Resources/Excalifont.ttf").standardizedFileURL)
-        urls.append(URL(fileURLWithPath: "Resources/Excalifont.ttf"))
-        return urls.first { FileManager.default.fileExists(atPath: $0.path) }
+    static func cssFamily(_ family: Int) -> String {
+        family == 1 ? "Excalifont, Xiaolai, sans-serif" : "\(option(family).psName), sans-serif"
     }
 
-    /// An `@font-face` rule with Excalifont base64-embedded, so exported SVG/HTML
-    /// renders the hand-drawn font anywhere — the font isn't installed system-wide,
-    /// only bundled in the app. Every other export font is a macOS system face,
-    /// so only this one needs embedding. Empty string if the TTF can't be found.
-    /// Computed once (the font never changes at runtime) so repeated exports
-    /// don't re-read ~100 KB from disk on the main thread.
-    static let embeddedFontFaceCSS: String = {
-        guard let url = excalifontURL(), let data = try? Data(contentsOf: url) else { return "" }
-        let b64 = data.base64EncodedString()
-        return "@font-face{font-family:\"Excalifont\";font-style:normal;font-weight:400;"
-            + "src:url(data:font/ttf;base64,\(b64)) format(\"truetype\");}"
-    }()
+    private static func fontURL(_ name: String) -> URL? {
+        if let url = Bundle.main.url(forResource: name, withExtension: "ttf") { return url }
+        // A packaged Lite app must never register fonts from its working directory.
+        guard Bundle.main.bundleURL.pathExtension != "app" else { return nil }
+        let file = "Resources/\(name).ttf"
+        let exe = URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()
+        return [URL(fileURLWithPath: file), exe.appendingPathComponent("../../" + file).standardizedFileURL]
+            .first { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    static let embeddedFontFaceCSS = embed("Excalifont", file: "Excalifont")
+
+    static func embed(_ family: String, file: String) -> String {
+        guard let url = fontURL(file), let data = try? Data(contentsOf: url) else { return "" }
+        return "@font-face{font-family:\"\(family)\";font-style:normal;font-weight:400;"
+            + "src:url(data:font/ttf;base64,\(data.base64EncodedString())) format(\"truetype\");}"
+    }
 }

@@ -25,6 +25,15 @@ extension Element {
 
     /// Axis-aligned bounding box in scene coordinates.
     var boundingRect: CGRect {
+        // Older color changes saved a single line's height for multiline text.
+        // Recover hit and selection bounds without rewriting imported documents.
+        if type == "text", containerId == nil, let size = fontSize,
+           height == size * 1.25, let text, text.contains("\n") {
+            let lines = text.components(separatedBy: "\n").count
+            var box = rect
+            box.size.height = max(box.height, Double(lines) * size * (lineHeight ?? 1.25))
+            return box
+        }
         if isLinear {
             let pts = absolutePoints
             guard let first = pts.first else { return rect }
@@ -36,6 +45,21 @@ extension Element {
             return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
         }
         return rect
+    }
+
+    /// Scene point → element-local point (rotation undone, origin at the
+    /// element's top-left). Calendar widgets use it to resolve which day a
+    /// click landed on.
+    func localPoint(from rawPoint: CGPoint) -> CGPoint {
+        var p = rawPoint
+        if abs(angle) > 0.0001 {
+            let bb = boundingRect
+            let c = CGPoint(x: bb.midX, y: bb.midY)
+            let s = sin(-angle), co = cos(-angle)
+            let dx = rawPoint.x - c.x, dy = rawPoint.y - c.y
+            p = CGPoint(x: c.x + dx * co - dy * s, y: c.y + dx * s + dy * co)
+        }
+        return CGPoint(x: p.x - x, y: p.y - y)
     }
 
     /// Hit test in scene space, with tolerance for thin strokes/lines.
@@ -54,7 +78,7 @@ extension Element {
         let box = boundingRect.insetBy(dx: -tolerance, dy: -tolerance)
         guard box.contains(p) else { return false }
         switch type {
-        case "rectangle", "diamond", "text", "image", "frame":
+        case "rectangle", "diamond", "text", "image", "frame", "calendar":
             // Filled/box-like: bounding box hit is good enough.
             return true
         case "ellipse":

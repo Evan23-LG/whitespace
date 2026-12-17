@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 /// screen. Primary tool buttons plus the image, link, and "more tools" menus.
 /// Everything binds to `CanvasController`.
 struct TopToolbarView: View {
+    @ObservedObject private var localization = Localization.shared
     @ObservedObject var controller: CanvasController
 
     var body: some View {
@@ -24,7 +25,7 @@ struct TopToolbarView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             .buttonStyle(.plain)
-            .help("Board browser (⌘B)")
+            .help(L("Board browser (⌘B)"))
             Divider().frame(height: 22).padding(.horizontal, 2)
             ForEach(Tool.primary, id: \.self) { tool in
                 Button {
@@ -37,7 +38,7 @@ struct TopToolbarView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                 }
                 .buttonStyle(.plain)
-                .help("\(tool.rawValue.capitalized) (\(String(tool.key)))")
+                .help("\(L(tool.rawValue.capitalized)) (\(String(tool.key)))")
             }
             Divider().frame(height: 22).padding(.horizontal, 2)
             Button { controller.insertImageAction?() } label: {
@@ -45,34 +46,41 @@ struct TopToolbarView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             .buttonStyle(.plain)
-            .help("Insert image")
+            .help(L("Insert image"))
             Menu {
-                Button("Link File or Folder…") { controller.linkFileAction?() }
-                Button("Link URL…") { controller.linkURLAction?() }
+                Button(L("Link File or Folder…")) { controller.linkFileAction?() }
+                Button(L("Link URL…")) { controller.linkURLAction?() }
             } label: {
                 Image(systemName: "paperclip").frame(width: 30, height: 32)
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("Link a file, folder, or URL")
+            .help(L("Link a file, folder, or URL"))
 
             Menu {
                 Button("Shell") { controller.insertCellAction?("shell") }
                 Button("Python") { controller.insertCellAction?("python") }
                 Button("JavaScript") { controller.insertCellAction?("javascript") }
                 Button("Ruby") { controller.insertCellAction?("ruby") }
-                Button("Test Cell") { controller.insertTestCellAction?() }
+                Button(L("Test Cell")) { controller.insertTestCellAction?() }
                 Divider()
-                Button("Run Graph (⌘⇧↵)") { controller.runGraphAction?() }
-                Button("Restart Kernels") { controller.restartKernelsAction?() }
+                Button(L("Run Graph (⌘⇧↵)")) { controller.runGraphAction?() }
+                Button(L("Restart Kernels")) { controller.restartKernelsAction?() }
             } label: {
                 Image(systemName: "terminal").frame(width: 30, height: 32)
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("Insert a code cell")
+            .help(L("Insert a code cell"))
+
+            Button { controller.insertCalendarAction?("") } label: {
+                Image(systemName: "calendar").frame(width: 30, height: 32)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .help(L("Insert a calendar (Big Desktop Calendar)"))
 
             Menu {
                 Button { controller.tool = .frame } label: { Label(Tool.frame.label, systemImage: Tool.frame.symbol) }
@@ -84,7 +92,7 @@ struct TopToolbarView: View {
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("More tools")
+            .help(L("More tools"))
 
             Divider().frame(height: 22).padding(.horizontal, 2)
             Button { controller.toggleSidebarAction?() } label: {
@@ -95,7 +103,7 @@ struct TopToolbarView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             .buttonStyle(.plain)
-            .help("Search, library, and vault sidebar")
+            .help(L("Search, library, and vault sidebar"))
 
             Divider().frame(height: 22).padding(.horizontal, 2)
             Button { controller.undoAction?() } label: {
@@ -103,13 +111,13 @@ struct TopToolbarView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             .buttonStyle(.plain)
-            .help("Undo (⌘Z)")
+            .help(L("Undo (⌘Z)"))
             Button { controller.redoAction?() } label: {
                 Image(systemName: "arrow.uturn.forward").frame(width: 30, height: 32)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
             }
             .buttonStyle(.plain)
-            .help("Redo (⇧⌘Z)")
+            .help(L("Redo (⇧⌘Z)"))
         }
     }
 }

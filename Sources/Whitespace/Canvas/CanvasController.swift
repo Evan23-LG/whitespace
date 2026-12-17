@@ -72,6 +72,7 @@ final class CanvasController: ObservableObject {
     var insertImageAction: (() -> Void)?
     var insertCellAction: ((String) -> Void)?
     var insertTestCellAction: (() -> Void)?
+    var insertCalendarAction: ((String) -> Void)?
     var exportNotebookAction: (() -> Void)?     // export cells → .ipynb
     var openNotebookAction: (() -> Void)?       // import a .ipynb onto the canvas
     var runGraphAction: (() -> Void)?
@@ -114,7 +115,7 @@ final class CanvasController: ObservableObject {
     var disconnectVaultAction: (() -> Void)?           // unbind the vault from this board
 
     /// Set by the canvas; invoked by the inspector to push style onto selection.
-    var applyStyleToSelection: (() -> Void)?
+    var applyStyleToSelection: ((_ changingFont: Bool) -> Void)?
     var undoAction: (() -> Void)?
     var redoAction: (() -> Void)?
     var deleteSelection: (() -> Void)?
