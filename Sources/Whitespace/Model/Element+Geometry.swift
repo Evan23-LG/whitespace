@@ -25,6 +25,15 @@ extension Element {
 
     /// Axis-aligned bounding box in scene coordinates.
     var boundingRect: CGRect {
+        // Older color changes saved a single line's height for multiline text.
+        // Recover hit and selection bounds without rewriting imported documents.
+        if type == "text", containerId == nil, let size = fontSize,
+           height == size * 1.25, let text, text.contains("\n") {
+            let lines = text.components(separatedBy: "\n").count
+            var box = rect
+            box.size.height = max(box.height, Double(lines) * size * (lineHeight ?? 1.25))
+            return box
+        }
         if isLinear {
             let pts = absolutePoints
             guard let first = pts.first else { return rect }

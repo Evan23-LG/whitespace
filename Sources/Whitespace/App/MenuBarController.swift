@@ -202,6 +202,15 @@ final class MenuBarController {
         }
     }
 
+    func refreshAppearanceChecks() {
+        for menu in statusItem.menu?.items.compactMap(\.submenu) ?? [] {
+            refreshChecks(in: menu, selector: #selector(editOpacity(_:)), current: Settings.editBoardOpacity)
+            for item in menu.items where item.action == #selector(linkColorItem(_:)) {
+                item.state = (item.representedObject as? String) == Settings.linkColor.lowercased() ? .on : .off
+            }
+        }
+    }
+
     private func refreshChecks(in menu: NSMenu?, selector: Selector, current: CGFloat) {
         menu?.items.forEach { item in
             guard item.action == selector, let v = item.representedObject as? Double else { return }

@@ -10,6 +10,10 @@ struct InspectorView: View {
     @State private var renameText = ""
     @State private var showStrokePicker = false
     @State private var showBgPicker = false
+    @AppStorage("editBoardOpacity") private var editBoardOpacity = 0.85
+    @AppStorage("linkColor") private var linkColor = "#6965db"
+    @AppStorage("linkStyle") private var linkStyle = "preview"
+    @AppStorage("stayOnWallpaper") private var stayOnWallpaper = true
     @FocusState private var renameFocused: Bool
 
     private let strokeSwatches = ["#1e1e1e", "#e03131", "#2f9e44", "#1971c2", "#f08c00", "#6965db"]
@@ -27,6 +31,9 @@ struct InspectorView: View {
             HStack(spacing: 6) {
                 tabBar
                 gearMenu
+                    // SwiftUI caches the checkmarks in the underlying AppKit menu.
+                    .id(GearSelection(opacity: editBoardOpacity, color: linkColor,
+                                      style: linkStyle, pinned: stayOnWallpaper))
             }
             Divider()
             inspector
@@ -111,6 +118,13 @@ struct InspectorView: View {
             .padding(.vertical, 1)
         }
         .frame(height: 26)
+    }
+
+    private struct GearSelection: Hashable {
+        let opacity: Double
+        let color: String
+        let style: String
+        let pinned: Bool
     }
 
     private var gearMenu: some View {
@@ -267,7 +281,7 @@ struct InspectorView: View {
                     section("Font") {
                         Menu {
                             ForEach(Fonts.options) { opt in
-                                Button { controller.style.fontFamily = opt.id; apply() } label: {
+                                Button { controller.style.fontFamily = opt.id; apply(changingFont: true) } label: {
                                     Text(opt.name).font(.custom(opt.psName, size: 14))
                                 }
                             }
@@ -285,7 +299,7 @@ struct InspectorView: View {
                     section("Text size — \(Int(controller.style.fontSize)) pt") {
                         Slider(value: Binding(
                             get: { controller.style.fontSize },
-                            set: { controller.style.fontSize = $0; apply() }), in: 8...72)
+                            set: { controller.style.fontSize = $0; apply(changingFont: true) }), in: 8...72)
                     }
                 }
             }
@@ -459,8 +473,8 @@ struct InspectorView: View {
         editingTab = nil
     }
 
-    private func apply() {
-        if controller.hasSelection { controller.applyStyleToSelection?() }
+    private func apply(changingFont: Bool = false) {
+        if controller.hasSelection { controller.applyStyleToSelection?(changingFont) }
     }
 }
 

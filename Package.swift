@@ -16,6 +16,7 @@ let package = Package(
                 .product(name: "Sparkle", package: "Sparkle"),
             ],
             path: "Sources/Whitespace"
-        )
+        ),
+        .testTarget(name: "WhitespaceTests", dependencies: ["Whitespace"])
     ]
 )

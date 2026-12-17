@@ -268,6 +268,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { Settings.savedStyle = $0 }
         controller.setEditOpacity = { [weak self] v in
             Settings.editBoardOpacity = v; self?.canvas.editBoardOpacity = v; self?.canvas.needsDisplay = true
+            self?.menuBar.refreshAppearanceChecks()
         }
         controller.setKeepIcons = { [weak self] on in
             Settings.keepDesktopIcons = on
@@ -275,6 +276,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         controller.setLinkColorAction = { [weak self] hex in
             Settings.linkColor = hex; self?.canvas.needsDisplay = true
+            self?.menuBar.refreshAppearanceChecks()
         }
         controller.setLinkStyleAction = { [weak self] style in
             Settings.linkStyle = style; self?.canvas.restyleFileNodes()

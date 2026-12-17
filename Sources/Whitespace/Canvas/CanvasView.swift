@@ -200,7 +200,7 @@ final class CanvasView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     private func wireController() {
-        controller.applyStyleToSelection = { [weak self] in self?.applyStyleToSelection() }
+        controller.applyStyleToSelection = { [weak self] in self?.applyStyleToSelection(changingFont: $0) }
         controller.deleteSelection = { [weak self] in self?.deleteSelectionAction() }
         controller.bringSelectionToFront = { [weak self] in
             guard let self else { return }
@@ -273,21 +273,24 @@ final class CanvasView: NSView {
         if isEditing { BackgroundPattern.draw(boardPattern, bounds: bounds, camera: camera, in: ctx) }
 
         drawSearchHighlights(in: ctx)
+        // The live editor paints marked text and deletions. Never paint the
+        // saved copy underneath it, including on transparent boards.
+        let editing: Set<String> = editingTextId.map { [$0] } ?? []
         if let anim = dropAnim {
             // Pop-in: freshly dropped stencil scales up about its center with a
             // slight overshoot while fading in; the rest draws normally.
             let t = min(1, (CACurrentMediaTime() - anim.start) / dropAnimDuration)
-            renderer.draw(scene: scene, camera: camera, in: ctx, hiding: anim.ids)
+            renderer.draw(scene: scene, camera: camera, in: ctx, hiding: anim.ids.union(editing))
             let eased = easeOutBack(CGFloat(t))
-            let animElements = scene.elements.filter { anim.ids.contains($0.id) }
+            let animElements = scene.elements.filter { anim.ids.contains($0.id) && !editing.contains($0.id) }
             renderer.drawOverlay(elements: animElements, camera: camera, pivot: anim.center,
                                  scale: 0.55 + 0.45 * eased,
                                  alpha: min(1, CGFloat(t) * 3), in: ctx)
         } else {
-            renderer.draw(scene: scene, camera: camera, in: ctx)
+            renderer.draw(scene: scene, camera: camera, in: ctx, hiding: editing)
         }
 
-        drawSelection(in: ctx)
+        if editingTextId == nil { drawSelection(in: ctx) }
         drawMarquee(in: ctx)
         drawLasso(in: ctx)
         drawLaser(in: ctx)
@@ -1748,11 +1751,7 @@ final class CanvasView: NSView {
                 // Free (unbound) text re-fits its box; bound labels are re-synced
                 // to their container below, so leave their box alone.
                 if e.type == "text", e.containerId == nil {
-                    let font = Fonts.font(family: e.fontFamily ?? 5, size: CGFloat(ns))
-                    let lines = (e.text ?? "").components(separatedBy: "\n")
-                    let w = lines.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-                    e.width = Double(w) + 8
-                    e.height = ns * 1.25 * Double(max(1, lines.count))
+                    layoutText(&e, value: e.originalText ?? e.text ?? "")
                 }
                 // Compact link nodes (URLs) re-fit to the caption; file/folder
                 // cards keep their box (matches applyStyleToSelection).
@@ -1817,7 +1816,7 @@ final class CanvasView: NSView {
         }
     }
 
-    private func applyStyleToSelection() {
+    private func applyStyleToSelection(changingFont: Bool) {
         guard !scene.selection.isEmpty else { return }
         scene.beginEdit()
         let s = controller.style
@@ -1849,13 +1848,10 @@ final class CanvasView: NSView {
                 if e.type == "freedraw" {
                     e.simulatePressure = s.pressureSensitive
                 }
-                if e.type == "text" {
+                if e.type == "text", changingFont {
                     e.fontSize = s.fontSize
                     e.fontFamily = s.fontFamily
-                    let font = Fonts.font(family: s.fontFamily, size: CGFloat(s.fontSize))
-                    let w = ((e.text ?? "") as NSString).size(withAttributes: [.font: font]).width
-                    e.width = Double(w) + 8
-                    e.height = s.fontSize * 1.25
+                    layoutText(&e, value: e.originalText ?? e.text ?? "")
                 }
                 if e.type == "file" {
                     e.fontSize = s.fontSize
@@ -2346,6 +2342,7 @@ final class CanvasView: NSView {
         tv.textColor = NSColor.excalidraw(e.strokeColor)
         tv.insertionPointColor = NSColor.excalidraw(e.strokeColor)
         tv.onCommit = { [weak self] in self?.commitText() }
+        needsDisplay = true
         addSubview(tv)
         window?.makeFirstResponder(tv)
         tv.setSelectedRange(NSRange(location: (existing as NSString).length, length: 0))
@@ -2353,33 +2350,30 @@ final class CanvasView: NSView {
         editingTextId = e.id
     }
 
+    private func layoutText(_ e: inout Element, value: String) {
+        e.originalText = value
+        e.text = value
+        guard e.containerId == nil else { return }
+        let size = e.fontSize ?? 20
+        let font = Fonts.font(family: e.fontFamily ?? 1, size: size)
+        let fixed = e.autoResize == false && e.width > 8
+        let display = fixed ? wrapText(value, font: font, maxWidth: e.width - 4) : value
+        e.text = display
+        let lines = display.components(separatedBy: "\n")
+        if !fixed {
+            let width = lines.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+            e.width = width + 8
+        }
+        e.height = size * (e.lineHeight ?? 1.25) * Double(lines.count)
+    }
+
     private func commitText() {
         guard let tv = textEditor, let id = editingTextId else { return }
         let value = tv.string
-        let size = CGFloat(scene.element(id)?.fontSize ?? 20)
-        let family = scene.element(id)?.fontFamily ?? 1
         if value.isEmpty {
             scene.remove(id: id)
         } else {
-            scene.update(id: id) { e in
-                e.originalText = value
-                let font = Fonts.font(family: family, size: size)
-                if e.containerId == nil, e.autoResize == false, e.width > 8 {
-                    // Fixed-width free text: keep the width, re-wrap to it.
-                    let wrapped = self.wrapText(value, font: font, maxWidth: CGFloat(e.width) - 4)
-                    e.text = wrapped
-                    let lines = wrapped.components(separatedBy: "\n")
-                    e.height = Double(size) * 1.25 * Double(max(1, lines.count))
-                } else if e.containerId == nil {  // auto free text hugs its content
-                    e.text = value
-                    let lines = value.components(separatedBy: "\n")
-                    let width = lines.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-                    e.width = Double(width) + 8
-                    e.height = Double(size) * 1.25 * Double(max(1, lines.count))
-                } else {  // bound text keeps the shape's box
-                    e.text = value
-                }
-            }
+            scene.update(id: id) { e in layoutText(&e, value: value) }
             renderer.invalidate(id)
         }
         tv.removeFromSuperview()
