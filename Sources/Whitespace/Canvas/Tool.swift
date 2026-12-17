@@ -49,9 +49,9 @@ enum Tool: String, CaseIterable {
 
     var label: String {
         switch self {
-        case .frame: return "Frame"
-        case .lasso: return "Lasso selection"
-        case .laser: return "Laser pointer"
+        case .frame: return L("Frame")
+        case .lasso: return L("Lasso selection")
+        case .laser: return L("Laser pointer")
         default: return rawValue.capitalized
         }
     }

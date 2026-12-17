@@ -37,6 +37,7 @@ final class CheatSheetWindow {
 }
 
 struct CheatSheetView: View {
+    @ObservedObject private var localization = Localization.shared
     let onClose: () -> Void
 
     private typealias Row = (keys: String, label: String)
@@ -91,7 +92,7 @@ struct CheatSheetView: View {
     private var card: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack {
-                Text("Keyboard Shortcuts").font(.system(size: 18, weight: .bold))
+                Text(L("Keyboard Shortcuts")).font(.system(size: 18, weight: .bold))
                 Spacer()
                 Button { onClose() } label: {
                     Image(systemName: "xmark").font(.system(size: 12, weight: .bold))
@@ -100,11 +101,11 @@ struct CheatSheetView: View {
                 .buttonStyle(.plain)
             }
             HStack(alignment: .top, spacing: 34) {
-                VStack(alignment: .leading, spacing: 18) { section("Tools", tools); section("Cells", cells) }
-                VStack(alignment: .leading, spacing: 18) { section("Edit", edit) }
-                VStack(alignment: .leading, spacing: 18) { section("View", view); section("Create", create); section("App", app) }
+                VStack(alignment: .leading, spacing: 18) { section(L("Tools"), tools); section(L("Cells"), cells) }
+                VStack(alignment: .leading, spacing: 18) { section(L("Edit"), edit) }
+                VStack(alignment: .leading, spacing: 18) { section(L("View"), view); section(L("Create"), create); section(L("App"), app) }
             }
-            Text("Edit & panel toggles are configurable — gear ▸ Configure Hotkeys.")
+            Text(L("Edit & panel toggles are configurable — gear ▸ Configure Hotkeys."))
                 .font(.system(size: 11))
                 .foregroundStyle(.tertiary)
         }
@@ -123,7 +124,7 @@ struct CheatSheetView: View {
             ForEach(rows, id: \.keys) { row in
                 HStack(spacing: 9) {
                     keyChip(row.keys)
-                    Text(row.label).font(.system(size: 12.5))
+                    Text(L(row.label)).font(.system(size: 12.5))
                     Spacer(minLength: 0)
                 }
             }
@@ -131,7 +132,7 @@ struct CheatSheetView: View {
     }
 
     private func keyChip(_ s: String) -> some View {
-        Text(s)
+        Text(L(s))
             .font(.system(size: 11, weight: .medium, design: .rounded))
             .padding(.horizontal, 7).padding(.vertical, 3)
             .frame(minWidth: 60, alignment: .leading)

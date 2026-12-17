@@ -75,7 +75,7 @@ final class KeyRecorder: NSView {
         (recording ? NSColor.controlAccentColor.withAlphaComponent(0.15) : NSColor.controlColor).setFill()
         path.fill()
         NSColor.separatorColor.setStroke(); path.stroke()
-        let text = recording ? "Press keys…" : Shortcut.display(keyCode: keyCode, mods: mods)
+        let text = recording ? L("Press keys…") : Shortcut.display(keyCode: keyCode, mods: mods)
         let attrs: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 13),
             .foregroundColor: recording ? NSColor.secondaryLabelColor : NSColor.labelColor,
@@ -94,7 +94,7 @@ final class ShortcutsWindow {
         panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 340, height: 230),
                         styleMask: [.titled, .closable, .utilityWindow],
                         backing: .buffered, defer: false)
-        panel.title = "Keyboard Shortcuts"
+        panel.title = L("Keyboard Shortcuts")
         panel.isFloatingPanel = true
 
         func row(_ label: String, recorder: KeyRecorder) -> NSStackView {
@@ -125,10 +125,10 @@ final class ShortcutsWindow {
         }
 
         let stack = NSStackView(views: [
-            row("Toggle whiteboard", recorder: editRec),
-            row("Hide / show palette", recorder: palRec),
-            row("Save board", recorder: saveRec),
-            row("New board", recorder: newBoardRec),
+            row(L("Toggle whiteboard"), recorder: editRec),
+            row(L("Hide / show palette"), recorder: palRec),
+            row(L("Save board"), recorder: saveRec),
+            row(L("New board"), recorder: newBoardRec),
         ])
         stack.orientation = .vertical
         stack.spacing = 14

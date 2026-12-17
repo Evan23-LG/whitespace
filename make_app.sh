@@ -24,6 +24,7 @@ if [ -d "$FWSRC" ]; then
 fi
 
 # Bundled resources (hand-drawn Excalifont for exact Excalidraw text metrics).
+cp Resources/Translations.json "$APP/Contents/Resources/"
 [ -f Resources/Excalifont.ttf ] && cp Resources/Excalifont.ttf "$APP/Contents/Resources/"
 [ -f Resources/MagicCrayon.png ] && cp Resources/MagicCrayon.png "$APP/Contents/Resources/"
 

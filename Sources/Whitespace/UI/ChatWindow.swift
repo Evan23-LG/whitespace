@@ -147,6 +147,7 @@ final class ChatUIState: ObservableObject {
 }
 
 struct ChatRoot: View {
+    @ObservedObject private var localization = Localization.shared
     @ObservedObject var engine: AgentEngine
     @ObservedObject var state: ChatUIState
 
@@ -160,7 +161,7 @@ struct ChatRoot: View {
                 }
                 .buttonStyle(.plain)
                 .chatGlass(cornerRadius: 26)
-                .help("AI assistant (⌘I)")
+                .help(L("AI assistant (⌘I)"))
                 .transition(.opacity)
             case .prompt:
                 PromptCapsule(engine: engine, state: state)
@@ -189,6 +190,7 @@ private extension View {
 /// upward above it. While busy, the border marches rainbow and the status
 /// shimmers.
 private struct PromptCapsule: View {
+    @ObservedObject private var localization = Localization.shared
     @ObservedObject var engine: AgentEngine
     @ObservedObject var state: ChatUIState
 
@@ -230,7 +232,7 @@ private struct PromptCapsule: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 MagicCrayon(size: 15)
-                Text("Assistant").font(.system(size: 11, weight: .semibold))
+                Text(L("Assistant")).font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(.secondary)
                 if let usage = engine.lastUsage {
                     Text(usage).font(.system(size: 10))
@@ -242,7 +244,7 @@ private struct PromptCapsule: View {
                 } label: {
                     Image(systemName: "xmark").font(.system(size: 10))
                         .foregroundStyle(.secondary)
-                }.buttonStyle(.plain).help("Dismiss")
+                }.buttonStyle(.plain).help(L("Dismiss"))
             }
             .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 6)
             ScrollView {
@@ -266,7 +268,7 @@ private struct PromptCapsule: View {
                     Image(systemName: "stop.circle.fill")
                         .font(.system(size: 18))
                         .foregroundStyle(.secondary)
-                }.buttonStyle(.plain).help("Stop")
+                }.buttonStyle(.plain).help(L("Stop"))
             } else {
                 MagicCrayon(size: 20)
                 TextField("", text: $input, axis: .vertical)
@@ -281,7 +283,7 @@ private struct PromptCapsule: View {
                         if input.isEmpty { TypingPlaceholder().allowsHitTesting(false) }
                     }
                 if !engine.pendingSelection.isEmpty {
-                    Text("\(engine.pendingSelection.count) selected")
+                    Text(L("%@ selected", String(engine.pendingSelection.count)))
                         .font(.system(size: 11, weight: .medium))
                         .padding(.horizontal, 8).padding(.vertical, 3)
                         .background(Color(hex: 0x6965db).opacity(0.15), in: Capsule())
@@ -291,7 +293,7 @@ private struct PromptCapsule: View {
                     Image(systemName: "gearshape")
                         .font(.system(size: 12))
                         .foregroundStyle(showSettings ? Color(hex: 0x6965db) : .secondary)
-                }.buttonStyle(.plain).help("Provider settings (BYOK)")
+                }.buttonStyle(.plain).help(L("Provider settings (BYOK)"))
                 Button(action: submit) {
                     Image(systemName: "arrow.up.circle.fill")
                         .font(.system(size: 19))
@@ -304,7 +306,7 @@ private struct PromptCapsule: View {
                 Image(systemName: "xmark.circle.fill")
                     .font(.system(size: 15))
                     .foregroundStyle(.secondary.opacity(0.7))
-            }.buttonStyle(.plain).help("Close (Esc)")
+            }.buttonStyle(.plain).help(L("Close (Esc)"))
         }
         .padding(.horizontal, 14)
         .frame(height: 52)
@@ -323,6 +325,7 @@ private struct PromptCapsule: View {
 // MARK: - BYOK settings
 
 private struct AISettingsView: View {
+    @ObservedObject private var localization = Localization.shared
     let done: () -> Void
 
     @State private var provider = Settings.aiProvider
@@ -338,22 +341,22 @@ private struct AISettingsView: View {
         switch provider {
         case "anthropic": return "claude-opus-4-8"
         case "openai": return "gpt-4o"
-        case "ollama": return "llama3.1  (ollama list shows yours)"
-        default: return "model id"
+        case "ollama": return L("llama3.1  (ollama list shows yours)")
+        default: return L("model id")
         }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Bring your own key").font(.system(size: 13, weight: .semibold))
-            Text("Your key is stored in the macOS Keychain and only ever sent to the provider you choose. Ollama runs locally — no key needed.")
+            Text(L("Bring your own key")).font(.system(size: 13, weight: .semibold))
+            Text(L("Your key is stored in the macOS Keychain and only ever sent to the provider you choose. Ollama runs locally — no key needed."))
                 .font(.system(size: 11)).foregroundStyle(.secondary)
 
-            Picker("Provider", selection: $provider) {
+            Picker(L("Provider"), selection: $provider) {
                 Text("Anthropic").tag("anthropic")
                 Text("OpenAI").tag("openai")
-                Text("Ollama (local)").tag("ollama")
-                Text("Custom").tag("custom")
+                Text(L("Ollama (local)")).tag("ollama")
+                Text(L("Custom")).tag("custom")
             }
             .onChange(of: provider) { _ in refreshKeyState() }
 
@@ -361,18 +364,18 @@ private struct AISettingsView: View {
                 .textFieldStyle(.roundedBorder).font(.system(size: 12))
 
             if provider == "ollama" || provider == "custom" {
-                TextField(provider == "ollama" ? "http://localhost:11434/v1" : "Base URL (…/v1)",
+                TextField(provider == "ollama" ? "http://localhost:11434/v1" : L("Base URL (…/v1)"),
                           text: $baseURL)
                     .textFieldStyle(.roundedBorder).font(.system(size: 12))
             }
             if provider == "custom" {
-                Picker("Protocol", selection: $customProtocol) {
-                    Text("OpenAI-compatible").tag("openai")
+                Picker(L("Protocol"), selection: $customProtocol) {
+                    Text(L("OpenAI-compatible")).tag("openai")
                     Text("Anthropic").tag("anthropic")
                 }
             }
             if needsKey {
-                SecureField(keySaved ? "•••••••• (saved — type to replace)" : "API key",
+                SecureField(keySaved ? L("•••••••• (saved — type to replace)") : L("API key"),
                             text: $apiKey)
                     .textFieldStyle(.roundedBorder).font(.system(size: 12))
             }
@@ -381,7 +384,7 @@ private struct AISettingsView: View {
 
             HStack {
                 Spacer()
-                Button("Save") { save() }
+                Button(L("Save")) { save() }
                     .keyboardShortcut(.defaultAction)
             }
             Spacer(minLength: 0)
@@ -408,8 +411,8 @@ private struct AISettingsView: View {
         }
         refreshKeyState()
         note = AgentConfig.current() == nil
-            ? "⚠️ Not ready — check the fields above."
-            : "✓ Saved. Ready to chat."
+            ? L("⚠️ Not ready — check the fields above.")
+            : L("✓ Saved. Ready to chat.")
         if note?.hasPrefix("✓") == true {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { done() }
         }

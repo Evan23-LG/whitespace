@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 /// then the style inspector. Edits `CanvasController.style` and pushes changes
 /// onto the current selection. The tools row lives separately in `TopToolbarView`.
 struct InspectorView: View {
+    @ObservedObject private var localization = Localization.shared
     @ObservedObject var controller: CanvasController
     @State private var editingTab: Int?
     @State private var renameText = ""
@@ -42,7 +43,7 @@ struct InspectorView: View {
             HStack(spacing: 5) {
                 ForEach(Array(controller.tabs.enumerated()), id: \.offset) { i, name in
                     if editingTab == i {
-                        TextField("Name", text: $renameText, onCommit: { commitRename(i) })
+                        TextField(L("Name"), text: $renameText, onCommit: { commitRename(i) })
                             .textFieldStyle(.roundedBorder)
                             .font(.system(size: 11))
                             .frame(width: 96)
@@ -62,13 +63,13 @@ struct InspectorView: View {
                                     Image(systemName: "pencil").font(.system(size: 9))
                                 }
                                 .buttonStyle(.plain)
-                                .help("Rename board")
+                                .help(L("Rename board"))
                                 if controller.tabs.count > 1 {
                                     Button { controller.closeTab?(i) } label: {
                                         Image(systemName: "xmark").font(.system(size: 8, weight: .bold))
                                     }
                                     .buttonStyle(.plain)
-                                    .help("Delete board")
+                                    .help(L("Delete board"))
                                 }
                             }
                         }
@@ -90,14 +91,14 @@ struct InspectorView: View {
                             return true
                         }
                         .contextMenu {
-                            Button("Rename") { renameText = name; editingTab = i }
-                            Button("Export as PNG…") { controller.exportTab?(i, "png") }
-                            Button("Export as SVG…") { controller.exportTab?(i, "svg") }
-                            Button("Export as HTML…") { controller.exportTab?(i, "html") }
-                            Button("Export as Notebook…") { controller.exportTab?(i, "ipynb") }
-                            Button("Export as Excalidraw…") { controller.exportTab?(i, "excalidraw") }
+                            Button(L("Rename")) { renameText = name; editingTab = i }
+                            Button(L("Export as PNG…")) { controller.exportTab?(i, "png") }
+                            Button(L("Export as SVG…")) { controller.exportTab?(i, "svg") }
+                            Button(L("Export as HTML…")) { controller.exportTab?(i, "html") }
+                            Button(L("Export as Notebook…")) { controller.exportTab?(i, "ipynb") }
+                            Button(L("Export as Excalidraw…")) { controller.exportTab?(i, "excalidraw") }
                             if controller.tabs.count > 1 {
-                                Button("Delete", role: .destructive) { controller.closeTab?(i) }
+                                Button(L("Delete"), role: .destructive) { controller.closeTab?(i) }
                             }
                         }
                     }
@@ -106,7 +107,7 @@ struct InspectorView: View {
                     Image(systemName: "plus").frame(width: 20, height: 20)
                 }
                 .buttonStyle(.plain)
-                .help("New board")
+                .help(L("New board"))
             }
             .padding(.vertical, 1)
         }
@@ -115,50 +116,56 @@ struct InspectorView: View {
 
     private var gearMenu: some View {
         Menu {
-            Picker("White Board Transparency Settings", selection: Binding(
+            Picker(L("White Board Transparency Settings"), selection: Binding(
                 get: { Double(Settings.editBoardOpacity) },
                 set: { controller.setEditOpacity?(CGFloat($0)) })) {
-                Text("Light wash").tag(0.85)
-                Text("Solid white").tag(1.0)
-                Text("Transparent").tag(0.0)
+                Text(L("Light wash")).tag(0.85)
+                Text(L("Solid white")).tag(1.0)
+                Text(L("Transparent")).tag(0.0)
             }
-            Picker("Link color", selection: Binding(
+            Picker(L("Link color"), selection: Binding(
                 get: { Settings.linkColor },
                 set: { controller.setLinkColorAction?($0) })) {
-                Text("Purple").tag("#6965db")
-                Text("Blue").tag("#1971c2")
-                Text("Green").tag("#2f9e44")
-                Text("Red").tag("#e03131")
-                Text("Orange").tag("#f08c00")
-                Text("Gray").tag("#868e96")
-                Text("Black").tag("#1e1e1e")
+                Text(L("Purple")).tag("#6965db")
+                Text(L("Blue")).tag("#1971c2")
+                Text(L("Green")).tag("#2f9e44")
+                Text(L("Red")).tag("#e03131")
+                Text(L("Orange")).tag("#f08c00")
+                Text(L("Gray")).tag("#868e96")
+                Text(L("Black")).tag("#1e1e1e")
             }
-            Picker("File links", selection: Binding(
+            Picker(L("File links"), selection: Binding(
                 get: { Settings.linkStyle },
                 set: { controller.setLinkStyleAction?($0) })) {
-                Text("Preview").tag("preview")
-                Text("Icon + name").tag("icon")
-                Text("Colored text").tag("text")
+                Text(L("Preview")).tag("preview")
+                Text(L("Icon + name")).tag("icon")
+                Text(L("Colored text")).tag("text")
             }
-            Picker("When hidden (⌥⌘W)", selection: Binding(
+            Picker(L("When hidden (⌥⌘W)"), selection: Binding(
                 get: { Settings.stayOnWallpaper },
                 set: { controller.setStayOnWallpaperAction?($0) })) {
-                Text("Stay on wallpaper").tag(true)
-                Text("Hide everything").tag(false)
+                Text(L("Stay on wallpaper")).tag(true)
+                Text(L("Hide everything")).tag(false)
             }
             Divider()
-            Button("Keyboard Shortcuts…") { controller.openShortcutsAction?() }
-            Button("Configure Hotkeys…") { controller.configureHotkeysAction?() }
+            Button(L("Keyboard Shortcuts…")) { controller.openShortcutsAction?() }
+            Button(L("Configure Hotkeys…")) { controller.configureHotkeysAction?() }
             Divider()
-            Button("Export as Notebook (.ipynb)…") { controller.exportNotebookAction?() }
-            Button("Open Notebook (.ipynb)…") { controller.openNotebookAction?() }
+            Button(L("Export as Notebook (.ipynb)…")) { controller.exportNotebookAction?() }
+            Button(L("Open Notebook (.ipynb)…")) { controller.openNotebookAction?() }
+            Divider()
+            Picker(L("Language"), selection: $localization.language) {
+                ForEach(AppLanguage.allCases) { language in
+                    Text(language.name).tag(language)
+                }
+            }
         } label: {
             Image(systemName: "gearshape").frame(width: 22, height: 22)
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Settings")
+        .help(L("Settings"))
     }
 
     /// Element type the inspector should reflect: the selection, else the tool.
@@ -174,7 +181,7 @@ struct InspectorView: View {
     private var inspector: some View {
         VStack(alignment: .leading, spacing: 12) {
             Group {
-                section("Stroke") {
+                section(L("Stroke")) {
                     HStack(spacing: 6) {
                         swatchRow(strokeSwatches, selected: controller.style.strokeColor) {
                             controller.style.strokeColor = $0; apply()
@@ -183,7 +190,7 @@ struct InspectorView: View {
                     }
                 }
                 if showsFill {
-                    section("Background") {
+                    section(L("Background")) {
                         HStack(spacing: 6) {
                             swatchRow(bgSwatches, selected: controller.style.backgroundColor) {
                                 controller.style.backgroundColor = $0
@@ -193,23 +200,23 @@ struct InspectorView: View {
                             colorWheelButton(.background, show: $showBgPicker)
                         }
                     }
-                    section("Fill") {
+                    section(L("Fill")) {
                         Picker("", selection: Binding<FillStyle>(
                             get: { controller.style.fillStyle },
                             set: { controller.style.fillStyle = $0; apply() })) {
-                            ForEach(FillStyle.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                            ForEach(FillStyle.allCases, id: \.self) { Text(L($0.rawValue)).tag($0) }
                         }.labelsHidden().pickerStyle(.menu).frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
             Group {
                 if isStrokable {
-                    section("Stroke width") {
+                    section(L("Stroke width")) {
                         Slider(value: Binding(
                             get: { controller.style.strokeWidth },
                             set: { controller.style.strokeWidth = $0; apply() }), in: 1...8)
                     }
-                    section("Stroke style") {
+                    section(L("Stroke style")) {
                         IconSegment(options: [
                             (.solid, AnyView(StrokeStyleGlyph(style: .solid))),
                             (.dashed, AnyView(StrokeStyleGlyph(style: .dashed))),
@@ -218,10 +225,10 @@ struct InspectorView: View {
                             get: { controller.style.strokeStyle },
                             set: { controller.style.strokeStyle = $0; apply() }))
                     }
-                    section("Sloppiness") {
+                    section(L("Sloppiness")) {
                         TextSegment(options: [
-                            (value: 0.0, label: "Architect"), (value: 1.0, label: "Artist"),
-                            (value: 2.0, label: "Cartoonist"),
+                            (value: 0.0, label: L("Architect")), (value: 1.0, label: L("Artist")),
+                            (value: 2.0, label: L("Cartoonist")),
                         ], selection: Binding<Double>(
                             get: { controller.style.roughness },
                             set: { controller.style.roughness = $0; apply() }))
@@ -230,8 +237,8 @@ struct InspectorView: View {
             }
             Group {
                 if isPen {
-                    section("Pressure") {
-                        TextSegment(options: [(value: true, label: "Variable"), (value: false, label: "Uniform")],
+                    section(L("Pressure")) {
+                        TextSegment(options: [(value: true, label: L("Variable")), (value: false, label: L("Uniform"))],
                                     selection: Binding<Bool>(
                                         get: { controller.style.pressureSensitive },
                                         set: { controller.style.pressureSensitive = $0; apply() }))
@@ -239,16 +246,16 @@ struct InspectorView: View {
                 }
                 if ["rectangle", "diamond", "line", "arrow"].contains(contextType) {
                     let isEdge = contextType == "line" || contextType == "arrow"
-                    section(isEdge ? "Curve" : "Edges") {
-                        TextSegment(options: [(value: false, label: isEdge ? "Straight" : "Sharp"),
-                                              (value: true, label: isEdge ? "Curved" : "Round")],
+                    section(isEdge ? L("Curve") : L("Edges")) {
+                        TextSegment(options: [(value: false, label: isEdge ? L("Straight") : L("Sharp")),
+                                              (value: true, label: isEdge ? L("Curved") : L("Round"))],
                                     selection: Binding<Bool>(
                                         get: { controller.style.rounded },
                                         set: { controller.style.rounded = $0; apply() }))
                     }
                 }
                 if isArrow {
-                    section("Arrow type") {
+                    section(L("Arrow type")) {
                         IconSegment(options: [
                             (false, AnyView(ArrowTypeGlyph(elbow: false))),
                             (true, AnyView(ArrowTypeGlyph(elbow: true))),
@@ -256,7 +263,7 @@ struct InspectorView: View {
                             get: { controller.style.elbowArrow },
                             set: { controller.style.elbowArrow = $0; apply() }))
                     }
-                    section("Arrowheads") {
+                    section(L("Arrowheads")) {
                         VStack(alignment: .leading, spacing: 6) {
                             arrowheadSegment(start: true)
                             arrowheadSegment(start: false)
@@ -264,12 +271,16 @@ struct InspectorView: View {
                     }
                 }
                 if isTextual {
-                    section("Font") {
+                    section(L("Font")) {
                         Menu {
                             ForEach(Fonts.options) { opt in
                                 Button { controller.style.fontFamily = opt.id; apply() } label: {
                                     Text(opt.name).font(.custom(opt.psName, size: 14))
                                 }
+                            }
+                            if !Fonts.hasXiaolai {
+                                Divider()
+                                Link(L("Download Xiaolai…"), destination: Fonts.xiaolaiDownload)
                             }
                         } label: {
                             let cur = Fonts.option(controller.style.fontFamily)
@@ -282,20 +293,20 @@ struct InspectorView: View {
                         .background(Color.gray.opacity(0.12))
                         .clipShape(RoundedRectangle(cornerRadius: 7))
                     }
-                    section("Text size — \(Int(controller.style.fontSize)) pt") {
+                    section("\(L("Text size")) — \(Int(controller.style.fontSize)) pt") {
                         Slider(value: Binding(
                             get: { controller.style.fontSize },
                             set: { controller.style.fontSize = $0; apply() }), in: 8...72)
                     }
                 }
             }
-            section("Opacity — \(Int(controller.style.opacity))") {
+            section("\(L("Opacity")) — \(Int(controller.style.opacity))") {
                 Slider(value: Binding(
                     get: { controller.style.opacity },
                     set: { controller.style.opacity = $0; apply() }), in: 0...100)
             }
             if controller.selectionCount >= 2 {
-                section("Align") { alignRow }
+                section(L("Align")) { alignRow }
             }
             shortcutStrip
             bottomBar
@@ -314,18 +325,18 @@ struct InspectorView: View {
     private var bottomBar: some View {
         HStack(spacing: 6) {
             Button { controller.clearBoardAction?() } label: {
-                Label("Clear", systemImage: "eraser")
+                Label(L("Clear"), systemImage: "eraser")
             }
             Spacer()
             if controller.hasSelection {
                 Button { controller.sendSelectionToBack?() } label: { Image(systemName: "arrow.down.to.line") }
-                    .help("Send to back")
+                    .help(L("Send to back"))
                 Button { controller.sendSelectionBackward?() } label: { Image(systemName: "arrow.down") }
-                    .help("Send backward")
+                    .help(L("Send backward"))
                 Button { controller.bringSelectionForward?() } label: { Image(systemName: "arrow.up") }
-                    .help("Bring forward")
+                    .help(L("Bring forward"))
                 Button { controller.bringSelectionToFront?() } label: { Image(systemName: "arrow.up.to.line") }
-                    .help("Bring to front")
+                    .help(L("Bring to front"))
             }
         }
         .buttonStyle(.bordered)
@@ -373,7 +384,7 @@ struct InspectorView: View {
             .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.gray.opacity(0.4)))
         }
         .buttonStyle(.plain)
-        .help("Custom color, dropper, and gradients…")
+        .help(L("Custom color, dropper, and gradients…"))
         .popover(isPresented: show, arrowEdge: .trailing) {
             ColorPickerPopover(controller: controller, target: target) { apply() }
         }
@@ -413,7 +424,7 @@ struct InspectorView: View {
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
                 ForEach(shortcutHints, id: \.key) { hint in
-                    shortcutChip(hint.key, hint.label)
+                    shortcutChip(hint.key, L(hint.label))
                 }
             }
         }

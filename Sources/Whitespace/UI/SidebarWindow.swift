@@ -107,6 +107,7 @@ private struct Stencil: Identifiable {
 }
 
 private struct SidebarView: View {
+    @ObservedObject private var localization = Localization.shared
     @ObservedObject var controller: CanvasController
     let query: (String) -> [SearchHit]
     let onPick: (SearchHit) -> Void
@@ -165,12 +166,12 @@ private struct SidebarView: View {
                     .foregroundStyle(pinned ? Color(hex: 0x6965db) : .primary)
             }
             .buttonStyle(.plain)
-            .help(pinned ? "Unpin (auto-hide)" : "Pin open")
+            .help(pinned ? L("Unpin (auto-hide)") : L("Pin open"))
             Button { onClose() } label: {
                 Image(systemName: "xmark").frame(width: 32, height: 30)
             }
             .buttonStyle(.plain)
-            .help("Close sidebar")
+            .help(L("Close sidebar"))
         }
     }
 }
@@ -178,6 +179,7 @@ private struct SidebarView: View {
 // MARK: - Search tab
 
 private struct SearchTab: View {
+    @ObservedObject private var localization = Localization.shared
     let query: (String) -> [SearchHit]
     let onPick: (SearchHit) -> Void
     let onHighlight: (Set<String>) -> Void
@@ -201,7 +203,7 @@ private struct SearchTab: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Search all boards…", text: $text)
+                TextField(L("Search all boards…"), text: $text)
                     .textFieldStyle(.plain)
                     .font(.system(size: 15))
                     .focused($focused)
@@ -215,11 +217,11 @@ private struct SearchTab: View {
             .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
 
             if text.isEmpty {
-                hint("Type to search text, links, and code across every board.")
+                hint(L("Type to search text, links, and code across every board."))
             } else if hits.isEmpty {
-                hint("No matches.")
+                hint(L("No matches."))
             } else {
-                Text("\(hits.count) result\(hits.count == 1 ? "" : "s")")
+                Text(L(hits.count == 1 ? "%@ result" : "%@ results", String(hits.count)))
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
@@ -268,6 +270,7 @@ private struct SearchTab: View {
 // MARK: - Library tab
 
 private struct LibraryTab: View {
+    @ObservedObject private var localization = Localization.shared
     @ObservedObject var controller: CanvasController
     let onInsert: (String) -> Void
     let onSaveSelection: () -> Void
@@ -297,8 +300,8 @@ private struct LibraryTab: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 personal
-                previewGroup("Flow", flow)
-                previewGroup("Architecture", architecture)
+                previewGroup(L("Flow"), flow)
+                previewGroup(L("Architecture"), architecture)
                 cellGroup("Whitespace", whitespace)
             }
         }
@@ -310,7 +313,7 @@ private struct LibraryTab: View {
             Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
             LazyVGrid(columns: cols, spacing: 8) {
                 ForEach(items, id: \.id) { s in
-                    StencilTile(label: s.name,
+                    StencilTile(label: L(s.name),
                                 image: StencilThumbnails.image(key: s.id, elements: s.elements),
                                 symbol: "square.on.square") { onInsert(s.id) }
                 }
@@ -322,25 +325,25 @@ private struct LibraryTab: View {
     private var personal: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Personal library").font(.system(size: 13, weight: .medium))
+                Text(L("Personal library")).font(.system(size: 13, weight: .medium))
                     .foregroundStyle(Color(hex: 0x6965db))
                 Spacer()
                 Button { onImportLibrary() } label: {
                     Image(systemName: "square.and.arrow.down").font(.system(size: 12, weight: .medium))
                 }
                 .buttonStyle(.plain)
-                .help("Import an Excalidraw library file (.excalidrawlib)")
+                .help(L("Import an Excalidraw library file (.excalidrawlib)"))
                 Button { onSaveSelection() } label: {
-                    Label("Save selection", systemImage: "plus")
+                    Label(L("Save selection"), systemImage: "plus")
                         .font(.system(size: 11, weight: .medium))
                 }
                 .buttonStyle(.plain)
                 .disabled(!controller.hasSelection)
                 .foregroundStyle(controller.hasSelection ? Color(hex: 0x6965db) : .secondary)
-                .help("Save the current canvas selection as a reusable stencil")
+                .help(L("Save the current canvas selection as a reusable stencil"))
             }
             if controller.customStencils.isEmpty {
-                Text("Select something on the canvas, then Save selection to keep it here.")
+                Text(L("Select something on the canvas, then Save selection to keep it here."))
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, 12)
@@ -353,7 +356,7 @@ private struct LibraryTab: View {
                                     symbol: "square.on.square") { onInsert(s.id) }
                         .contextMenu {
                             Button(role: .destructive) { onDeleteCustom(s.id) } label: {
-                                Label("Delete", systemImage: "trash")
+                                Label(L("Delete"), systemImage: "trash")
                             }
                         }
                     }
@@ -368,7 +371,7 @@ private struct LibraryTab: View {
             Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
             LazyVGrid(columns: cellCols, spacing: 8) {
                 ForEach(items) { s in
-                    StencilTile(label: s.label, image: nil, symbol: s.symbol) { onInsert(s.id) }
+                    StencilTile(label: L(s.label), image: nil, symbol: s.symbol) { onInsert(s.id) }
                 }
             }
         }
@@ -378,6 +381,7 @@ private struct LibraryTab: View {
 /// One library tile: a real rendered preview (or an SF Symbol fallback) over a
 /// caption, with a springy hover highlight.
 private struct StencilTile: View {
+    @ObservedObject private var localization = Localization.shared
     let label: String
     let image: NSImage?
     let symbol: String
@@ -410,7 +414,7 @@ private struct StencilTile: View {
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
         .animation(.spring(response: 0.22, dampingFraction: 0.72), value: hovered)
-        .help("Add \(label)")
+        .help(L("Add %@", label))
     }
 }
 
@@ -431,6 +435,7 @@ private final class VaultNode: Identifiable {
 /// Recursively renders the collapsible folder tree. Folders toggle their id in
 /// `expanded`; notes drop an obsidian:// link on click.
 private struct VaultTree: View {
+    @ObservedObject private var localization = Localization.shared
     let nodes: [VaultNode]
     let depth: Int
     let vaultBase: String   // absolute vault folder path, for building drag URLs
@@ -464,7 +469,7 @@ private struct VaultTree: View {
                 }
                 .buttonStyle(.plain)
                 .onDrag { NSItemProvider(object: fileURL(for: node)) }   // drag folder → link node
-                .help("Click to expand · drag onto the canvas to add a folder link")
+                .help(L("Click to expand · drag onto the canvas to add a folder link"))
                 if isOpen {
                     VaultTree(nodes: node.children, depth: depth + 1, vaultBase: vaultBase,
                               expanded: $expanded, onInsertNote: onInsertNote)
@@ -481,13 +486,14 @@ private struct VaultTree: View {
                 }
                 .buttonStyle(.plain)
                 .onDrag { NSItemProvider(object: fileURL(for: node)) }   // drag note → file link
-                .help("Click to add an obsidian:// link · drag for a file link")
+                .help(L("Click to add an obsidian:// link · drag for a file link"))
             }
         }
     }
 }
 
 private struct VaultTab: View {
+    @ObservedObject private var localization = Localization.shared
     @ObservedObject var controller: CanvasController
     let onConnectVault: () -> Void
     let onInsertNote: (String) -> Void
@@ -545,27 +551,27 @@ private struct VaultTab: View {
                     Text(vault).font(.system(size: 13, weight: .medium)).lineLimit(1)
                     Spacer()
                     Menu {
-                        Button("Connect a different vault…") { onConnectVault() }
+                        Button(L("Connect a different vault…")) { onConnectVault() }
                         Divider()
-                        Button("Disconnect vault", role: .destructive) { controller.disconnectVaultAction?() }
+                        Button(L("Disconnect vault"), role: .destructive) { controller.disconnectVaultAction?() }
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                    .help("Vault options")
+                    .help(L("Vault options"))
                 }
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField("Filter notes…", text: $filter).textFieldStyle(.plain).font(.system(size: 14))
+                    TextField(L("Filter notes…"), text: $filter).textFieldStyle(.plain).font(.system(size: 14))
                 }
                 .padding(.horizontal, 12).padding(.vertical, 8)
                 .background(.white.opacity(0.14), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
 
-                Text("\(notes.count) note\(notes.count == 1 ? "" : "s") · click to add a link")
+                Text(L(notes.count == 1 ? "%@ note · click to add a link" : "%@ notes · click to add a link", String(notes.count)))
                     .font(.system(size: 11)).foregroundStyle(.secondary)
 
                 if notes.isEmpty {
-                    Text(controller.vaultNotes.isEmpty ? "No markdown notes found in this vault." : "No matches.")
+                    Text(controller.vaultNotes.isEmpty ? L("No markdown notes found in this vault.") : L("No matches."))
                         .font(.system(size: 13)).foregroundStyle(.secondary).padding(.horizontal, 4)
                 } else if !filter.isEmpty {
                     // While filtering: flat matching list with folder subtitle.
@@ -604,11 +610,11 @@ private struct VaultTab: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Obsidian vault").font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
-                Text("Connect a vault to browse notes and drop them onto the canvas as obsidian:// links.")
+                Text(L("Obsidian vault")).font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
+                Text(L("Connect a vault to browse notes and drop them onto the canvas as obsidian:// links."))
                     .font(.system(size: 13)).foregroundStyle(.secondary)
                 Button { onConnectVault() } label: {
-                    Label("Connect vault…", systemImage: "link")
+                    Label(L("Connect vault…"), systemImage: "link")
                         .font(.system(size: 13))
                         .frame(maxWidth: .infinity).padding(.vertical, 8)
                         .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))

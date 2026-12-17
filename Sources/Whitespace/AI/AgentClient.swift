@@ -100,11 +100,11 @@ enum AgentError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notConfigured:
-            return "No AI provider configured — open the chat settings (gear) and add a provider."
+            return L("No AI provider configured — open the chat settings (gear) and add a provider.")
         case .http(let code, let body):
-            return "Provider returned HTTP \(code): \(String(body.prefix(300)))"
+            return L("Provider returned HTTP %@", String(code)) + ": " + String(body.prefix(300))
         case .badResponse(let why):
-            return "Couldn't parse the provider's response: \(why)"
+            return L("Couldn't parse the provider's response: %@", why)
         }
     }
 }

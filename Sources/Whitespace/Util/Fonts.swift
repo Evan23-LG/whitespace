@@ -6,6 +6,9 @@ import AppKit
 enum Fonts {
     private static let candidates = ["Excalifont", "Bradley Hand", "Chalkboard SE", "Noteworthy"]
 
+    static let xiaolaiDownload = URL(string: "https://github.com/lxgw/kose-font/releases/download/v3.126/Xiaolai-Regular.ttf")!
+    static var hasXiaolai: Bool { NSFont(name: "Xiaolai", size: 12) != nil }
+
     /// Register the bundled Excalifont with Core Text (process scope). Looks in
     /// the app bundle first, then repo-relative paths so dev-harness CLI runs
     /// (`--render-stencils` etc.) get the same metrics.
@@ -23,7 +26,11 @@ enum Fonts {
 
     static func handDrawn(size: CGFloat) -> NSFont {
         for name in candidates {
-            if let font = NSFont(name: name, size: size) { return font }
+            if let font = NSFont(name: name, size: size) {
+                guard let xiaolai = NSFont(name: "Xiaolai", size: size) else { return font }
+                let descriptor = font.fontDescriptor.addingAttributes([.cascadeList: [xiaolai.fontDescriptor]])
+                return NSFont(descriptor: descriptor, size: size) ?? font
+            }
         }
         return NSFont.systemFont(ofSize: size)
     }
@@ -31,32 +38,38 @@ enum Fonts {
     /// A selectable font, shown by name in its own typeface in the picker.
     struct Option: Identifiable {
         let id: Int
-        let name: String
+        let nameKey: String
+        var name: String { L(nameKey) }
         let psName: String  // PostScript/family name to load
     }
 
-    /// Curated fonts that ship with macOS (so they always render).
-    static let options: [Option] = [
-        .init(id: 1, name: "Hand-drawn", psName: "Excalifont"),
-        .init(id: 9, name: "Chalkboard", psName: "Chalkboard SE"),
-        .init(id: 7, name: "Noteworthy", psName: "Noteworthy"),
-        .init(id: 6, name: "Marker Felt", psName: "Marker Felt"),
-        .init(id: 2, name: "Helvetica", psName: "Helvetica Neue"),
-        .init(id: 10, name: "Avenir Next", psName: "Avenir Next"),
-        .init(id: 11, name: "Georgia", psName: "Georgia"),
-        .init(id: 5, name: "Futura", psName: "Futura"),
-        .init(id: 8, name: "Snell Roundhand", psName: "SnellRoundhand"),
-        .init(id: 3, name: "Menlo (code)", psName: "Menlo"),
+    /// Bundled and system fonts. Preserve existing family IDs in saved boards.
+    static var options: [Option] { allOptions.filter { $0.psName != "Xiaolai" || hasXiaolai } }
+    private static let allOptions: [Option] = [
+        .init(id: 1, nameKey: "Hand-drawn", psName: "Excalifont"),
+        .init(id: 1001, nameKey: "Xiaolai", psName: "Xiaolai"),
+        .init(id: 9, nameKey: "Chalkboard", psName: "Chalkboard SE"),
+        .init(id: 7, nameKey: "Noteworthy", psName: "Noteworthy"),
+        .init(id: 6, nameKey: "Marker Felt", psName: "Marker Felt"),
+        .init(id: 2, nameKey: "Helvetica", psName: "Helvetica Neue"),
+        .init(id: 10, nameKey: "Avenir Next", psName: "Avenir Next"),
+        .init(id: 11, nameKey: "Georgia", psName: "Georgia"),
+        .init(id: 5, nameKey: "Futura", psName: "Futura"),
+        .init(id: 8, nameKey: "Snell Roundhand", psName: "SnellRoundhand"),
+        .init(id: 3, nameKey: "Menlo (code)", psName: "Menlo"),
     ]
 
-    static func option(_ id: Int) -> Option { options.first { $0.id == id } ?? options[0] }
+    static func option(_ id: Int) -> Option { allOptions.first { $0.id == id } ?? allOptions[0] }
 
     static func font(family: Int, size: CGFloat) -> NSFont {
-        NSFont(name: option(family).psName, size: size) ?? handDrawn(size: size)
+        if family == 1 { return handDrawn(size: size) }
+        return NSFont(name: option(family).psName, size: size) ?? handDrawn(size: size)
     }
 
     /// SVG font-family stack for export.
-    static func cssFamily(_ family: Int) -> String { "\(option(family).psName), sans-serif" }
+    static func cssFamily(_ family: Int) -> String {
+        family == 1 ? "Excalifont, Xiaolai, sans-serif" : "\(option(family).psName), sans-serif"
+    }
 
     /// Locate the bundled Excalifont TTF (app bundle first, then dev-harness
     /// repo-relative paths — same search as `registerBundled`).

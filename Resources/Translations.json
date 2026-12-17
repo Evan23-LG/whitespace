@@ -1,0 +1,2062 @@
+{
+  "Download Xiaolai…": {
+    "zh-Hans": "下载小赖字体…",
+    "ja": "シャオライをダウンロード…",
+    "ko": "Xiaolai 다운로드…"
+  },
+  "Language": {
+    "zh-Hans": "语言",
+    "ja": "言語",
+    "ko": "언어"
+  },
+  "Manual (drag order)": {
+    "zh-Hans": "手动排序（拖动）",
+    "ja": "手動（ドラッグ順）",
+    "ko": "수동(드래그 순서)"
+  },
+  "Name": {
+    "zh-Hans": "名称",
+    "ja": "名前",
+    "ko": "이름"
+  },
+  "Recently edited": {
+    "zh-Hans": "最近编辑",
+    "ja": "最近の編集順",
+    "ko": "최근 편집순"
+  },
+  "No matching boards.": {
+    "zh-Hans": "没有匹配的白板。",
+    "ja": "一致するボードはありません。",
+    "ko": "일치하는 보드가 없습니다."
+  },
+  "Boards": {
+    "zh-Hans": "白板",
+    "ja": "ボード",
+    "ko": "보드"
+  },
+  "Sort boards": {
+    "zh-Hans": "白板排序",
+    "ja": "ボードの並べ替え",
+    "ko": "보드 정렬"
+  },
+  "New group": {
+    "zh-Hans": "新建分组",
+    "ja": "新規グループ",
+    "ko": "새 그룹"
+  },
+  "New board": {
+    "zh-Hans": "新建白板",
+    "ja": "新規ボード",
+    "ko": "새 보드"
+  },
+  "Close (⌘B)": {
+    "zh-Hans": "关闭 (⌘B)",
+    "ja": "閉じる (⌘B)",
+    "ko": "닫기 (⌘B)"
+  },
+  "Filter boards…": {
+    "zh-Hans": "筛选白板…",
+    "ja": "ボードを絞り込む…",
+    "ko": "보드 필터링…"
+  },
+  "↑↓ rows · ←→ groups · ↩ open · ⌘↑⌘↓ boards": {
+    "zh-Hans": "↑↓ 选择 · ←→ 分组 · ↩ 打开 · ⌘↑⌘↓ 切换白板",
+    "ja": "↑↓ 行 · ←→ グループ · ↩ 開く · ⌘↑⌘↓ ボード",
+    "ko": "↑↓ 행 · ←→ 그룹 · ↩ 열기 · ⌘↑⌘↓ 보드"
+  },
+  "Rename": {
+    "zh-Hans": "重命名",
+    "ja": "名前を変更",
+    "ko": "이름 변경"
+  },
+  "Delete Group": {
+    "zh-Hans": "删除分组",
+    "ja": "グループを削除",
+    "ko": "그룹 삭제"
+  },
+  "Duplicate": {
+    "zh-Hans": "创建副本",
+    "ja": "複製",
+    "ko": "복제"
+  },
+  "Move to": {
+    "zh-Hans": "移至",
+    "ja": "移動先",
+    "ko": "이동"
+  },
+  "No group": {
+    "zh-Hans": "未分组",
+    "ja": "グループなし",
+    "ko": "그룹 없음"
+  },
+  "New group…": {
+    "zh-Hans": "新建分组…",
+    "ja": "新規グループ…",
+    "ko": "새 그룹…"
+  },
+  "Export": {
+    "zh-Hans": "导出",
+    "ja": "書き出す",
+    "ko": "내보내기"
+  },
+  "Delete Board…": {
+    "zh-Hans": "删除白板…",
+    "ja": "ボードを削除…",
+    "ko": "보드 삭제…"
+  },
+  "Select": {
+    "zh-Hans": "选择",
+    "ja": "選択",
+    "ko": "선택"
+  },
+  "Hand / pan": {
+    "zh-Hans": "抓手 / 平移",
+    "ja": "手のひら / 移動",
+    "ko": "손 / 이동"
+  },
+  "Hand": {
+    "zh-Hans": "抓手",
+    "ja": "手のひら",
+    "ko": "손"
+  },
+  "Rectangle": {
+    "zh-Hans": "矩形",
+    "ja": "長方形",
+    "ko": "직사각형"
+  },
+  "Ellipse": {
+    "zh-Hans": "椭圆",
+    "ja": "楕円",
+    "ko": "타원"
+  },
+  "Diamond": {
+    "zh-Hans": "菱形",
+    "ja": "ひし形",
+    "ko": "마름모"
+  },
+  "Arrow": {
+    "zh-Hans": "箭头",
+    "ja": "矢印",
+    "ko": "화살표"
+  },
+  "Line": {
+    "zh-Hans": "直线",
+    "ja": "直線",
+    "ko": "직선"
+  },
+  "Draw": {
+    "zh-Hans": "绘制",
+    "ja": "描画",
+    "ko": "그리기"
+  },
+  "Freedraw": {
+    "zh-Hans": "自由绘制",
+    "ja": "フリーハンド",
+    "ko": "자유 그리기"
+  },
+  "Text": {
+    "zh-Hans": "文本",
+    "ja": "テキスト",
+    "ko": "텍스트"
+  },
+  "Eraser": {
+    "zh-Hans": "橡皮擦",
+    "ja": "消しゴム",
+    "ko": "지우개"
+  },
+  "Undo": {
+    "zh-Hans": "撤销",
+    "ja": "取り消す",
+    "ko": "실행 취소"
+  },
+  "Redo": {
+    "zh-Hans": "重做",
+    "ja": "やり直す",
+    "ko": "다시 실행"
+  },
+  "Copy": {
+    "zh-Hans": "复制",
+    "ja": "コピー",
+    "ko": "복사"
+  },
+  "Cut": {
+    "zh-Hans": "剪切",
+    "ja": "カット",
+    "ko": "잘라내기"
+  },
+  "Paste": {
+    "zh-Hans": "粘贴",
+    "ja": "ペースト",
+    "ko": "붙여넣기"
+  },
+  "Select all": {
+    "zh-Hans": "全选",
+    "ja": "すべて選択",
+    "ko": "모두 선택"
+  },
+  "Delete": {
+    "zh-Hans": "删除",
+    "ja": "削除",
+    "ko": "삭제"
+  },
+  "Group": {
+    "zh-Hans": "编组",
+    "ja": "グループ化",
+    "ko": "그룹화"
+  },
+  "Ungroup": {
+    "zh-Hans": "取消编组",
+    "ja": "グループ解除",
+    "ko": "그룹 해제"
+  },
+  "Text size": {
+    "zh-Hans": "字号",
+    "ja": "文字サイズ",
+    "ko": "글자 크기"
+  },
+  "Edit text / label": {
+    "zh-Hans": "编辑文本或标签",
+    "ja": "テキスト / ラベルを編集",
+    "ko": "텍스트 / 레이블 편집"
+  },
+  "Deselect": {
+    "zh-Hans": "取消选择",
+    "ja": "選択解除",
+    "ko": "선택 해제"
+  },
+  "Zoom to fit": {
+    "zh-Hans": "缩放至适合窗口",
+    "ja": "全体を表示",
+    "ko": "화면에 맞추기"
+  },
+  "Reset zoom": {
+    "zh-Hans": "重置缩放",
+    "ja": "ズームをリセット",
+    "ko": "확대/축소 초기화"
+  },
+  "Zoom in": {
+    "zh-Hans": "放大",
+    "ja": "拡大",
+    "ko": "확대"
+  },
+  "Zoom out": {
+    "zh-Hans": "缩小",
+    "ja": "縮小",
+    "ko": "축소"
+  },
+  "Zoom": {
+    "zh-Hans": "缩放",
+    "ja": "ズーム",
+    "ko": "확대/축소"
+  },
+  "Pan": {
+    "zh-Hans": "平移",
+    "ja": "パン",
+    "ko": "이동"
+  },
+  "Link a URL": {
+    "zh-Hans": "添加 URL 链接",
+    "ja": "URL をリンク",
+    "ko": "URL 연결"
+  },
+  "Link a file": {
+    "zh-Hans": "链接文件",
+    "ja": "ファイルをリンク",
+    "ko": "파일 연결"
+  },
+  "paste data": {
+    "zh-Hans": "粘贴数据",
+    "ja": "データをペースト",
+    "ko": "데이터 붙여넣기"
+  },
+  "Chart wheel": {
+    "zh-Hans": "图表轮盘",
+    "ja": "グラフメニュー",
+    "ko": "차트 메뉴"
+  },
+  "right-click link": {
+    "zh-Hans": "右键点击链接",
+    "ja": "リンクを右クリック",
+    "ko": "링크 우클릭"
+  },
+  "→ QR code": {
+    "zh-Hans": "→ 二维码",
+    "ja": "→ QR コード",
+    "ko": "→ QR 코드"
+  },
+  "Board browser (toggle)": {
+    "zh-Hans": "显示 / 隐藏白板列表",
+    "ja": "ボード一覧の表示切替",
+    "ko": "보드 목록 전환"
+  },
+  "Previous / next board": {
+    "zh-Hans": "上一个 / 下一个白板",
+    "ja": "前 / 次のボード",
+    "ko": "이전 / 다음 보드"
+  },
+  "Search sidebar (toggle)": {
+    "zh-Hans": "显示 / 隐藏搜索栏",
+    "ja": "検索パネルの表示切替",
+    "ko": "검색 패널 전환"
+  },
+  "Export board…": {
+    "zh-Hans": "导出白板…",
+    "ja": "ボードを書き出す…",
+    "ko": "보드 내보내기…"
+  },
+  "Save now": {
+    "zh-Hans": "立即保存",
+    "ja": "今すぐ保存",
+    "ko": "지금 저장"
+  },
+  "Toggle edit mode": {
+    "zh-Hans": "切换编辑模式",
+    "ja": "編集モードの切替",
+    "ko": "편집 모드 전환"
+  },
+  "Toggle panels": {
+    "zh-Hans": "显示 / 隐藏面板",
+    "ja": "パネルの表示切替",
+    "ko": "패널 전환"
+  },
+  "This cheat sheet": {
+    "zh-Hans": "显示快捷键列表",
+    "ja": "ショートカット一覧",
+    "ko": "단축키 목록"
+  },
+  "Run cell": {
+    "zh-Hans": "运行单元格",
+    "ja": "セルを実行",
+    "ko": "셀 실행"
+  },
+  "Run graph": {
+    "zh-Hans": "运行计算图",
+    "ja": "グラフを実行",
+    "ko": "그래프 실행"
+  },
+  "Keyboard Shortcuts": {
+    "zh-Hans": "键盘快捷键",
+    "ja": "キーボードショートカット",
+    "ko": "키보드 단축키"
+  },
+  "Tools": {
+    "zh-Hans": "工具",
+    "ja": "ツール",
+    "ko": "도구"
+  },
+  "Cells": {
+    "zh-Hans": "单元格",
+    "ja": "セル",
+    "ko": "셀"
+  },
+  "Edit": {
+    "zh-Hans": "编辑",
+    "ja": "編集",
+    "ko": "편집"
+  },
+  "View": {
+    "zh-Hans": "视图",
+    "ja": "表示",
+    "ko": "보기"
+  },
+  "Create": {
+    "zh-Hans": "创建",
+    "ja": "作成",
+    "ko": "만들기"
+  },
+  "App": {
+    "zh-Hans": "应用",
+    "ja": "アプリ",
+    "ko": "앱"
+  },
+  "Edit & panel toggles are configurable — gear ▸ Configure Hotkeys.": {
+    "zh-Hans": "可在齿轮菜单 ▸ 配置快捷键中更改编辑和面板快捷键。",
+    "ja": "歯車 ▸ ホットキー設定で編集とパネルのキーを変更できます。",
+    "ko": "톱니바퀴 ▸ 단축키 설정에서 편집 및 패널 키를 변경할 수 있습니다."
+  },
+  "Choose a chart": {
+    "zh-Hans": "选择图表",
+    "ja": "グラフを選択",
+    "ko": "차트 선택"
+  },
+  "Press keys…": {
+    "zh-Hans": "请按快捷键…",
+    "ja": "キーを押す…",
+    "ko": "키 입력…"
+  },
+  "Toggle whiteboard": {
+    "zh-Hans": "显示 / 隐藏白板",
+    "ja": "ボードの表示切替",
+    "ko": "보드 표시 전환"
+  },
+  "Hide / show palette": {
+    "zh-Hans": "隐藏 / 显示工具面板",
+    "ja": "ツールパネルの表示切替",
+    "ko": "도구 패널 표시 전환"
+  },
+  "Save board": {
+    "zh-Hans": "保存白板",
+    "ja": "ボードを保存",
+    "ko": "보드 저장"
+  },
+  "AI assistant (⌘I)": {
+    "zh-Hans": "AI 助手 (⌘I)",
+    "ja": "AI アシスタント (⌘I)",
+    "ko": "AI 도우미 (⌘I)"
+  },
+  "Assistant": {
+    "zh-Hans": "助手",
+    "ja": "アシスタント",
+    "ko": "도우미"
+  },
+  "Dismiss": {
+    "zh-Hans": "关闭",
+    "ja": "閉じる",
+    "ko": "닫기"
+  },
+  "Stop": {
+    "zh-Hans": "停止",
+    "ja": "停止",
+    "ko": "중지"
+  },
+  "Provider settings (BYOK)": {
+    "zh-Hans": "服务商设置（自备密钥）",
+    "ja": "プロバイダ設定 (BYOK)",
+    "ko": "제공업체 설정(BYOK)"
+  },
+  "Close (Esc)": {
+    "zh-Hans": "关闭 (Esc)",
+    "ja": "閉じる (Esc)",
+    "ko": "닫기 (Esc)"
+  },
+  "llama3.1  (ollama list shows yours)": {
+    "zh-Hans": "llama3.1（用 ollama list 查看本机模型）",
+    "ja": "llama3.1（ollama list で確認）",
+    "ko": "llama3.1 (ollama list로 확인)"
+  },
+  "model id": {
+    "zh-Hans": "模型 ID",
+    "ja": "モデル ID",
+    "ko": "모델 ID"
+  },
+  "Bring your own key": {
+    "zh-Hans": "使用自己的 API 密钥",
+    "ja": "自分の API キーを使用",
+    "ko": "개인 API 키 사용"
+  },
+  "Your key is stored in the macOS Keychain and only ever sent to the provider you choose. Ollama runs locally — no key needed.": {
+    "zh-Hans": "密钥保存在 macOS 钥匙串中，仅发送给所选服务商。Ollama 在本地运行，无需密钥。",
+    "ja": "キーは macOS キーチェーンに保存され、選んだプロバイダにのみ送信されます。ローカルの Ollama はキー不要です。",
+    "ko": "키는 macOS 키체인에 저장되며 선택한 제공업체에만 전송됩니다. 로컬에서 실행되는 Ollama는 키가 필요 없습니다."
+  },
+  "Provider": {
+    "zh-Hans": "服务商",
+    "ja": "プロバイダ",
+    "ko": "제공업체"
+  },
+  "Ollama (local)": {
+    "zh-Hans": "Ollama（本地）",
+    "ja": "Ollama（ローカル）",
+    "ko": "Ollama(로컬)"
+  },
+  "Custom": {
+    "zh-Hans": "自定义",
+    "ja": "カスタム",
+    "ko": "사용자 지정"
+  },
+  "Base URL (…/v1)": {
+    "zh-Hans": "基础 URL (…/v1)",
+    "ja": "ベース URL (…/v1)",
+    "ko": "기본 URL (…/v1)"
+  },
+  "Protocol": {
+    "zh-Hans": "协议",
+    "ja": "プロトコル",
+    "ko": "프로토콜"
+  },
+  "OpenAI-compatible": {
+    "zh-Hans": "兼容 OpenAI",
+    "ja": "OpenAI 互換",
+    "ko": "OpenAI 호환"
+  },
+  "•••••••• (saved — type to replace)": {
+    "zh-Hans": "••••••••（已保存，输入可替换）",
+    "ja": "••••••••（保存済み、入力で変更）",
+    "ko": "•••••••• (저장됨, 입력하여 변경)"
+  },
+  "API key": {
+    "zh-Hans": "API 密钥",
+    "ja": "API キー",
+    "ko": "API 키"
+  },
+  "Save": {
+    "zh-Hans": "保存",
+    "ja": "保存",
+    "ko": "저장"
+  },
+  "⚠️ Not ready — check the fields above.": {
+    "zh-Hans": "⚠️ 请检查以上设置。",
+    "ja": "⚠️ 上の設定を確認してください。",
+    "ko": "⚠️ 위 설정을 확인하세요."
+  },
+  "✓ Saved. Ready to chat.": {
+    "zh-Hans": "✓ 已保存，可以开始对话。",
+    "ja": "✓ 保存しました。チャットできます。",
+    "ko": "✓ 저장했습니다. 대화를 시작하세요."
+  },
+  "Board browser (⌘B)": {
+    "zh-Hans": "白板列表 (⌘B)",
+    "ja": "ボード一覧 (⌘B)",
+    "ko": "보드 목록 (⌘B)"
+  },
+  "Insert image": {
+    "zh-Hans": "插入图片",
+    "ja": "画像を挿入",
+    "ko": "이미지 삽입"
+  },
+  "Link File or Folder…": {
+    "zh-Hans": "链接文件或文件夹…",
+    "ja": "ファイルやフォルダをリンク…",
+    "ko": "파일 또는 폴더 연결…"
+  },
+  "Link URL…": {
+    "zh-Hans": "链接 URL…",
+    "ja": "URL をリンク…",
+    "ko": "URL 연결…"
+  },
+  "Link a file, folder, or URL": {
+    "zh-Hans": "链接文件、文件夹或 URL",
+    "ja": "ファイル、フォルダ、URL をリンク",
+    "ko": "파일, 폴더 또는 URL 연결"
+  },
+  "Test Cell": {
+    "zh-Hans": "测试单元格",
+    "ja": "テストセル",
+    "ko": "테스트 셀"
+  },
+  "Run Graph (⌘⇧↵)": {
+    "zh-Hans": "运行计算图 (⌘⇧↵)",
+    "ja": "グラフを実行 (⌘⇧↵)",
+    "ko": "그래프 실행 (⌘⇧↵)"
+  },
+  "Restart Kernels": {
+    "zh-Hans": "重启内核",
+    "ja": "カーネルを再起動",
+    "ko": "커널 다시 시작"
+  },
+  "Insert a code cell": {
+    "zh-Hans": "插入代码单元格",
+    "ja": "コードセルを挿入",
+    "ko": "코드 셀 삽입"
+  },
+  "More tools": {
+    "zh-Hans": "更多工具",
+    "ja": "その他のツール",
+    "ko": "추가 도구"
+  },
+  "Search, library, and vault sidebar": {
+    "zh-Hans": "搜索、素材库和笔记库侧栏",
+    "ja": "検索・ライブラリ・保管庫パネル",
+    "ko": "검색, 라이브러리 및 보관함 패널"
+  },
+  "Undo (⌘Z)": {
+    "zh-Hans": "撤销 (⌘Z)",
+    "ja": "取り消す (⌘Z)",
+    "ko": "실행 취소 (⌘Z)"
+  },
+  "Redo (⇧⌘Z)": {
+    "zh-Hans": "重做 (⇧⌘Z)",
+    "ja": "やり直す (⇧⌘Z)",
+    "ko": "다시 실행 (⇧⌘Z)"
+  },
+  "Search all boards…": {
+    "zh-Hans": "搜索所有白板…",
+    "ja": "全ボードを検索…",
+    "ko": "모든 보드 검색…"
+  },
+  "Type to search text and links across every board.": {
+    "zh-Hans": "输入关键词，搜索所有白板中的文本和链接。",
+    "ja": "全ボードのテキストとリンクを検索します。",
+    "ko": "모든 보드의 텍스트와 링크를 검색하세요."
+  },
+  "No matches.": {
+    "zh-Hans": "未找到匹配项。",
+    "ja": "一致する項目はありません。",
+    "ko": "일치하는 항목이 없습니다."
+  },
+  "Stroke color": {
+    "zh-Hans": "描边颜色",
+    "ja": "線の色",
+    "ko": "선 색상"
+  },
+  "Fill color": {
+    "zh-Hans": "填充颜色",
+    "ja": "塗りの色",
+    "ko": "채우기 색상"
+  },
+  "None": {
+    "zh-Hans": "无",
+    "ja": "なし",
+    "ko": "없음"
+  },
+  "Transparent fill": {
+    "zh-Hans": "透明填充",
+    "ja": "透明な塗り",
+    "ko": "투명 채우기"
+  },
+  "Pick a color from anywhere on screen": {
+    "zh-Hans": "从屏幕任意位置取色",
+    "ja": "画面上から色を取得",
+    "ko": "화면에서 색상 추출"
+  },
+  "Palette": {
+    "zh-Hans": "调色板",
+    "ja": "パレット",
+    "ko": "팔레트"
+  },
+  "Clear custom": {
+    "zh-Hans": "清空自定义项",
+    "ja": "カスタム色を消去",
+    "ko": "사용자 지정 색상 지우기"
+  },
+  "Set to current color": {
+    "zh-Hans": "设为当前颜色",
+    "ja": "現在の色に設定",
+    "ko": "현재 색상으로 설정"
+  },
+  "Save the current color to the palette": {
+    "zh-Hans": "将当前颜色保存到调色板",
+    "ja": "現在の色をパレットに保存",
+    "ko": "현재 색상을 팔레트에 저장"
+  },
+  "Gradient": {
+    "zh-Hans": "渐变",
+    "ja": "グラデーション",
+    "ko": "그라디언트"
+  },
+  "Start": {
+    "zh-Hans": "起点",
+    "ja": "開始",
+    "ko": "시작"
+  },
+  "End": {
+    "zh-Hans": "终点",
+    "ja": "終了",
+    "ko": "끝"
+  },
+  "Save this gradient": {
+    "zh-Hans": "保存此渐变",
+    "ja": "グラデーションを保存",
+    "ko": "그라디언트 저장"
+  },
+  "Rect": {
+    "zh-Hans": "矩形",
+    "ja": "長方形",
+    "ko": "사각형"
+  },
+  "Oval": {
+    "zh-Hans": "椭圆",
+    "ja": "楕円",
+    "ko": "타원"
+  },
+  "Link": {
+    "zh-Hans": "链接",
+    "ja": "リンク",
+    "ko": "링크"
+  },
+  "Rename board": {
+    "zh-Hans": "重命名白板",
+    "ja": "ボード名を変更",
+    "ko": "보드 이름 변경"
+  },
+  "Delete board": {
+    "zh-Hans": "删除白板",
+    "ja": "ボードを削除",
+    "ko": "보드 삭제"
+  },
+  "White Board Transparency Settings": {
+    "zh-Hans": "白板透明度",
+    "ja": "ボードの透明度",
+    "ko": "보드 투명도"
+  },
+  "Light wash": {
+    "zh-Hans": "半透明",
+    "ja": "半透明",
+    "ko": "반투명"
+  },
+  "Solid white": {
+    "zh-Hans": "纯白",
+    "ja": "白一色",
+    "ko": "불투명 흰색"
+  },
+  "Transparent": {
+    "zh-Hans": "透明",
+    "ja": "透明",
+    "ko": "투명"
+  },
+  "Link color": {
+    "zh-Hans": "链接颜色",
+    "ja": "リンクの色",
+    "ko": "링크 색상"
+  },
+  "Purple": {
+    "zh-Hans": "紫色",
+    "ja": "紫",
+    "ko": "보라색"
+  },
+  "Blue": {
+    "zh-Hans": "蓝色",
+    "ja": "青",
+    "ko": "파란색"
+  },
+  "Green": {
+    "zh-Hans": "绿色",
+    "ja": "緑",
+    "ko": "녹색"
+  },
+  "Red": {
+    "zh-Hans": "红色",
+    "ja": "赤",
+    "ko": "빨간색"
+  },
+  "Orange": {
+    "zh-Hans": "橙色",
+    "ja": "オレンジ",
+    "ko": "주황색"
+  },
+  "Gray": {
+    "zh-Hans": "灰色",
+    "ja": "グレー",
+    "ko": "회색"
+  },
+  "Black": {
+    "zh-Hans": "黑色",
+    "ja": "黒",
+    "ko": "검은색"
+  },
+  "File links": {
+    "zh-Hans": "文件链接",
+    "ja": "ファイルリンク",
+    "ko": "파일 링크"
+  },
+  "Preview": {
+    "zh-Hans": "预览",
+    "ja": "プレビュー",
+    "ko": "미리보기"
+  },
+  "Icon + name": {
+    "zh-Hans": "图标和名称",
+    "ja": "アイコンと名前",
+    "ko": "아이콘과 이름"
+  },
+  "Colored text": {
+    "zh-Hans": "彩色文本",
+    "ja": "色付きテキスト",
+    "ko": "색상 텍스트"
+  },
+  "When hidden (⌥⌘W)": {
+    "zh-Hans": "隐藏时 (⌥⌘W)",
+    "ja": "非表示時 (⌥⌘W)",
+    "ko": "숨길 때 (⌥⌘W)"
+  },
+  "Stay on wallpaper": {
+    "zh-Hans": "保留在桌面壁纸上",
+    "ja": "壁紙の上に残す",
+    "ko": "배경화면에 유지"
+  },
+  "Hide everything": {
+    "zh-Hans": "全部隐藏",
+    "ja": "すべて隠す",
+    "ko": "모두 숨기기"
+  },
+  "Keyboard Shortcuts…": {
+    "zh-Hans": "键盘快捷键…",
+    "ja": "キーボードショートカット…",
+    "ko": "키보드 단축키…"
+  },
+  "Configure Hotkeys…": {
+    "zh-Hans": "配置快捷键…",
+    "ja": "ホットキー設定…",
+    "ko": "단축키 설정…"
+  },
+  "Open Notebook (.ipynb)…": {
+    "zh-Hans": "打开笔记本 (.ipynb)…",
+    "ja": "ノートブックを開く (.ipynb)…",
+    "ko": "노트북 열기 (.ipynb)…"
+  },
+  "Settings": {
+    "zh-Hans": "设置",
+    "ja": "設定",
+    "ko": "설정"
+  },
+  "Stroke": {
+    "zh-Hans": "描边",
+    "ja": "線",
+    "ko": "선"
+  },
+  "Background": {
+    "zh-Hans": "背景",
+    "ja": "背景",
+    "ko": "배경"
+  },
+  "Fill": {
+    "zh-Hans": "填充",
+    "ja": "塗り",
+    "ko": "채우기"
+  },
+  "hachure": {
+    "zh-Hans": "斜线",
+    "ja": "斜線",
+    "ko": "빗금"
+  },
+  "cross-hatch": {
+    "zh-Hans": "交叉线",
+    "ja": "交差線",
+    "ko": "교차선"
+  },
+  "solid": {
+    "zh-Hans": "纯色",
+    "ja": "単色",
+    "ko": "단색"
+  },
+  "zigzag": {
+    "zh-Hans": "锯齿线",
+    "ja": "ジグザグ",
+    "ko": "지그재그"
+  },
+  "Stroke width": {
+    "zh-Hans": "描边宽度",
+    "ja": "線の太さ",
+    "ko": "선 두께"
+  },
+  "Stroke style": {
+    "zh-Hans": "线型",
+    "ja": "線種",
+    "ko": "선 스타일"
+  },
+  "Sloppiness": {
+    "zh-Hans": "手绘程度",
+    "ja": "線の揺れ",
+    "ko": "손그림 강도"
+  },
+  "Architect": {
+    "zh-Hans": "建筑师",
+    "ja": "建築家",
+    "ko": "건축가"
+  },
+  "Artist": {
+    "zh-Hans": "艺术家",
+    "ja": "芸術家",
+    "ko": "예술가"
+  },
+  "Cartoonist": {
+    "zh-Hans": "漫画家",
+    "ja": "漫画家",
+    "ko": "만화가"
+  },
+  "Pressure": {
+    "zh-Hans": "压感",
+    "ja": "筆圧",
+    "ko": "필압"
+  },
+  "Variable": {
+    "zh-Hans": "可变",
+    "ja": "可変",
+    "ko": "가변"
+  },
+  "Uniform": {
+    "zh-Hans": "均匀",
+    "ja": "均一",
+    "ko": "균일"
+  },
+  "Curve": {
+    "zh-Hans": "曲线",
+    "ja": "曲線",
+    "ko": "곡선"
+  },
+  "Edges": {
+    "zh-Hans": "边角",
+    "ja": "角",
+    "ko": "모서리"
+  },
+  "Straight": {
+    "zh-Hans": "直线",
+    "ja": "直線",
+    "ko": "직선"
+  },
+  "Sharp": {
+    "zh-Hans": "直角",
+    "ja": "直角",
+    "ko": "각지게"
+  },
+  "Curved": {
+    "zh-Hans": "曲线",
+    "ja": "曲線",
+    "ko": "곡선"
+  },
+  "Round": {
+    "zh-Hans": "圆角",
+    "ja": "角丸",
+    "ko": "둥글게"
+  },
+  "Arrow type": {
+    "zh-Hans": "箭头类型",
+    "ja": "矢印の種類",
+    "ko": "화살표 유형"
+  },
+  "Arrowheads": {
+    "zh-Hans": "箭头端点",
+    "ja": "矢印の先端",
+    "ko": "화살촉"
+  },
+  "Font": {
+    "zh-Hans": "字体",
+    "ja": "フォント",
+    "ko": "글꼴"
+  },
+  "Hand-drawn": {
+    "zh-Hans": "手写体",
+    "ja": "手書き",
+    "ko": "손글씨"
+  },
+  "Menlo (code)": {
+    "zh-Hans": "Menlo（代码）",
+    "ja": "Menlo（コード）",
+    "ko": "Menlo(코드)"
+  },
+  "Xiaolai": {
+    "zh-Hans": "小赖字体",
+    "ja": "シャオライ",
+    "ko": "Xiaolai"
+  },
+  "Opacity": {
+    "zh-Hans": "不透明度",
+    "ja": "不透明度",
+    "ko": "불투명도"
+  },
+  "Align": {
+    "zh-Hans": "对齐",
+    "ja": "整列",
+    "ko": "정렬"
+  },
+  "Clear": {
+    "zh-Hans": "清空",
+    "ja": "消去",
+    "ko": "지우기"
+  },
+  "Send to back": {
+    "zh-Hans": "置于底层",
+    "ja": "最背面へ",
+    "ko": "맨 뒤로"
+  },
+  "Send backward": {
+    "zh-Hans": "下移一层",
+    "ja": "背面へ",
+    "ko": "뒤로"
+  },
+  "Bring forward": {
+    "zh-Hans": "上移一层",
+    "ja": "前面へ",
+    "ko": "앞으로"
+  },
+  "Bring to front": {
+    "zh-Hans": "置于顶层",
+    "ja": "最前面へ",
+    "ko": "맨 앞으로"
+  },
+  "Custom color, dropper, and gradients…": {
+    "zh-Hans": "自定义颜色、取色器和渐变…",
+    "ja": "カスタム色、スポイト、グラデーション…",
+    "ko": "사용자 지정 색상, 스포이드 및 그라디언트…"
+  },
+  "Unpin (auto-hide)": {
+    "zh-Hans": "取消固定（自动隐藏）",
+    "ja": "固定解除（自動で隠す）",
+    "ko": "고정 해제(자동 숨김)"
+  },
+  "Pin open": {
+    "zh-Hans": "保持展开",
+    "ja": "開いたまま固定",
+    "ko": "열린 상태로 고정"
+  },
+  "Close sidebar": {
+    "zh-Hans": "关闭侧栏",
+    "ja": "サイドバーを閉じる",
+    "ko": "사이드바 닫기"
+  },
+  "Type to search text, links, and code across every board.": {
+    "zh-Hans": "输入关键词，搜索所有白板中的文本、链接和代码。",
+    "ja": "全ボードのテキスト、リンク、コードを検索します。",
+    "ko": "모든 보드의 텍스트, 링크 및 코드를 검색하세요."
+  },
+  "Start/end": {
+    "zh-Hans": "开始 / 结束",
+    "ja": "開始 / 終了",
+    "ko": "시작 / 끝"
+  },
+  "Chart": {
+    "zh-Hans": "图表",
+    "ja": "グラフ",
+    "ko": "차트"
+  },
+  "Test": {
+    "zh-Hans": "测试",
+    "ja": "テスト",
+    "ko": "테스트"
+  },
+  "Flow": {
+    "zh-Hans": "流程图",
+    "ja": "フロー",
+    "ko": "흐름도"
+  },
+  "Architecture": {
+    "zh-Hans": "架构",
+    "ja": "アーキテクチャ",
+    "ko": "아키텍처"
+  },
+  "Personal library": {
+    "zh-Hans": "个人素材库",
+    "ja": "個人ライブラリ",
+    "ko": "개인 라이브러리"
+  },
+  "Import an Excalidraw library file (.excalidrawlib)": {
+    "zh-Hans": "导入 Excalidraw 素材库 (.excalidrawlib)",
+    "ja": "Excalidraw ライブラリを読み込む (.excalidrawlib)",
+    "ko": "Excalidraw 라이브러리 가져오기 (.excalidrawlib)"
+  },
+  "Save selection": {
+    "zh-Hans": "保存所选内容",
+    "ja": "選択範囲を保存",
+    "ko": "선택 항목 저장"
+  },
+  "Save the current canvas selection as a reusable stencil": {
+    "zh-Hans": "将所选内容保存为可复用的素材",
+    "ja": "選択範囲を再利用可能な素材として保存",
+    "ko": "선택 항목을 재사용할 수 있는 스텐실로 저장"
+  },
+  "Select something on the canvas, then Save selection to keep it here.": {
+    "zh-Hans": "在画布上选择内容，再点“保存所选内容”。",
+    "ja": "キャンバスで選んで「選択範囲を保存」を押してください。",
+    "ko": "캔버스에서 항목을 선택하고 ‘선택 항목 저장’을 누르세요."
+  },
+  "Click to expand · drag onto the canvas to add a folder link": {
+    "zh-Hans": "点击展开 · 拖到画布添加文件夹链接",
+    "ja": "クリックで展開・ドラッグでフォルダをリンク",
+    "ko": "클릭하여 펼치기 · 캔버스로 드래그하여 폴더 연결"
+  },
+  "Click to add an obsidian:// link · drag for a file link": {
+    "zh-Hans": "点击添加 obsidian:// 链接 · 拖动添加文件链接",
+    "ja": "クリックで obsidian:// リンク・ドラッグでファイルリンク",
+    "ko": "클릭하여 obsidian:// 링크 추가 · 드래그하여 파일 연결"
+  },
+  "Connect a different vault…": {
+    "zh-Hans": "连接其他笔记库…",
+    "ja": "別の保管庫に接続…",
+    "ko": "다른 보관함 연결…"
+  },
+  "Disconnect vault": {
+    "zh-Hans": "断开笔记库连接",
+    "ja": "保管庫の接続を解除",
+    "ko": "보관함 연결 해제"
+  },
+  "Vault options": {
+    "zh-Hans": "笔记库选项",
+    "ja": "保管庫のオプション",
+    "ko": "보관함 옵션"
+  },
+  "Filter notes…": {
+    "zh-Hans": "筛选笔记…",
+    "ja": "ノートを絞り込む…",
+    "ko": "노트 필터링…"
+  },
+  "No markdown notes found in this vault.": {
+    "zh-Hans": "此笔记库中没有 Markdown 笔记。",
+    "ja": "この保管庫に Markdown ノートはありません。",
+    "ko": "보관함에 Markdown 노트가 없습니다."
+  },
+  "Obsidian vault": {
+    "zh-Hans": "Obsidian 笔记库",
+    "ja": "Obsidian 保管庫",
+    "ko": "Obsidian 보관함"
+  },
+  "Connect a vault to browse notes and drop them onto the canvas as obsidian:// links.": {
+    "zh-Hans": "连接笔记库后，可浏览笔记并拖到画布上生成 obsidian:// 链接。",
+    "ja": "保管庫を接続すると、ノートを参照し、キャンバスに obsidian:// リンクを追加できます。",
+    "ko": "보관함을 연결하고 노트를 캔버스로 드래그하여 obsidian:// 링크를 추가하세요."
+  },
+  "Connect vault…": {
+    "zh-Hans": "连接笔记库…",
+    "ja": "保管庫に接続…",
+    "ko": "보관함 연결…"
+  },
+  "Export as PNG…": {
+    "zh-Hans": "导出为 PNG…",
+    "ja": "PNG 形式で書き出す…",
+    "ko": "PNG 형식으로 내보내기…"
+  },
+  "Export as SVG…": {
+    "zh-Hans": "导出为 SVG…",
+    "ja": "SVG 形式で書き出す…",
+    "ko": "SVG 형식으로 내보내기…"
+  },
+  "Export as HTML…": {
+    "zh-Hans": "导出为 HTML…",
+    "ja": "HTML 形式で書き出す…",
+    "ko": "HTML 형식으로 내보내기…"
+  },
+  "Export as Notebook…": {
+    "zh-Hans": "导出为 笔记本…",
+    "ja": "ノートブック 形式で書き出す…",
+    "ko": "노트북 형식으로 내보내기…"
+  },
+  "Export as Notebook (.ipynb)…": {
+    "zh-Hans": "导出为 笔记本 (.ipynb)…",
+    "ja": "ノートブック (.ipynb) 形式で書き出す…",
+    "ko": "노트북 (.ipynb) 형식으로 내보내기…"
+  },
+  "Export as Excalidraw…": {
+    "zh-Hans": "导出为 Excalidraw…",
+    "ja": "Excalidraw 形式で書き出す…",
+    "ko": "Excalidraw 형식으로 내보내기…"
+  },
+  "Hide Palette": {
+    "zh-Hans": "隐藏工具面板",
+    "ja": "パネルを隠す",
+    "ko": "도구 패널 숨기기"
+  },
+  "Start Drawing": {
+    "zh-Hans": "开始绘制",
+    "ja": "描画を開始",
+    "ko": "그리기 시작"
+  },
+  "Whitespace — Desktop Whiteboard": {
+    "zh-Hans": "Whitespace — 桌面白板",
+    "ja": "Whitespace — デスクトップホワイトボード",
+    "ko": "Whitespace — 데스크톱 화이트보드"
+  },
+  "Search Boards…": {
+    "zh-Hans": "搜索白板…",
+    "ja": "ボードを検索…",
+    "ko": "보드 검색…"
+  },
+  "Link File…": {
+    "zh-Hans": "链接文件…",
+    "ja": "ファイルをリンク…",
+    "ko": "파일 연결…"
+  },
+  "Connect Obsidian Vault…": {
+    "zh-Hans": "连接 Obsidian 笔记库…",
+    "ja": "Obsidian 保管庫に接続…",
+    "ko": "Obsidian 보관함 연결…"
+  },
+  "Insert Vault Note…": {
+    "zh-Hans": "插入笔记库中的笔记…",
+    "ja": "保管庫のノートを挿入…",
+    "ko": "보관함 노트 삽입…"
+  },
+  "Open .excalidraw…": {
+    "zh-Hans": "打开 .excalidraw…",
+    "ja": ".excalidraw を開く…",
+    "ko": ".excalidraw 열기…"
+  },
+  "AI Model Connection (MCP)…": {
+    "zh-Hans": "AI 模型连接 (MCP)…",
+    "ja": "AI モデル接続 (MCP)…",
+    "ko": "AI 모델 연결 (MCP)…"
+  },
+  "Check for Updates…": {
+    "zh-Hans": "检查更新…",
+    "ja": "アップデートを確認…",
+    "ko": "업데이트 확인…"
+  },
+  "Open at Login": {
+    "zh-Hans": "登录时打开",
+    "ja": "ログイン時に開く",
+    "ko": "로그인 시 열기"
+  },
+  "Quit Whitespace": {
+    "zh-Hans": "退出 Whitespace",
+    "ja": "Whitespace を終了",
+    "ko": "Whitespace 종료"
+  },
+  "Board Appearance": {
+    "zh-Hans": "白板外观",
+    "ja": "ボードの外観",
+    "ko": "보드 모양"
+  },
+  "White Board Transparency:": {
+    "zh-Hans": "白板透明度",
+    "ja": "ボードの透明度",
+    "ko": "보드 투명도"
+  },
+  "Background:": {
+    "zh-Hans": "背景",
+    "ja": "背景",
+    "ko": "배경"
+  },
+  "Dots": {
+    "zh-Hans": "点阵",
+    "ja": "ドット",
+    "ko": "점"
+  },
+  "Grid": {
+    "zh-Hans": "网格",
+    "ja": "グリッド",
+    "ko": "격자"
+  },
+  "Plain": {
+    "zh-Hans": "空白",
+    "ja": "無地",
+    "ko": "없음"
+  },
+  "Stop Drawing (show desktop)": {
+    "zh-Hans": "停止绘制（显示桌面）",
+    "ja": "描画を終了（デスクトップを表示）",
+    "ko": "그리기 종료(데스크톱 표시)"
+  },
+  "Show Palette": {
+    "zh-Hans": "显示工具面板",
+    "ja": "パネルを表示",
+    "ko": "도구 패널 표시"
+  },
+  "Link Color": {
+    "zh-Hans": "链接颜色",
+    "ja": "リンクの色",
+    "ko": "링크 색상"
+  },
+  "Connect an AI Model (MCP)": {
+    "zh-Hans": "连接 AI 模型 (MCP)",
+    "ja": "AI モデルに接続 (MCP)",
+    "ko": "AI 모델 연결 (MCP)"
+  },
+  "Turn On": {
+    "zh-Hans": "开启",
+    "ja": "有効にする",
+    "ko": "켜기"
+  },
+  "Cancel": {
+    "zh-Hans": "取消",
+    "ja": "キャンセル",
+    "ko": "취소"
+  },
+  "AI Model Connection is On": {
+    "zh-Hans": "AI 模型连接已开启",
+    "ja": "AI モデル接続が有効です",
+    "ko": "AI 모델 연결이 켜져 있습니다"
+  },
+  "Copy Setup Prompt": {
+    "zh-Hans": "复制配置提示词",
+    "ja": "設定プロンプトをコピー",
+    "ko": "설정 프롬프트 복사"
+  },
+  "Turn Off": {
+    "zh-Hans": "关闭",
+    "ja": "無効にする",
+    "ko": "끄기"
+  },
+  "Done": {
+    "zh-Hans": "完成",
+    "ja": "完了",
+    "ko": "완료"
+  },
+  "Copied — now paste it": {
+    "zh-Hans": "已复制，请粘贴",
+    "ja": "コピーしました。貼り付けてください",
+    "ko": "복사했습니다. 붙여넣으세요"
+  },
+  "Paste into your AI assistant (Claude Code / Desktop / Cursor) and it will connect to this whiteboard. Keep Whitespace running.": {
+    "zh-Hans": "粘贴到 AI 助手（Claude Code / Desktop / Cursor）中即可连接此白板。请保持 Whitespace 运行。",
+    "ja": "AI アシスタント（Claude Code / Desktop / Cursor）に貼り付けて接続します。Whitespace は起動したままにしてください。",
+    "ko": "AI 도우미(Claude Code / Desktop / Cursor)에 붙여넣어 연결하세요. Whitespace를 계속 실행하세요."
+  },
+  "OK": {
+    "zh-Hans": "好",
+    "ja": "OK",
+    "ko": "확인"
+  },
+  "This permanently deletes the board and everything on it. It can't be undone.": {
+    "zh-Hans": "此白板及其全部内容将被永久删除，无法撤销。",
+    "ja": "ボードとすべての内容が完全に削除されます。取り消せません。",
+    "ko": "보드와 모든 내용이 영구 삭제됩니다. 되돌릴 수 없습니다."
+  },
+  "Welcome": {
+    "zh-Hans": "欢迎",
+    "ja": "ようこそ",
+    "ko": "환영합니다"
+  },
+  "Open Whitespace at login?": {
+    "zh-Hans": "登录时打开 Whitespace？",
+    "ja": "ログイン時に Whitespace を開きますか？",
+    "ko": "로그인 시 Whitespace를 열까요?"
+  },
+  "Whitespace lives in your menu bar and on the desktop. Launch it automatically each time you log in? You can change this anytime from the menu-bar menu.": {
+    "zh-Hans": "Whitespace 常驻菜单栏和桌面。是否在每次登录时自动启动？可随时在菜单栏中更改。",
+    "ja": "Whitespace はメニューバーとデスクトップに常駐します。ログイン時に自動起動しますか？メニューバーからいつでも変更できます。",
+    "ko": "Whitespace는 메뉴 막대와 데스크톱에 표시됩니다. 로그인할 때 자동으로 시작할까요? 메뉴 막대에서 언제든 변경할 수 있습니다."
+  },
+  "Not Now": {
+    "zh-Hans": "暂不",
+    "ja": "今はしない",
+    "ko": "나중에"
+  },
+  "Keep Whitespace up to date automatically?": {
+    "zh-Hans": "自动更新 Whitespace？",
+    "ja": "Whitespace を自動更新しますか？",
+    "ko": "Whitespace를 자동 업데이트할까요?"
+  },
+  "New versions download in the background and install on relaunch — no interruptions. You can change this anytime from the menu-bar menu.": {
+    "zh-Hans": "新版本会在后台下载，并在下次启动时安装。可随时在菜单栏中更改。",
+    "ja": "新しいバージョンはバックグラウンドでダウンロードされ、次回起動時にインストールされます。メニューバーから変更できます。",
+    "ko": "새 버전을 백그라운드에서 다운로드하고 다시 시작할 때 설치합니다. 메뉴 막대에서 언제든 변경할 수 있습니다."
+  },
+  "Enable Auto-Updates": {
+    "zh-Hans": "启用自动更新",
+    "ja": "自動更新を有効にする",
+    "ko": "자동 업데이트 켜기"
+  },
+  "Save to Library": {
+    "zh-Hans": "保存到素材库",
+    "ja": "ライブラリに保存",
+    "ko": "라이브러리에 저장"
+  },
+  "Name this stencil so you can drop it again later.": {
+    "zh-Hans": "为素材命名，方便日后复用。",
+    "ja": "再利用する素材に名前を付けてください。",
+    "ko": "다시 사용할 스텐실에 이름을 지정하세요."
+  },
+  "e.g. Auth flow": {
+    "zh-Hans": "例如：登录流程",
+    "ja": "例：認証フロー",
+    "ko": "예시 인증 흐름"
+  },
+  "Untitled": {
+    "zh-Hans": "未命名",
+    "ja": "名称未設定",
+    "ko": "제목 없음"
+  },
+  "Choose Excalidraw library files (.excalidrawlib)": {
+    "zh-Hans": "选择 Excalidraw 素材库文件 (.excalidrawlib)",
+    "ja": "Excalidraw ライブラリを選択 (.excalidrawlib)",
+    "ko": "Excalidraw 라이브러리 선택 (.excalidrawlib)"
+  },
+  "Nothing to import": {
+    "zh-Hans": "没有可导入的内容",
+    "ja": "読み込む項目がありません",
+    "ko": "가져올 항목 없음"
+  },
+  "That file didn't contain any library items Whitespace could read.": {
+    "zh-Hans": "文件中没有 Whitespace 可读取的素材。",
+    "ja": "Whitespace で読み込める素材がありません。",
+    "ko": "Whitespace에서 읽을 수 있는 항목이 없습니다."
+  },
+  "Opened": {
+    "zh-Hans": "已打开",
+    "ja": "読み込み済み",
+    "ko": "열림"
+  },
+  "Open an .excalidraw file as a new board": {
+    "zh-Hans": "将 .excalidraw 文件作为新白板打开",
+    "ja": ".excalidraw を新規ボードとして開く",
+    "ko": ".excalidraw 파일을 새 보드로 열기"
+  },
+  "Nothing to export": {
+    "zh-Hans": "没有可导出的内容",
+    "ja": "書き出す内容がありません",
+    "ko": "내보낼 항목 없음"
+  },
+  "Draw something first, then export.": {
+    "zh-Hans": "请先在白板上绘制内容，再导出。",
+    "ja": "先に描画してから書き出してください。",
+    "ko": "먼저 그린 후 내보내세요."
+  },
+  "Vault": {
+    "zh-Hans": "笔记库",
+    "ja": "保管庫",
+    "ko": "보관함"
+  },
+  "Export board": {
+    "zh-Hans": "导出白板",
+    "ja": "ボードを書き出す",
+    "ko": "보드 내보내기"
+  },
+  "Save Here": {
+    "zh-Hans": "保存到此处",
+    "ja": "ここに保存",
+    "ko": "여기에 저장"
+  },
+  "Choose where Whitespace saves boards to your vault (created once, reused after).": {
+    "zh-Hans": "选择 Whitespace 在笔记库中的白板保存位置，之后将沿用此位置。",
+    "ja": "保管庫内の保存場所を選択します。以後も同じ場所に保存されます。",
+    "ko": "보관함에서 Whitespace 보드를 저장할 위치를 선택하세요. 다음에도 이 위치를 사용합니다."
+  },
+  "Nothing to save": {
+    "zh-Hans": "没有可保存的内容",
+    "ja": "保存する内容がありません",
+    "ko": "저장할 항목 없음"
+  },
+  "Draw something first.": {
+    "zh-Hans": "请先在白板上绘制内容。",
+    "ja": "先に描画してください。",
+    "ko": "먼저 그림을 그리세요."
+  },
+  "Saved to your vault": {
+    "zh-Hans": "已保存到笔记库",
+    "ja": "保管庫に保存しました",
+    "ko": "보관함에 저장했습니다"
+  },
+  "Reveal in Finder": {
+    "zh-Hans": "在 Finder 中显示",
+    "ja": "Finder に表示",
+    "ko": "Finder에서 보기"
+  },
+  "Choose a Jupyter notebook to import": {
+    "zh-Hans": "选择要导入的 Jupyter 笔记本",
+    "ja": "読み込む Jupyter ノートブックを選択",
+    "ko": "가져올 Jupyter 노트북 선택"
+  },
+  "Code": {
+    "zh-Hans": "代码",
+    "ja": "コード",
+    "ko": "코드"
+  },
+  "Frame": {
+    "zh-Hans": "画框",
+    "ja": "フレーム",
+    "ko": "프레임"
+  },
+  "Shape": {
+    "zh-Hans": "形状",
+    "ja": "図形",
+    "ko": "도형"
+  },
+  "Connect": {
+    "zh-Hans": "连接",
+    "ja": "接続",
+    "ko": "연결"
+  },
+  "Choose your Obsidian vault folder": {
+    "zh-Hans": "选择 Obsidian 笔记库文件夹",
+    "ja": "Obsidian 保管庫フォルダを選択",
+    "ko": "Obsidian 보관함 폴더 선택"
+  },
+  "No vault connected": {
+    "zh-Hans": "未连接笔记库",
+    "ja": "保管庫が未接続です",
+    "ko": "연결된 보관함 없음"
+  },
+  "Connect an Obsidian vault to this board first (Connect Obsidian Vault…).": {
+    "zh-Hans": "请先通过“连接 Obsidian 笔记库…”为此白板连接笔记库。",
+    "ja": "先に「Obsidian 保管庫に接続…」で保管庫を接続してください。",
+    "ko": "먼저 ‘Obsidian 보관함 연결…’에서 보관함을 연결하세요."
+  },
+  "Insert": {
+    "zh-Hans": "插入",
+    "ja": "挿入",
+    "ko": "삽입"
+  },
+  "Choose a note from the vault": {
+    "zh-Hans": "从笔记库中选择笔记",
+    "ja": "保管庫のノートを選択",
+    "ko": "보관함에서 노트 선택"
+  },
+  "Choose a file or folder to link onto the whiteboard": {
+    "zh-Hans": "选择要链接到白板的文件或文件夹",
+    "ja": "ボードにリンクするファイルやフォルダを選択",
+    "ko": "보드에 연결할 파일 또는 폴더 선택"
+  },
+  "Choose an image to place on the whiteboard": {
+    "zh-Hans": "选择要插入白板的图片",
+    "ja": "ボードに挿入する画像を選択",
+    "ko": "보드에 삽입할 이미지 선택"
+  },
+  "Web (https://…) or app link (obsidian://…).": {
+    "zh-Hans": "网页 (https://…) 或应用链接 (obsidian://…)。",
+    "ja": "Web (https://…) またはアプリのリンク (obsidian://…)。",
+    "ko": "웹(https://…) 또는 앱 링크(obsidian://…)."
+  },
+  "Clear this board?": {
+    "zh-Hans": "清空此白板？",
+    "ja": "このボードを消去しますか？",
+    "ko": "이 보드를 지울까요?"
+  },
+  "Removes everything on the current board. You can undo with ⌘Z.": {
+    "zh-Hans": "将移除当前白板的所有内容。可按 ⌘Z 撤销。",
+    "ja": "現在のボードの内容をすべて消去します。⌘Z で取り消せます。",
+    "ko": "현재 보드의 모든 내용을 지웁니다. ⌘Z로 되돌릴 수 있습니다."
+  },
+  "Open": {
+    "zh-Hans": "打开",
+    "ja": "開く",
+    "ko": "열기"
+  },
+  "Quick Look": {
+    "zh-Hans": "快速查看",
+    "ja": "クイックルック",
+    "ko": "훑어보기"
+  },
+  "Create QR Code": {
+    "zh-Hans": "生成二维码",
+    "ja": "QR コードを作成",
+    "ko": "QR 코드 만들기"
+  },
+  "Open QR Link": {
+    "zh-Hans": "打开二维码链接",
+    "ja": "QR リンクを開く",
+    "ko": "QR 링크 열기"
+  },
+  "Copy QR Value": {
+    "zh-Hans": "复制二维码内容",
+    "ja": "QR の内容をコピー",
+    "ko": "QR 내용 복사"
+  },
+  "Ask AI About This…": {
+    "zh-Hans": "就此询问 AI…",
+    "ja": "これについて AI に質問…",
+    "ko": "AI에 질문…"
+  },
+  "Flip Horizontal": {
+    "zh-Hans": "水平翻转",
+    "ja": "左右反転",
+    "ko": "좌우 반전"
+  },
+  "Flip Vertical": {
+    "zh-Hans": "垂直翻转",
+    "ja": "上下反転",
+    "ko": "상하 반전"
+  },
+  "Flip Arrowheads": {
+    "zh-Hans": "交换箭头端点",
+    "ja": "矢印の向きを反転",
+    "ko": "화살촉 뒤집기"
+  },
+  "Lock": {
+    "zh-Hans": "锁定",
+    "ja": "ロック",
+    "ko": "잠금"
+  },
+  "Unlock": {
+    "zh-Hans": "解锁",
+    "ja": "ロック解除",
+    "ko": "잠금 해제"
+  },
+  "Unlock All": {
+    "zh-Hans": "全部解锁",
+    "ja": "すべてロック解除",
+    "ko": "모두 잠금 해제"
+  },
+  "Bar": {
+    "zh-Hans": "柱状图",
+    "ja": "棒グラフ",
+    "ko": "막대형"
+  },
+  "Horizontal": {
+    "zh-Hans": "条形图",
+    "ja": "横棒グラフ",
+    "ko": "가로 막대형"
+  },
+  "Step": {
+    "zh-Hans": "阶梯图",
+    "ja": "階段グラフ",
+    "ko": "계단형"
+  },
+  "Scatter": {
+    "zh-Hans": "散点图",
+    "ja": "散布図",
+    "ko": "분산형"
+  },
+  "Lollipop": {
+    "zh-Hans": "棒棒糖图",
+    "ja": "ロリポップ",
+    "ko": "롤리팝"
+  },
+  "Table": {
+    "zh-Hans": "表格",
+    "ja": "表",
+    "ko": "표"
+  },
+  "Lasso selection": {
+    "zh-Hans": "套索选择",
+    "ja": "投げ縄選択",
+    "ko": "올가미 선택"
+  },
+  "Laser pointer": {
+    "zh-Hans": "激光笔",
+    "ja": "レーザーポインター",
+    "ko": "레이저 포인터"
+  },
+  "Thinking": {
+    "zh-Hans": "思考中",
+    "ja": "考えています",
+    "ko": "생각 중"
+  },
+  "Sketching ideas": {
+    "zh-Hans": "勾画想法",
+    "ja": "アイデアをスケッチ中",
+    "ko": "아이디어 구상 중"
+  },
+  "Sharpening pencils": {
+    "zh-Hans": "削铅笔",
+    "ja": "鉛筆を削っています",
+    "ko": "연필 깎는 중"
+  },
+  "Mixing pastels": {
+    "zh-Hans": "调色中",
+    "ja": "色を混ぜています",
+    "ko": "색상 혼합 중"
+  },
+  "Snapping to grid": {
+    "zh-Hans": "对齐网格",
+    "ja": "グリッドに整列中",
+    "ko": "격자에 맞추는 중"
+  },
+  "Measuring the canvas": {
+    "zh-Hans": "测量画布",
+    "ja": "キャンバスを計測中",
+    "ko": "캔버스 측정 중"
+  },
+  "Erasing stray marks": {
+    "zh-Hans": "擦除杂线",
+    "ja": "余分な線を消去中",
+    "ko": "불필요한 선 지우는 중"
+  },
+  "Reticulating splines": {
+    "zh-Hans": "调整曲线",
+    "ja": "曲線を調整中",
+    "ko": "곡선 조정 중"
+  },
+  "Steadying the ruler": {
+    "zh-Hans": "摆正直尺",
+    "ja": "定規を調整中",
+    "ko": "자 정렬 중"
+  },
+  "Reading the board": {
+    "zh-Hans": "读取白板",
+    "ja": "ボードを読み込み中",
+    "ko": "보드 읽는 중"
+  },
+  "Sketching shapes": {
+    "zh-Hans": "绘制形状",
+    "ja": "図形を描画中",
+    "ko": "도형 그리는 중"
+  },
+  "Inking text": {
+    "zh-Hans": "书写文本",
+    "ja": "文字を書いています",
+    "ko": "텍스트 작성 중"
+  },
+  "Wiring arrows": {
+    "zh-Hans": "连接箭头",
+    "ja": "矢印を接続中",
+    "ko": "화살표 연결 중"
+  },
+  "Doodling": {
+    "zh-Hans": "涂鸦中",
+    "ja": "落書き中",
+    "ko": "낙서 중"
+  },
+  "Framing a zone": {
+    "zh-Hans": "框选区域",
+    "ja": "範囲を指定中",
+    "ko": "영역 지정 중"
+  },
+  "Attaching a link": {
+    "zh-Hans": "添加链接",
+    "ja": "リンクを追加中",
+    "ko": "링크 추가 중"
+  },
+  "Writing code": {
+    "zh-Hans": "编写代码",
+    "ja": "コードを作成中",
+    "ko": "코드 작성 중"
+  },
+  "Running code": {
+    "zh-Hans": "运行代码",
+    "ja": "コードを実行中",
+    "ko": "코드 실행 중"
+  },
+  "Running the graph": {
+    "zh-Hans": "运行计算图",
+    "ja": "グラフを実行中",
+    "ko": "그래프 실행 중"
+  },
+  "Charting data": {
+    "zh-Hans": "绘制图表",
+    "ja": "グラフを作成中",
+    "ko": "차트 작성 중"
+  },
+  "Laying out a table": {
+    "zh-Hans": "排列表格",
+    "ja": "表を作成中",
+    "ko": "표 배치 중"
+  },
+  "Browsing the library": {
+    "zh-Hans": "浏览素材库",
+    "ja": "ライブラリを参照中",
+    "ko": "라이브러리 탐색 중"
+  },
+  "Placing a component": {
+    "zh-Hans": "放置组件",
+    "ja": "部品を配置中",
+    "ko": "구성 요소 배치 중"
+  },
+  "Restyling": {
+    "zh-Hans": "调整样式",
+    "ja": "スタイルを変更中",
+    "ko": "스타일 변경 중"
+  },
+  "Erasing": {
+    "zh-Hans": "擦除中",
+    "ja": "消去中",
+    "ko": "지우는 중"
+  },
+  "Framing the view": {
+    "zh-Hans": "调整视图",
+    "ja": "表示を調整中",
+    "ko": "보기 조정 중"
+  },
+  "Flipping boards": {
+    "zh-Hans": "切换白板",
+    "ja": "ボードを切替中",
+    "ko": "보드 전환 중"
+  },
+  "Searching your notes": {
+    "zh-Hans": "搜索笔记",
+    "ja": "ノートを検索中",
+    "ko": "노트 검색 중"
+  },
+  "Reading a note": {
+    "zh-Hans": "读取笔记",
+    "ja": "ノートを読み込み中",
+    "ko": "노트 읽는 중"
+  },
+  "Ask the board…": {
+    "zh-Hans": "向白板提问…",
+    "ja": "ボードに質問…",
+    "ko": "보드에 질문하기…"
+  },
+  "Draw a login flow diagram": {
+    "zh-Hans": "绘制登录流程图",
+    "ja": "ログインの流れを図にして",
+    "ko": "로그인 흐름도 그리기"
+  },
+  "Map a 3-tier web architecture": {
+    "zh-Hans": "绘制三层 Web 架构图",
+    "ja": "3 層 Web 構成を図にして",
+    "ko": "3계층 웹 아키텍처 그리기"
+  },
+  "Chart last quarter's revenue": {
+    "zh-Hans": "绘制上季度收入图表",
+    "ja": "前四半期の売上をグラフにして",
+    "ko": "지난 분기 매출 차트 만들기"
+  },
+  "Turn my notes into a mind map": {
+    "zh-Hans": "把笔记整理成思维导图",
+    "ja": "ノートをマインドマップにして",
+    "ko": "노트로 마인드맵 만들기"
+  },
+  "Sketch a user onboarding funnel": {
+    "zh-Hans": "绘制新用户引导漏斗图",
+    "ja": "新規ユーザーのファネルを描いて",
+    "ko": "사용자 온보딩 퍼널 그리기"
+  },
+  "Diagram how OAuth works": {
+    "zh-Hans": "图解 OAuth 工作原理",
+    "ja": "OAuth の仕組みを図にして",
+    "ko": "OAuth 작동 방식 그리기"
+  },
+  "Lay out a database schema": {
+    "zh-Hans": "绘制数据库结构图",
+    "ja": "データベースの構造を図にして",
+    "ko": "데이터베이스 스키마 그리기"
+  },
+  "Welcome to Whitespace": {
+    "zh-Hans": "欢迎使用 Whitespace",
+    "ja": "Whitespace へようこそ",
+    "ko": "Whitespace 시작하기"
+  },
+  "Your desktop is the whiteboard now.": {
+    "zh-Hans": "现在，你的桌面就是白板。",
+    "ja": "デスクトップがホワイトボードになりました。",
+    "ko": "이제 데스크톱이 화이트보드입니다."
+  },
+  "your tools": {
+    "zh-Hans": "工具栏",
+    "ja": "ツール",
+    "ko": "도구"
+  },
+  "Whitespace lives in the menu bar\n(the scribble icon)": {
+    "zh-Hans": "在菜单栏中找到 Whitespace\n（涂鸦图标）",
+    "ja": "Whitespace はメニューバーにあります\n（落書きのアイコン）",
+    "ko": "메뉴 막대에서 Whitespace 찾기\n(낙서 아이콘)"
+  },
+  "Want an AI model to draw here? That menu →\nAI Model Connection (MCP) sets it up.": {
+    "zh-Hans": "想让 AI 在这里画图？在菜单中选择\n“AI 模型连接 (MCP)”即可。",
+    "ja": "AI に描いてもらうには、メニューの\n「AI モデル接続 (MCP)」を選択。",
+    "ko": "AI로 그리려면 메뉴에서\n‘AI 모델 연결 (MCP)’을 선택하세요."
+  },
+  "The three keys that matter": {
+    "zh-Hans": "三个常用快捷键",
+    "ja": "よく使う 3 つのキー",
+    "ko": "자주 쓰는 단축키 세 가지"
+  },
+  "⌥⌘W   show / hide the whiteboard\n⌥⌘Q   hide the tool panels\n  ?      every shortcut": {
+    "zh-Hans": "⌥⌘W   显示或隐藏白板\n⌥⌘Q   隐藏工具面板\n  ?      查看全部快捷键",
+    "ja": "⌥⌘W   ボードの表示切替\n⌥⌘Q   ツールパネルを隠す\n  ?      ショートカット一覧",
+    "ko": "⌥⌘W   보드 표시 전환\n⌥⌘Q   도구 패널 숨기기\n  ?      모든 단축키"
+  },
+  "rough shapes, a real pen — paste data for charts, ⌘E to export": {
+    "zh-Hans": "手绘形状，随手书写。粘贴数据生成图表，按 ⌘E 导出。",
+    "ja": "手描きの図形とペン。データを貼り付けてグラフ化、⌘E で書き出し。",
+    "ko": "손그림과 펜으로 그려 보세요. 데이터를 붙여넣어 차트를 만들고 ⌘E로 내보내세요."
+  },
+  "Make the board yours: menu bar scribble → Board Appearance —\nsolid white, translucent, or clear, plus dots / grid backgrounds.": {
+    "zh-Hans": "在菜单栏点击涂鸦图标 → 白板外观\n可选纯白、半透明或透明，还能添加点阵或网格。",
+    "ja": "メニューバーの落書きアイコン → ボードの外観で\n白、半透明、透明やドット、グリッドを選べます。",
+    "ko": "메뉴 막대의 낙서 아이콘 → 보드 모양에서\n흰색, 반투명, 투명 또는 점과 격자 배경을 선택하세요."
+  },
+  "This note is just drawings. Select it and press ⌫ when you're ready.": {
+    "zh-Hans": "这些说明也是画布元素。选中后按 ⌫ 即可删除。",
+    "ja": "この説明も図形です。選択して ⌫ で削除できます。",
+    "ko": "이 안내도 그림입니다. 선택한 후 ⌫ 키로 삭제하세요."
+  },
+  "⌘ scroll": {
+    "zh-Hans": "⌘ 滚动",
+    "ja": "⌘ スクロール",
+    "ko": "⌘ 스크롤"
+  },
+  "space-drag": {
+    "zh-Hans": "空格拖动",
+    "ja": "空白＋ドラッグ",
+    "ko": "스페이스 드래그"
+  },
+  "⌥ arrows": {
+    "zh-Hans": "⌥ 方向键",
+    "ja": "⌥ 矢印",
+    "ko": "⌥ 방향키"
+  },
+  "Board": {
+    "zh-Hans": "白板",
+    "ja": "ボード",
+    "ko": "보드"
+  },
+  "Delete “%@”?": {
+    "zh-Hans": "删除“%@”？",
+    "ja": "「%@」を削除しますか？",
+    "ko": "‘%@’을 삭제할까요?"
+  },
+  "“%@” is empty.": {
+    "zh-Hans": "“%@”为空。",
+    "ja": "「%@」は空です。",
+    "ko": "‘%@’이 비어 있습니다."
+  },
+  "Ask AI About These %@…": {
+    "zh-Hans": "就这 %@ 项询问 AI…",
+    "ja": "%@ 件について AI に質問…",
+    "ko": "%@개 항목을 AI에 질문…"
+  },
+  "%@ selected": {
+    "zh-Hans": "已选择 %@ 项",
+    "ja": "%@ 件選択中",
+    "ko": "%@개 선택됨"
+  },
+  "Add %@": {
+    "zh-Hans": "添加%@",
+    "ja": "%@ を追加",
+    "ko": "%@ 추가"
+  },
+  "%@ results": {
+    "zh-Hans": "%@ 条结果",
+    "ja": "%@ 件",
+    "ko": "결과 %@개"
+  },
+  "%@ notes · click to add a link": {
+    "zh-Hans": "%@ 篇笔记 · 点击添加链接",
+    "ja": "%@ 件のノート・クリックでリンク",
+    "ko": "노트 %@개 · 클릭하여 링크 추가"
+  },
+  "Imported %@ stencils": {
+    "zh-Hans": "已导入 %@ 个素材",
+    "ja": "素材を %@ 件読み込みました",
+    "ko": "스텐실 %@개 가져옴"
+  },
+  "Skipped %@ already in your library.": {
+    "zh-Hans": "已跳过素材库中的 %@ 个重复项。",
+    "ja": "登録済みの %@ 件をスキップしました。",
+    "ko": "이미 있는 %@개를 건너뛰었습니다."
+  },
+  "%@ result": {
+    "zh-Hans": "%@ 条结果",
+    "ja": "%@ 件",
+    "ko": "결과 %@개"
+  },
+  "%@ note · click to add a link": {
+    "zh-Hans": "%@ 篇笔记 · 点击添加链接",
+    "ja": "%@ 件のノート・クリックでリンク",
+    "ko": "노트 %@개 · 클릭하여 링크 추가"
+  },
+  "Imported %@ stencil": {
+    "zh-Hans": "已导入 %@ 个素材",
+    "ja": "素材を %@ 件読み込みました",
+    "ko": "스텐실 %@개 가져옴"
+  },
+  "App Server": {
+    "zh-Hans": "应用服务器",
+    "ja": "アプリサーバー",
+    "ko": "앱 서버"
+  },
+  "App Cluster": {
+    "zh-Hans": "应用集群",
+    "ja": "アプリクラスタ",
+    "ko": "앱 클러스터"
+  },
+  "Server": {
+    "zh-Hans": "服务器",
+    "ja": "サーバー",
+    "ko": "서버"
+  },
+  "Instances": {
+    "zh-Hans": "实例",
+    "ja": "インスタンス",
+    "ko": "인스턴스"
+  },
+  "Relational DB": {
+    "zh-Hans": "关系型数据库",
+    "ja": "リレーショナル DB",
+    "ko": "관계형 DB"
+  },
+  "Object Storage": {
+    "zh-Hans": "对象存储",
+    "ja": "オブジェクトストレージ",
+    "ko": "객체 스토리지"
+  },
+  "Cold Storage": {
+    "zh-Hans": "冷存储",
+    "ja": "コールドストレージ",
+    "ko": "콜드 스토리지"
+  },
+  "Document DB": {
+    "zh-Hans": "文档数据库",
+    "ja": "ドキュメント DB",
+    "ko": "문서 DB"
+  },
+  "Columnar DB": {
+    "zh-Hans": "列式数据库",
+    "ja": "列指向 DB",
+    "ko": "열 기반 DB"
+  },
+  "Graph DB": {
+    "zh-Hans": "图数据库",
+    "ja": "グラフ DB",
+    "ko": "그래프 DB"
+  },
+  "Stack Storage": {
+    "zh-Hans": "栈存储",
+    "ja": "スタックストレージ",
+    "ko": "스택 스토리지"
+  },
+  "Cache": {
+    "zh-Hans": "缓存",
+    "ja": "キャッシュ",
+    "ko": "캐시"
+  },
+  "Auth & IAM": {
+    "zh-Hans": "认证与 IAM",
+    "ja": "認証と IAM",
+    "ko": "인증 및 IAM"
+  },
+  "Load Balancer": {
+    "zh-Hans": "负载均衡器",
+    "ja": "ロードバランサー",
+    "ko": "로드 밸런서"
+  },
+  "Message Queue": {
+    "zh-Hans": "消息队列",
+    "ja": "メッセージキュー",
+    "ko": "메시지 큐"
+  },
+  "Pipeline": {
+    "zh-Hans": "流水线",
+    "ja": "パイプライン",
+    "ko": "파이프라인"
+  },
+  "Cloud": {
+    "zh-Hans": "云",
+    "ja": "クラウド",
+    "ko": "클라우드"
+  },
+  "Archive": {
+    "zh-Hans": "归档",
+    "ja": "アーカイブ",
+    "ko": "보관"
+  },
+  "Mobile": {
+    "zh-Hans": "移动端",
+    "ja": "モバイル",
+    "ko": "모바일"
+  },
+  "Web App": {
+    "zh-Hans": "Web 应用",
+    "ja": "Web アプリ",
+    "ko": "웹 앱"
+  },
+  "Line chart": {
+    "zh-Hans": "折线图",
+    "ja": "折れ線グラフ",
+    "ko": "꺾은선형"
+  },
+  "No AI provider configured — open the chat settings (gear) and add a provider.": {
+    "zh-Hans": "尚未配置 AI 服务商，请打开对话设置（齿轮）添加。",
+    "ja": "チャット設定（歯車）で AI プロバイダを追加してください。",
+    "ko": "채팅 설정(톱니바퀴)에서 AI 제공업체를 추가하세요."
+  },
+  "Provider returned HTTP %@": {
+    "zh-Hans": "服务商返回 HTTP %@",
+    "ja": "プロバイダの応答 HTTP %@",
+    "ko": "제공업체 응답 HTTP %@"
+  },
+  "Couldn't parse the provider's response: %@": {
+    "zh-Hans": "无法解析服务商的响应：%@",
+    "ja": "応答を解析できませんでした：%@",
+    "ko": "제공업체 응답을 분석할 수 없습니다. %@"
+  },
+  "Stopped after %@ tool rounds.": {
+    "zh-Hans": "已在 %@ 轮工具调用后停止。",
+    "ja": "ツールを %@ 回実行して停止しました。",
+    "ko": "도구를 %@회 실행한 후 중지했습니다."
+  },
+  "%@ in": {
+    "zh-Hans": "输入 %@",
+    "ja": "入力 %@",
+    "ko": "입력 %@"
+  },
+  "%@ cached": {
+    "zh-Hans": "缓存 %@",
+    "ja": "キャッシュ %@",
+    "ko": "캐시 %@"
+  },
+  "%@ out": {
+    "zh-Hans": "输出 %@",
+    "ja": "出力 %@",
+    "ko": "출력 %@"
+  },
+  "%@ selection": {
+    "zh-Hans": "%@ 所选内容",
+    "ja": "%@ の選択範囲",
+    "ko": "%@ 선택 항목"
+  },
+  "Turn this on to let an AI model — Claude Code, Claude Desktop, Cursor — draw and edit on this whiteboard. It runs on your Mac only (localhost), secured with a token, and never exposes code execution.": {
+    "zh-Hans": "开启后，Claude Code、Claude Desktop 或 Cursor 可在白板上绘制和编辑。服务仅在本机 (localhost) 运行，使用令牌验证，不提供代码执行权限。",
+    "ja": "有効にすると Claude Code、Claude Desktop、Cursor がボード上で描画と編集を行えます。Mac 上 (localhost) のみで動作し、トークンで保護され、コード実行はできません。",
+    "ko": "켜면 Claude Code, Claude Desktop, Cursor가 보드에 그림을 그리고 편집할 수 있습니다. 이 Mac(localhost)에서만 실행되며 토큰으로 보호되고 코드 실행은 허용하지 않습니다."
+  },
+  "An AI model can now draw on this board over MCP (drawing & editing only — no code execution). Endpoint: %@\n\nClick \"Copy Setup Prompt\", then paste it into Claude Code, Claude Desktop, or Cursor. The prompt tells the assistant exactly how to connect itself — no manual config.": {
+    "zh-Hans": "AI 模型现在可以通过 MCP 绘制和编辑白板，不能执行代码。连接地址：%@\n\n点击“复制配置提示词”，粘贴到 Claude Code、Claude Desktop 或 Cursor 中即可自动配置连接。",
+    "ja": "MCP 経由で描画と編集ができます。コード実行はできません。接続先：%@\n\n「設定プロンプトをコピー」をクリックし、Claude Code、Claude Desktop または Cursor に貼り付けると自動で接続を設定します。",
+    "ko": "MCP로 보드를 그리고 편집할 수 있습니다. 코드 실행은 허용되지 않습니다. 엔드포인트 %@\n\n‘설정 프롬프트 복사’를 클릭하고 Claude Code, Claude Desktop 또는 Cursor에 붙여넣으면 자동으로 연결됩니다."
+  },
+  "Group %@": {
+    "zh-Hans": "分组 %@",
+    "ja": "グループ %@",
+    "ko": "그룹 %@"
+  }
+}
