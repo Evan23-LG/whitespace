@@ -1,3 +1,7 @@
+原作者 / Original author · Zach Powers
+
+本分支的修改使用 OpenAI Codex 完成。The changes in this fork were made using OpenAI Codex.
+
 ## 选择下载 · Choose one
 
 | DMG | 内容 · Contents | MB |
