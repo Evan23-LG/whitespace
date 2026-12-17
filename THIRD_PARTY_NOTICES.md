@@ -136,3 +136,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 ```
 
 </details>
+
+## Xiaolai Regular
+
+[Xiaolai v3.126](https://github.com/lxgw/kose-font/releases/tag/v3.126) by LXGW,
+derived from SetoFont by Nozomi Seto. Distributed under the
+[SIL Open Font License 1.1](Resources/Xiaolai-OFL.txt).

@@ -61,9 +61,9 @@ final class MenuBarController {
         self.insertVaultNote = onInsertVaultNote
         self.manageMCP = onManageMCP
         self.checkForUpdates = onCheckForUpdates
-        paletteItem = NSMenuItem(title: "Hide Palette", action: nil, keyEquivalent: "q")
+        paletteItem = NSMenuItem(title: L("Hide Palette"), action: nil, keyEquivalent: "q")
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        editItem = NSMenuItem(title: "Start Drawing", action: nil, keyEquivalent: "w")
+        editItem = NSMenuItem(title: L("Start Drawing"), action: nil, keyEquivalent: "w")
 
         if let button = statusItem.button {
             button.image = NSImage(
@@ -72,8 +72,20 @@ final class MenuBarController {
             )
         }
 
+        NotificationCenter.default.addObserver(self, selector: #selector(rebuildMenu),
+                                               name: Localization.changed, object: nil)
+        rebuildMenu()
+    }
+
+    private var paletteHidden = false
+
+    @objc func rebuildMenu() {
+        editItem.menu?.removeItem(editItem)
+        paletteItem.menu?.removeItem(paletteItem)
+        setEditing(editItem.state == .on)
+        setPaletteHidden(paletteHidden)
         let menu = NSMenu()
-        let header = NSMenuItem(title: "Whitespace — Desktop Whiteboard", action: nil, keyEquivalent: "")
+        let header = NSMenuItem(title: L("Whitespace — Desktop Whiteboard"), action: nil, keyEquivalent: "")
         header.isEnabled = false
         menu.addItem(header)
         menu.addItem(.separator())
@@ -92,71 +104,89 @@ final class MenuBarController {
         menu.addItem(makeBoardMenu())
         menu.addItem(.separator())
 
-        let searchItem = NSMenuItem(title: "Search Boards…", action: #selector(searchAction), keyEquivalent: "")
+        let searchItem = NSMenuItem(title: L("Search Boards…"), action: #selector(searchAction), keyEquivalent: "")
         searchItem.target = self
         menu.addItem(searchItem)
         menu.addItem(.separator())
 
-        let linkItem = NSMenuItem(title: "Link File…", action: #selector(linkFileAction), keyEquivalent: "")
+        let linkItem = NSMenuItem(title: L("Link File…"), action: #selector(linkFileAction), keyEquivalent: "")
         linkItem.target = self
         menu.addItem(linkItem)
         menu.addItem(makeLinkColorMenu())
         menu.addItem(.separator())
 
-        let connectVaultItem = NSMenuItem(title: "Connect Obsidian Vault…", action: #selector(connectVaultAction), keyEquivalent: "")
+        let connectVaultItem = NSMenuItem(title: L("Connect Obsidian Vault…"), action: #selector(connectVaultAction), keyEquivalent: "")
         connectVaultItem.target = self
         menu.addItem(connectVaultItem)
-        let insertNoteItem = NSMenuItem(title: "Insert Vault Note…", action: #selector(insertVaultNoteAction), keyEquivalent: "")
+        let insertNoteItem = NSMenuItem(title: L("Insert Vault Note…"), action: #selector(insertVaultNoteAction), keyEquivalent: "")
         insertNoteItem.target = self
         menu.addItem(insertNoteItem)
         menu.addItem(.separator())
 
-        let openItem = NSMenuItem(title: "Open .excalidraw…", action: #selector(openFileAction), keyEquivalent: "")
+        let openItem = NSMenuItem(title: L("Open .excalidraw…"), action: #selector(openFileAction), keyEquivalent: "")
         openItem.target = self
         menu.addItem(openItem)
         menu.addItem(.separator())
 
-        let exportPNGItem = NSMenuItem(title: "Export as PNG…", action: #selector(exportPNGItemAction), keyEquivalent: "")
+        let exportPNGItem = NSMenuItem(title: L("Export as PNG…"), action: #selector(exportPNGItemAction), keyEquivalent: "")
         exportPNGItem.target = self
         menu.addItem(exportPNGItem)
-        let exportSVGItem = NSMenuItem(title: "Export as SVG…", action: #selector(exportSVGItemAction), keyEquivalent: "")
+        let exportSVGItem = NSMenuItem(title: L("Export as SVG…"), action: #selector(exportSVGItemAction), keyEquivalent: "")
         exportSVGItem.target = self
         menu.addItem(exportSVGItem)
-        let exportHTMLItem = NSMenuItem(title: "Export as HTML…", action: #selector(exportHTMLItemAction), keyEquivalent: "")
+        let exportHTMLItem = NSMenuItem(title: L("Export as HTML…"), action: #selector(exportHTMLItemAction), keyEquivalent: "")
         exportHTMLItem.target = self
         menu.addItem(exportHTMLItem)
         menu.addItem(.separator())
 
-        let mcpItem = NSMenuItem(title: "AI Model Connection (MCP)…", action: #selector(manageMCPItem), keyEquivalent: "")
+        let mcpItem = NSMenuItem(title: L("AI Model Connection (MCP)…"), action: #selector(manageMCPItem), keyEquivalent: "")
         mcpItem.target = self
         menu.addItem(mcpItem)
 
-        let updatesItem = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdatesItem), keyEquivalent: "")
+        let updatesItem = NSMenuItem(title: L("Check for Updates…"), action: #selector(checkForUpdatesItem), keyEquivalent: "")
         updatesItem.target = self
         menu.addItem(updatesItem)
 
-        let loginItem = NSMenuItem(title: "Open at Login", action: #selector(toggleLoginItem(_:)), keyEquivalent: "")
+        let loginItem = NSMenuItem(title: L("Open at Login"), action: #selector(toggleLoginItem(_:)), keyEquivalent: "")
         loginItem.target = self
         loginItem.state = LoginItem.isEnabled ? .on : .off
         loginMenuItem = loginItem
         menu.addItem(loginItem)
         menu.addItem(.separator())
 
-        let quit = NSMenuItem(title: "Quit Whitespace", action: nil, keyEquivalent: "q")
+        let languageItem = NSMenuItem(title: L("Language"), action: nil, keyEquivalent: "")
+        let languages = NSMenu()
+        for language in AppLanguage.allCases {
+            let item = NSMenuItem(title: language.name, action: #selector(changeLanguage(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = language.rawValue
+            item.state = language == Localization.shared.language ? .on : .off
+            languages.addItem(item)
+        }
+        languageItem.submenu = languages
+        menu.addItem(languageItem)
+        menu.addItem(.separator())
+
+        let quit = NSMenuItem(title: L("Quit Whitespace"), action: nil, keyEquivalent: "q")
         quit.target = self
         quit.action = #selector(quit(_:))
         menu.addItem(quit)
         statusItem.menu = menu
     }
 
+    @objc private func changeLanguage(_ sender: NSMenuItem) {
+        guard let code = sender.representedObject as? String, let language = AppLanguage(rawValue: code) else { return }
+        Localization.shared.language = language
+    }
+
     private func makeBoardMenu() -> NSMenuItem {
-        let board = NSMenuItem(title: "Board Appearance", action: nil, keyEquivalent: "")
+        let board = NSMenuItem(title: L("Board Appearance"), action: nil, keyEquivalent: "")
         let sub = NSMenu()
 
-        let editHeader = NSMenuItem(title: "White Board Transparency:", action: nil, keyEquivalent: "")
+        let editHeader = NSMenuItem(title: L("White Board Transparency:"), action: nil, keyEquivalent: "")
         editHeader.isEnabled = false
         sub.addItem(editHeader)
-        for (title, value) in [("Light wash", 0.85), ("Solid white", 1.0), ("Transparent", 0.0)] {
+        for (title, value) in [(L("Light wash"), 0.85), (L("Solid white"), 1.0), (L("Transparent"), 0.0)] {
             let item = NSMenuItem(title: "  \(title)", action: #selector(editOpacity(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = value
@@ -165,10 +195,10 @@ final class MenuBarController {
         }
 
         sub.addItem(.separator())
-        let bgHeader = NSMenuItem(title: "Background:", action: nil, keyEquivalent: "")
+        let bgHeader = NSMenuItem(title: L("Background:"), action: nil, keyEquivalent: "")
         bgHeader.isEnabled = false
         sub.addItem(bgHeader)
-        for (title, value) in [("Dots", "dots"), ("Grid", "grid"), ("Plain", "none")] {
+        for (title, value) in [(L("Dots"), "dots"), (L("Grid"), "grid"), (L("Plain"), "none")] {
             let item = NSMenuItem(title: "  \(title)", action: #selector(boardPattern(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = value
@@ -217,7 +247,7 @@ final class MenuBarController {
     }
 
     func setEditing(_ editing: Bool) {
-        editItem.title = editing ? "Stop Drawing (show desktop)" : "Start Drawing"
+        editItem.title = editing ? L("Stop Drawing (show desktop)") : L("Start Drawing")
         editItem.state = editing ? .on : .off
         if let button = statusItem.button {
             let symbol = editing ? "scribble.variable" : "scribble"
@@ -233,15 +263,16 @@ final class MenuBarController {
     }
 
     func setPaletteHidden(_ hidden: Bool) {
-        paletteItem.title = hidden ? "Show Palette" : "Hide Palette"
+        paletteHidden = hidden
+        paletteItem.title = hidden ? L("Show Palette") : L("Hide Palette")
     }
 
     private func makeLinkColorMenu() -> NSMenuItem {
-        let item = NSMenuItem(title: "Link Color", action: nil, keyEquivalent: "")
+        let item = NSMenuItem(title: L("Link Color"), action: nil, keyEquivalent: "")
         let sub = NSMenu()
         let colors: [(String, String)] = [
-            ("Purple", "#6965db"), ("Blue", "#1971c2"), ("Green", "#2f9e44"),
-            ("Red", "#e03131"), ("Orange", "#f08c00"), ("Gray", "#868e96"), ("Black", "#1e1e1e"),
+            (L("Purple"), "#6965db"), (L("Blue"), "#1971c2"), (L("Green"), "#2f9e44"),
+            (L("Red"), "#e03131"), (L("Orange"), "#f08c00"), (L("Gray"), "#868e96"), (L("Black"), "#1e1e1e"),
         ]
         for (name, hex) in colors {
             let i = NSMenuItem(title: name, action: #selector(linkColorItem(_:)), keyEquivalent: "")

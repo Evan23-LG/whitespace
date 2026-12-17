@@ -200,7 +200,7 @@ final class CanvasView: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     private func wireController() {
-        controller.applyStyleToSelection = { [weak self] in self?.applyStyleToSelection() }
+        controller.applyStyleToSelection = { [weak self] in self?.applyStyleToSelection(changingFont: $0) }
         controller.deleteSelection = { [weak self] in self?.deleteSelectionAction() }
         controller.bringSelectionToFront = { [weak self] in
             guard let self else { return }
@@ -273,21 +273,24 @@ final class CanvasView: NSView {
         if isEditing { BackgroundPattern.draw(boardPattern, bounds: bounds, camera: camera, in: ctx) }
 
         drawSearchHighlights(in: ctx)
+        // The live editor paints marked text and deletions. Never paint the
+        // saved copy underneath it, including on transparent boards.
+        let editing: Set<String> = editingTextId.map { [$0] } ?? []
         if let anim = dropAnim {
             // Pop-in: freshly dropped stencil scales up about its center with a
             // slight overshoot while fading in; the rest draws normally.
             let t = min(1, (CACurrentMediaTime() - anim.start) / dropAnimDuration)
-            renderer.draw(scene: scene, camera: camera, in: ctx, hiding: anim.ids)
+            renderer.draw(scene: scene, camera: camera, in: ctx, hiding: anim.ids.union(editing))
             let eased = easeOutBack(CGFloat(t))
-            let animElements = scene.elements.filter { anim.ids.contains($0.id) }
+            let animElements = scene.elements.filter { anim.ids.contains($0.id) && !editing.contains($0.id) }
             renderer.drawOverlay(elements: animElements, camera: camera, pivot: anim.center,
                                  scale: 0.55 + 0.45 * eased,
                                  alpha: min(1, CGFloat(t) * 3), in: ctx)
         } else {
-            renderer.draw(scene: scene, camera: camera, in: ctx)
+            renderer.draw(scene: scene, camera: camera, in: ctx, hiding: editing)
         }
 
-        drawSelection(in: ctx)
+        if editingTextId == nil { drawSelection(in: ctx) }
         drawMarquee(in: ctx)
         drawLasso(in: ctx)
         drawLaser(in: ctx)
@@ -512,7 +515,7 @@ final class CanvasView: NSView {
             if let hit = scene.hitTest(p, tolerance: 8 / camera.zoom) {
                 if hit.type == "cell" { beginEditingCell(hit); return }
                 if let link = hit.link, !link.isEmpty { openLink(link); return }
-                if hit.type == "text" { beginEditingText(hit); return }
+                if hit.type == "text" { beginEditingText(hit, at: viewPoint(event)); return }
                 if ["rectangle", "ellipse", "diamond"].contains(hit.type) {
                     beginContainerText(hit); return
                 }
@@ -886,7 +889,7 @@ final class CanvasView: NSView {
         if type == "rectangle" || type == "diamond" {
             e.roundness = controller.style.rounded ? Element.Roundness(type: 3) : nil
         } else if type == "frame" {
-            e.text = "Frame"
+            e.text = L("Frame")
             e.backgroundColor = "transparent"
         }
         scene.add(e)
@@ -1293,10 +1296,10 @@ final class CanvasView: NSView {
     func clearBoard() {
         guard !scene.elements.isEmpty else { return }
         let alert = NSAlert()
-        alert.messageText = "Clear this board?"
-        alert.informativeText = "Removes everything on the current board. You can undo with ⌘Z."
-        alert.addButton(withTitle: "Clear")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = L("Clear this board?")
+        alert.informativeText = L("Removes everything on the current board. You can undo with ⌘Z.")
+        alert.addButton(withTitle: L("Clear"))
+        alert.addButton(withTitle: L("Cancel"))
         NSApp.activate(ignoringOtherApps: true)
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         commitText()
@@ -1533,48 +1536,48 @@ final class CanvasView: NSView {
             let localPath = isURL ? nil : (link as NSString).expandingTildeInPath
             contextPath = localPath
             let fileExists = localPath.map { FileManager.default.fileExists(atPath: $0) } ?? false
-            menu.addItem(withTitle: "Open", action: #selector(ctxOpen), keyEquivalent: "")
+            menu.addItem(withTitle: L("Open"), action: #selector(ctxOpen), keyEquivalent: "")
             if fileExists {
-                menu.addItem(withTitle: "Quick Look", action: #selector(ctxQuickLook), keyEquivalent: "")
-                menu.addItem(withTitle: "Reveal in Finder", action: #selector(ctxReveal), keyEquivalent: "")
+                menu.addItem(withTitle: L("Quick Look"), action: #selector(ctxQuickLook), keyEquivalent: "")
+                menu.addItem(withTitle: L("Reveal in Finder"), action: #selector(ctxReveal), keyEquivalent: "")
             }
             menu.addItem(.separator())
-            menu.addItem(withTitle: "Create QR Code", action: #selector(ctxQRCode), keyEquivalent: "")
+            menu.addItem(withTitle: L("Create QR Code"), action: #selector(ctxQRCode), keyEquivalent: "")
             menu.addItem(.separator())
         }
         // A QR image carries its encoded value in the PNG metadata — surface it.
         if let hit, hit.type == "image", let p = hit.link,
            let payload = QRCode.payload(fromPNGAt: (p as NSString).expandingTildeInPath) {
             contextQRPayload = payload
-            menu.addItem(withTitle: "Open QR Link", action: #selector(ctxOpenQR), keyEquivalent: "")
-            menu.addItem(withTitle: "Copy QR Value", action: #selector(ctxCopyQR), keyEquivalent: "")
+            menu.addItem(withTitle: L("Open QR Link"), action: #selector(ctxOpenQR), keyEquivalent: "")
+            menu.addItem(withTitle: L("Copy QR Value"), action: #selector(ctxCopyQR), keyEquivalent: "")
             menu.addItem(.separator())
         }
         // Any selection (single hit or marquee) can be handed to the assistant.
         if !scene.selection.isEmpty {
             let n = scene.selection.count
-            menu.addItem(withTitle: n == 1 ? "Ask AI About This…" : "Ask AI About These \(n)…",
+            menu.addItem(withTitle: n == 1 ? L("Ask AI About This…") : L("Ask AI About These %@…", String(n)),
                          action: #selector(ctxAskAI), keyEquivalent: "")
             menu.addItem(.separator())
-            menu.addItem(withTitle: "Duplicate", action: #selector(ctxDuplicate), keyEquivalent: "d")
-            menu.addItem(withTitle: "Flip Horizontal", action: #selector(ctxFlipH), keyEquivalent: "")
-            menu.addItem(withTitle: "Flip Vertical", action: #selector(ctxFlipV), keyEquivalent: "")
+            menu.addItem(withTitle: L("Duplicate"), action: #selector(ctxDuplicate), keyEquivalent: "d")
+            menu.addItem(withTitle: L("Flip Horizontal"), action: #selector(ctxFlipH), keyEquivalent: "")
+            menu.addItem(withTitle: L("Flip Vertical"), action: #selector(ctxFlipV), keyEquivalent: "")
             // Arrowhead swap only makes sense when an arrow is in the selection.
             if scene.selection.contains(where: { scene.element($0)?.type == "arrow" }) {
-                menu.addItem(withTitle: "Flip Arrowheads", action: #selector(ctxFlipArrowheads), keyEquivalent: "")
+                menu.addItem(withTitle: L("Flip Arrowheads"), action: #selector(ctxFlipArrowheads), keyEquivalent: "")
             }
-            menu.addItem(withTitle: "Lock", action: #selector(ctxLock), keyEquivalent: "")
+            menu.addItem(withTitle: L("Lock"), action: #selector(ctxLock), keyEquivalent: "")
             menu.addItem(.separator())
-            menu.addItem(withTitle: "Delete", action: #selector(ctxDelete), keyEquivalent: "")
+            menu.addItem(withTitle: L("Delete"), action: #selector(ctxDelete), keyEquivalent: "")
         }
         // Unlock: this specific locked element, and/or everything if any are locked.
         if contextLockId != nil || scene.elements.contains(where: \.locked) {
             if menu.items.last?.isSeparatorItem == false { menu.addItem(.separator()) }
             if contextLockId != nil {
-                menu.addItem(withTitle: "Unlock", action: #selector(ctxUnlock), keyEquivalent: "")
+                menu.addItem(withTitle: L("Unlock"), action: #selector(ctxUnlock), keyEquivalent: "")
             }
             if scene.elements.contains(where: \.locked) {
-                menu.addItem(withTitle: "Unlock All", action: #selector(ctxUnlockAll), keyEquivalent: "")
+                menu.addItem(withTitle: L("Unlock All"), action: #selector(ctxUnlockAll), keyEquivalent: "")
             }
         }
         guard !menu.items.isEmpty else { return nil }
@@ -1748,11 +1751,7 @@ final class CanvasView: NSView {
                 // Free (unbound) text re-fits its box; bound labels are re-synced
                 // to their container below, so leave their box alone.
                 if e.type == "text", e.containerId == nil {
-                    let font = Fonts.font(family: e.fontFamily ?? 5, size: CGFloat(ns))
-                    let lines = (e.text ?? "").components(separatedBy: "\n")
-                    let w = lines.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-                    e.width = Double(w) + 8
-                    e.height = ns * 1.25 * Double(max(1, lines.count))
+                    layoutText(&e, value: e.originalText ?? e.text ?? "")
                 }
                 // Compact link nodes (URLs) re-fit to the caption; file/folder
                 // cards keep their box (matches applyStyleToSelection).
@@ -1817,7 +1816,7 @@ final class CanvasView: NSView {
         }
     }
 
-    private func applyStyleToSelection() {
+    private func applyStyleToSelection(changingFont: Bool) {
         guard !scene.selection.isEmpty else { return }
         scene.beginEdit()
         let s = controller.style
@@ -1849,13 +1848,10 @@ final class CanvasView: NSView {
                 if e.type == "freedraw" {
                     e.simulatePressure = s.pressureSensitive
                 }
-                if e.type == "text" {
+                if e.type == "text", changingFont {
                     e.fontSize = s.fontSize
                     e.fontFamily = s.fontFamily
-                    let font = Fonts.font(family: s.fontFamily, size: CGFloat(s.fontSize))
-                    let w = ((e.text ?? "") as NSString).size(withAttributes: [.font: font]).width
-                    e.width = Double(w) + 8
-                    e.height = s.fontSize * 1.25
+                    layoutText(&e, value: e.originalText ?? e.text ?? "")
                 }
                 if e.type == "file" {
                     e.fontSize = s.fontSize
@@ -1877,9 +1873,10 @@ final class CanvasView: NSView {
         }
         // If a text element is being edited live, reflect color/size in the editor.
         if let id = editingTextId, scene.selection.contains(id), let tv = textEditor {
-            tv.font = Fonts.font(family: s.fontFamily, size: CGFloat(s.fontSize) * camera.zoom)
+            if changingFont { tv.font = Fonts.font(family: s.fontFamily, size: CGFloat(s.fontSize) * camera.zoom) }
             tv.textColor = NSColor.excalidraw(s.strokeColor)
             tv.insertionPointColor = NSColor.excalidraw(s.strokeColor)
+            focusTextEditor(tv)
         }
     }
 
@@ -2023,11 +2020,11 @@ final class CanvasView: NSView {
 
     /// Chart types offered in the paste wheel, plus Table and a "paste as text".
     private func chartWheelOptions() -> [ChartWheelOption] {
-        let titles = ["bar": "Bar", "line": "Line", "hbar": "Horizontal",
-                      "step": "Step", "scatter": "Scatter", "lollipop": "Lollipop"]
+        let titles = ["bar": L("Bar"), "line": AppLanguage.preferred == .english ? "Line" : L("Line chart"), "hbar": L("Horizontal"),
+                      "step": L("Step"), "scatter": L("Scatter"), "lollipop": L("Lollipop")]
         return ChartMaker.types.map { ChartWheelOption(type: $0, title: titles[$0] ?? $0.capitalized) }
-            + [ChartWheelOption(type: "table", title: "Table"),
-               ChartWheelOption(type: "text", title: "Text")]
+            + [ChartWheelOption(type: "table", title: L("Table")),
+               ChartWheelOption(type: "text", title: L("Text"))]
     }
 
     /// Add a native hand-drawn table from pasted grid data, grouped and selected.
@@ -2287,14 +2284,34 @@ final class CanvasView: NSView {
     }
 
     /// Edit an existing text element in place (double-click).
-    private func beginEditingText(_ e: Element) {
+    private func beginEditingText(_ e: Element, at click: CGPoint? = nil) {
         scene.beginEdit()
         scene.selection = [e.id]
         updateSelectionState()
-        presentTextEditor(for: e)
+        presentTextEditor(for: e, click: click)
     }
 
-    private func presentTextEditor(for e: Element) {
+    private func focusTextEditor(_ editor: TextBoxView) {
+        guard let window else { return }
+        if window.isVisible && !NSApp.isActive { NSApp.activate(ignoringOtherApps: true) }
+        window.makeKey()
+        if window.makeFirstResponder(editor), window.firstResponder === editor { return }
+        // A panel may still be resigning its field editor. Retry once, only
+        // while this edit is current and no other control has taken focus.
+        DispatchQueue.main.async { [weak self, weak editor, weak window] in
+            guard let self, let editor, let window, self.isEditing,
+                  self.textEditor === editor, editor.window === window,
+                  window.firstResponder === self || window.firstResponder === window ||
+                  window.firstResponder == nil else { return }
+            window.makeFirstResponder(editor)
+        }
+    }
+
+    private func presentTextEditor(for e: Element, click: CGPoint? = nil) {
+        if let current = textEditor {
+            if editingTextId == e.id { focusTextEditor(current); return }
+            commitText()
+        }
         let size = CGFloat(e.fontSize ?? 20) * camera.zoom
         let lineH = size * 1.25
         // Edit the UNWRAPPED text; a fixed-width box re-wraps it live (the editor
@@ -2347,42 +2364,47 @@ final class CanvasView: NSView {
         tv.insertionPointColor = NSColor.excalidraw(e.strokeColor)
         tv.onCommit = { [weak self] in self?.commitText() }
         addSubview(tv)
-        window?.makeFirstResponder(tv)
-        tv.setSelectedRange(NSRange(location: (existing as NSString).length, length: 0))
         textEditor = tv
         editingTextId = e.id
+        focusTextEditor(tv)
+        var insertion = (existing as NSString).length
+        // Preserve append-at-end for short notes. On tall notes the end may
+        // be outside the canvas, so start at the double-click instead.
+        if let click, tv.frame.maxY > visibleRect.maxY {
+            insertion = tv.characterIndexForInsertion(at: tv.convert(click, from: self))
+        }
+        tv.setSelectedRange(NSRange(location: insertion, length: 0))
+        needsDisplay = true
+    }
+
+    private func layoutText(_ e: inout Element, value: String) {
+        e.originalText = value
+        e.text = value
+        guard e.containerId == nil else { return }
+        let size = e.fontSize ?? 20
+        let font = Fonts.font(family: e.fontFamily ?? 1, size: size)
+        let fixed = e.autoResize == false && e.width > 8
+        let display = fixed ? wrapText(value, font: font, maxWidth: e.width - 4) : value
+        e.text = display
+        let lines = display.components(separatedBy: "\n")
+        if !fixed {
+            let width = lines.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+            e.width = width + 8
+        }
+        e.height = size * (e.lineHeight ?? 1.25) * Double(lines.count)
     }
 
     private func commitText() {
         guard let tv = textEditor, let id = editingTextId else { return }
         let value = tv.string
-        let size = CGFloat(scene.element(id)?.fontSize ?? 20)
-        let family = scene.element(id)?.fontFamily ?? 1
         if value.isEmpty {
             scene.remove(id: id)
         } else {
-            scene.update(id: id) { e in
-                e.originalText = value
-                let font = Fonts.font(family: family, size: size)
-                if e.containerId == nil, e.autoResize == false, e.width > 8 {
-                    // Fixed-width free text: keep the width, re-wrap to it.
-                    let wrapped = self.wrapText(value, font: font, maxWidth: CGFloat(e.width) - 4)
-                    e.text = wrapped
-                    let lines = wrapped.components(separatedBy: "\n")
-                    e.height = Double(size) * 1.25 * Double(max(1, lines.count))
-                } else if e.containerId == nil {  // auto free text hugs its content
-                    e.text = value
-                    let lines = value.components(separatedBy: "\n")
-                    let width = lines.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-                    e.width = Double(width) + 8
-                    e.height = Double(size) * 1.25 * Double(max(1, lines.count))
-                } else {  // bound text keeps the shape's box
-                    e.text = value
-                }
-            }
+            scene.update(id: id) { e in layoutText(&e, value: value) }
             renderer.invalidate(id)
         }
         tv.removeFromSuperview()
+        if isEditing { window?.makeFirstResponder(self) }
         textEditor = nil
         editingTextId = nil
         controller.tool = .select

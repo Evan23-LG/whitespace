@@ -10,7 +10,7 @@ struct ChartWheelOption {
 /// preview it in the hub; click to choose. Esc or a click outside cancels.
 struct ChartWheel: View {
     let options: [ChartWheelOption]
-    var hubTitle = "Choose a chart"
+    var hubTitle = L("Choose a chart")
     var hubSymbol = "chart.bar.xaxis"
     let onSelect: (String) -> Void
     let onCancel: () -> Void

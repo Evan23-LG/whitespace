@@ -13,7 +13,7 @@ final class TextBoxView: NSTextView {
     }
 
     override func keyDown(with event: NSEvent) {
-        if event.keyCode == 53 { onCommit?(); return }   // Escape commits
+        if event.keyCode == 53, !hasMarkedText() { onCommit?(); return }   // Escape commits
         super.keyDown(with: event)
     }
 }

@@ -211,6 +211,7 @@ struct MagicCrayon: View {
 /// Live status while the agent works: whiteboard-flavored phase verbs while it
 /// thinks, friendly tool names while it executes — rendered with the shimmer.
 struct BusyStatus: View {
+    @ObservedObject private var localization = Localization.shared
     let raw: String?
 
     private static let verbs = [
@@ -238,7 +239,7 @@ struct BusyStatus: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 2.6)) { ctx in
-            ShimmerText(text: label(for: ctx.date) + "…",
+            ShimmerText(text: L(label(for: ctx.date)) + "…",
                         font: .system(size: 12, weight: .semibold),
                         base: Self.purple, bright: Self.purpleBright)
         }
@@ -311,6 +312,7 @@ struct MarkdownText: View {
 /// Empty-field placeholder that types out a rotating prompt idea, holds, then
 /// erases it — a gentle nudge toward what the assistant can do.
 struct TypingPlaceholder: View {
+    @ObservedObject private var localization = Localization.shared
     private static let ideas = [
         "Ask the board…",
         "Draw a login flow diagram",
@@ -336,7 +338,7 @@ struct TypingPlaceholder: View {
     }
 
     private func tick() {
-        let full = Self.ideas[ideaIndex]
+        let full = L(Self.ideas[ideaIndex])
         if !erasing {
             if charIndex < full.count {
                 charIndex += 1
@@ -357,7 +359,7 @@ struct TypingPlaceholder: View {
         guard erasing else { return }
         if charIndex > 0 {
             charIndex -= 1
-            shown = String(Self.ideas[ideaIndex].prefix(charIndex))
+            shown = String(L(Self.ideas[ideaIndex]).prefix(charIndex))
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { eraseStep() }
         } else {
             erasing = false

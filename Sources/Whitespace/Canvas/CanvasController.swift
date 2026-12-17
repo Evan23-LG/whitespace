@@ -114,7 +114,7 @@ final class CanvasController: ObservableObject {
     var disconnectVaultAction: (() -> Void)?           // unbind the vault from this board
 
     /// Set by the canvas; invoked by the inspector to push style onto selection.
-    var applyStyleToSelection: (() -> Void)?
+    var applyStyleToSelection: ((_ changingFont: Bool) -> Void)?
     var undoAction: (() -> Void)?
     var redoAction: (() -> Void)?
     var deleteSelection: (() -> Void)?

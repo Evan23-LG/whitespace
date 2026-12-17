@@ -59,7 +59,13 @@ enum Export {
         let f = bounds.insetBy(dx: -pad, dy: -pad)
         // Embed the hand-drawn font so exported SVG/HTML renders it anywhere
         // (Excalifont is bundled, not installed system-wide).
-        let fontFace = Fonts.embeddedFontFaceCSS
+        var fontFace = Fonts.embeddedFontFaceCSS
+        if elements.contains(where: { e in
+            !e.isDeleted && e.type == "text" && (e.fontFamily == 1001 ||
+                ((e.fontFamily ?? 1) == 1 && e.text?.unicodeScalars.contains { $0.value >= 0x2E80 } == true))
+        }) {
+            fontFace += Fonts.embed("Xiaolai", file: "Xiaolai-Regular")
+        }
         let defs = fontFace.isEmpty ? "" : "<defs><style>\(fontFace)</style></defs>\n"
         var out = """
         <svg xmlns="http://www.w3.org/2000/svg" width="\(num(f.width))" height="\(num(f.height))" \

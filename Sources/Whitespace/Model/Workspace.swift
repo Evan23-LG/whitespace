@@ -113,7 +113,7 @@ enum Workspace {
         }
         // Migrate legacy desktop.excalidraw into the first board.
         let legacy = DocumentStore.load(from: DocumentStore.defaultURL)
-        return WorkspaceData(boards: [BoardDoc(name: "Board 1", elements: legacy)], current: 0)
+        return WorkspaceData(boards: [BoardDoc(name: "\(L("Board")) 1", elements: legacy)], current: 0)
     }
 
     static func save(_ ws: WorkspaceData) {
