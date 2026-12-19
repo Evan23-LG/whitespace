@@ -6,16 +6,9 @@
 
 [查看中文界面和操作指南](https://github.com/Evan23-LG/whitespace/blob/main/README.md) · [English](https://github.com/Evan23-LG/whitespace/blob/main/README.en.md) · [日本語](https://github.com/Evan23-LG/whitespace/blob/main/README.ja.md) · [한국어](https://github.com/Evan23-LG/whitespace/blob/main/README.ko.md)
 
-### 选一个安装包
+本分支仅提供源码，请参阅[本地构建说明](../README.md#build)。
 
-| 文件 | 字体 |
-| --- | --- |
-| `Whitespace-Xiaolai-0.1.0.dmg` | 推荐中英文混写。内置小赖字体和 Excalifont。 |
-| `Whitespace-Lite-0.1.0.dmg` | 内置 Excalifont，中日韩文字默认使用系统回退字体。可在应用内下载小赖字体。 |
-
-两版功能相同，均使用临时签名，未经 Apple 公证，macOS 可能阻止打开。用 `shasum -a 256 文件名.dmg` 核对同页的 `SHA256SUMS.txt`，再打开磁盘映像，将 Whitespace 拖到「应用程序」。
-
-**升级前**请退出应用，备份 `~/Library/Application Support/Whitespace/`。预览版和正式版共用原来的工作区。旧版保存白板时可能丢失日历内容。应用内「检查更新」仍连接上游 Sparkle，建议从本仓库的 Releases 获取本分支更新。
+**升级前**请退出应用，备份 `~/Library/Application Support/Whitespace/`。预览版和正式版共用原来的工作区。旧版保存白板时可能丢失日历内容。应用内「检查更新」仍连接上游 Sparkle，请更新本分支源码后重新构建。
 
 ### 在白板上安排一年
 
@@ -40,11 +33,11 @@
 
 This fork starts its own version series at v0.1.0, bringing Big Desktop Calendar into Whitespace.
 
-**Apple Silicon · macOS 14+**. Choose Xiaolai for bundled Chinese handwriting or Lite for a smaller download with optional Xiaolai installation. Both include Excalifont. These ad hoc signed builds are not notarized. Check your DMG against `SHA256SUMS.txt` before installing.
+**Apple Silicon · macOS 14+**. [Build this fork from source](../README.en.md#build).
 
 - Add a calendar from the toolbar. Double-click to edit notes and drag across dates to plan multi-day events. Hold Shift to preview a day. Esc hides the editing controls. Export as PNG to preserve the layout.
 - Customize eight themes, opacity, adaptive text contrast, upcoming events, countdowns, sticky notes, year progress and the activity heatmap.
 - Keep the original US stickers or select an Apple holiday feed for China mainland, the US, Japan or South Korea. Interface language changes leave holiday names intact. Public ICS subscriptions support all-day events and common yearly rules. Custom calendars share one URL per Mac. Cached holidays stay available offline.
 - Smoother zooming, more stable multilingual text entry and improved handwriting support.
 
-Quit and back up `~/Library/Application Support/Whitespace/` before upgrading. The preview and regular app share one workspace. Older builds may discard calendars on save. Sparkle still points upstream. Use this fork’s Releases for updates.
+Quit and back up `~/Library/Application Support/Whitespace/` before upgrading. The preview and regular app share one workspace. Older builds may discard calendars on save. Sparkle still points upstream. Update this fork’s source and rebuild locally.
