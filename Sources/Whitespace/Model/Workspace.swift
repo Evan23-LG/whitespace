@@ -88,11 +88,7 @@ struct WorkspaceData: Codable {
 
 enum Workspace {
     static var url: URL {
-        let dir = FileManager.default
-            .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Whitespace", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("workspace.json")
+        AppPaths.supportDir.appendingPathComponent("workspace.json")
     }
 
     /// Directory for generated/imported images (QR codes, drops), under the app support folder.

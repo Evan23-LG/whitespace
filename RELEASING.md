@@ -1,3 +1,22 @@
+# Whitespace v0.1.0 发布指南
+
+本分支由维护者手动发布。工作流只创建草稿，使用临时签名，不调用上游的签名或 Sparkle 发布脚本。
+
+1. 打开 [Actions](https://github.com/Evan23-LG/whitespace/actions)，如果页面提示工作流尚未启用，先启用。
+2. 检查 [更新说明](docs/RELEASE-0.1.0.md) 和 [工作流](.github/workflows/calendar-release.yml)。将这两份文件与应用改动一起提交并推送到本仓库的 `main`。推送包含其中任一文件的变更时会触发工作流。
+3. 在 Actions 查看 **Prepare Whitespace v0.1.0 draft**。它在 Apple Silicon 上运行测试、打包两份 DMG 并生成校验文件。成功后会为触发此次构建的提交创建草稿。如果错过触发或构建失败，修复后在该工作流选择 **Run workflow**，选择 `main` 重试。
+4. 在 [Releases](https://github.com/Evan23-LG/whitespace/releases) 打开草稿，核对目标提交、版本说明、两个安装包和 SHA256SUMS.txt。下载三个附件到同一目录，运行 `shasum -a 256 -c SHA256SUMS.txt`，试装并确认后手动点击 **Publish release**。
+
+已有同版本草稿或正式发布时，工作流会跳过，不会覆盖手工编辑。再次推送代码不会更新已有草稿的附件。若需重新打包，先核对并保存草稿中的手动修改，再处理旧草稿。
+
+本地可在装有 Xcode 26 的 Apple Silicon Mac 上运行 `swift test` 和 `./scripts/package-localized.sh`。产物位于 `releases/v0.1.0/`，无需提交。校验值以对应构建为准。
+
+---
+
+# 上游发布流程存档 · Upstream reference only
+
+以下为原作者的发布环境，仅供参考。上游签名身份、密钥和更新源不属于本分支。
+
 # Releasing Whitespace
 
 Whitespace ships as a Developer ID–signed `.dmg` with a drag-to-Applications

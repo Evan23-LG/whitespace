@@ -2,9 +2,15 @@ import AppKit
 import Carbon.HIToolbox
 import Combine
 import UniformTypeIdentifiers
+import Sparkle
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+
+    /// Sparkle auto-updater. Started at launch; checks the appcast feed
+    /// (SUFeedURL in Info.plist) and installs Developer ID-signed updates.
+    private let updaterController = SPUStandardUpdaterController(
+        startingUpdater: !AppPaths.isDemoBuild, updaterDelegate: nil, userDriverDelegate: nil)
 
     private var window: DesktopWindow!
     private var canvas: CanvasView!
@@ -140,7 +146,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return false
     }
 
-    /// Runs on ANY exit path — relaunch, logout, shutdown — not just the
+    /// Runs on ANY exit path — Sparkle relaunch, logout, shutdown — not just the
     /// menu-bar Quit. Flushes the pending autosave debounce and the style
     /// debounce, and terminates kernel child processes cleanly.
     func applicationWillTerminate(_ notification: Notification) {
@@ -167,8 +173,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // First session only: run as a REGULAR app so a Dock icon appears and
         // launching visibly does something. Every later launch is the normal
-        // Dock-less menu-bar app.
-        if !Settings.hasLaunchedBefore {
+        // Dock-less menu-bar app. The demo build always stays visible.
+        if AppPaths.isDemoBuild {
+            Settings.hasLaunchedBefore = true
+            firstSessionDock = true
+            NSApp.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
+        } else if !Settings.hasLaunchedBefore {
             Settings.hasLaunchedBefore = true
             firstSessionDock = true
             NSApp.setActivationPolicy(.regular)
@@ -224,6 +235,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.insertImageAction = { [weak self] in self?.insertImage() }
         controller.insertCellAction = { [weak self] lang in self?.canvas.insertCell(language: lang) }
         controller.insertTestCellAction = { [weak self] in self?.canvas.insertTestCell() }
+        controller.insertCalendarAction = { [weak self] preset in self?.canvas.insertCalendar(preset: preset) }
         controller.exportNotebookAction = { [weak self] in self?.export(.ipynb) }
         controller.openNotebookAction = { [weak self] in self?.openNotebook() }
         controller.runGraphAction = { [weak self] in self?.canvas.runGraph() }
@@ -412,10 +424,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             onConnectVault: { [weak self] in self?.connectVault() },
             onInsertVaultNote: { [weak self] in self?.insertVaultNote() },
             onManageMCP: { [weak self] in self?.manageMCP() },
-            onCheckForUpdates: {
-                // Each fork edition must stay on its own release track.
-                NSWorkspace.shared.open(URL(string: "https://github.com/Evan23-LG/whitespace/releases/latest")!)
-            }
+            onCheckForUpdates: { [weak self] in self?.updaterController.checkForUpdates(nil) }
         )
 
         registerHotKeys()
@@ -440,8 +449,75 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         restoreCamera(currentBoard)   // reopen the last tab where you left it
         syncAINotesVault()            // AI reads the active board's vault
-        seedWelcomeIfNeeded()
-        promptLaunchAtLoginIfNeeded()
+        if ProcessInfo.processInfo.environment["WS_DEMO"] == "1" {
+            seedCalendarDemo()
+        } else if !AppPaths.isDemoBuild {
+            seedWelcomeIfNeeded()
+            promptLaunchAtLoginIfNeeded()
+        }
+
+        // Dev self-check: open the calendar settings panel shortly after launch.
+        if ProcessInfo.processInfo.environment["WS_OPEN_SETTINGS"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                NotificationCenter.default.post(name: .bigCalendarOpenSettings, object: SettingsTab.general.rawValue)
+            }
+        }
+
+        // Dev diagnostic: `WS_DIAG=<file>` writes footprint + CPU for the first
+        // 9 s (launch + first snapshot render) and the following 9 s (idle).
+        if let diag = ProcessInfo.processInfo.environment["WS_DIAG"], !diag.isEmpty {
+            let cpu0 = ProcessMetrics.cpuSeconds()
+            let fp0 = ProcessMetrics.footprintMB()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 9) {
+                let cpu1 = ProcessMetrics.cpuSeconds(), fp1 = ProcessMetrics.footprintMB()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 9) {
+                    let cpu2 = ProcessMetrics.cpuSeconds(), fp2 = ProcessMetrics.footprintMB()
+                    let text = String(format: "start: %.1f MB\n0-9s (launch+render): footprint %.1f MB, cpu %.3f s (%.1f%%)\n9-18s (idle): footprint %.1f MB, cpu %.3f s (%.1f%%)\n",
+                                      fp0, fp1, cpu1 - cpu0, (cpu1 - cpu0) / 9 * 100,
+                                      fp2, cpu2 - cpu1, (cpu2 - cpu1) / 9 * 100)
+                    try? text.write(toFile: diag, atomically: true, encoding: .utf8)
+                }
+            }
+        }
+    }
+
+    /// Demo build only: first launch on an empty board drops a calendar widget
+    /// (the original Big Desktop Calendar) with sample content, plus a headline,
+    /// so the component is visible at once.
+    private func seedCalendarDemo() {
+        guard scene.elements.isEmpty else { return }
+        let screen = window.frame
+        let cardW = min(1120, screen.width - 160)
+        let cardH = cardW * 880 / 1400
+        let x = (screen.width - cardW) / 2
+        let y = (screen.height - cardH) / 2 + 22
+
+        var els: [Element] = []
+        els.append(Element(type: "text", x: x, y: y - 62, width: cardW, height: 40,
+                           strokeColor: "#1e1e1e", opacity: 100,
+                           text: L("Plan the week, see the year"),
+                           fontSize: 30, fontFamily: 1, textAlign: "left", verticalAlign: "top"))
+        els.append(Element(type: "text", x: x, y: y - 26, width: cardW, height: 24,
+                           strokeColor: "#868e96", opacity: 100,
+                           text: L("Double-click the calendar to edit it"),
+                           fontSize: 14, fontFamily: 1, textAlign: "left", verticalAlign: "top"))
+        var cal = Element(type: "calendar", x: x, y: y, width: cardW, height: cardH)
+        cal.calendarData = CalendarPayload.demo().jsonString()
+        els.append(cal)
+
+        scene.load(els)
+        boards[0].elements = els
+        canvas.boardDidChange()
+        saveNow()
+
+        // Demo self-check: WS_OPEN_EDITOR=1 opens the live calendar window right
+        // away (what a double-click does), so the demo can be verified head-on.
+        if ProcessInfo.processInfo.environment["WS_OPEN_EDITOR"] == "1" {
+            let id = cal.id
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+                self?.canvas.editCalendar(id)
+            }
+        }
     }
 
     /// First run only: seed a hand-drawn welcome board — onboarding made of
@@ -467,10 +543,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         saveNow()
     }
 
-    /// First launch only: offer to open Whitespace automatically at login.
+    /// First launch only: offer to open Whitespace automatically at login,
+    /// then to keep itself updated automatically (in that order).
     private func promptLaunchAtLoginIfNeeded() {
-        guard !Settings.askedLaunchAtLogin, !LoginItem.isEnabled else { return }
+        let needLogin = !Settings.askedLaunchAtLogin && !LoginItem.isEnabled
+        let needUpdates = !Settings.askedAutoUpdates
+        guard needLogin || needUpdates else { return }
         Settings.askedLaunchAtLogin = true
+        Settings.askedAutoUpdates = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
             // The canvas sits on the desktop layer, so a plain modal can hide
             // behind the active app. Briefly become a regular app so the prompts
@@ -478,14 +558,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // this is the first session, which keeps its Dock icon throughout.
             NSApp.setActivationPolicy(.regular)
             NSApp.activate(ignoringOtherApps: true)
-            let alert = NSAlert()
-            alert.messageText = L("Open Whitespace at login?")
-            alert.informativeText = L("Whitespace lives in your menu bar and on the desktop. Launch it automatically each time you log in? You can change this anytime from the menu-bar menu.")
-            alert.addButton(withTitle: L("Open at Login"))
-            alert.addButton(withTitle: L("Not Now"))
-            if alert.runModal() == .alertFirstButtonReturn {
-                LoginItem.setEnabled(true)
-                self.menuBar.refreshLoginItem()
+            if needLogin {
+                let alert = NSAlert()
+                alert.messageText = L("Open Whitespace at login?")
+                alert.informativeText = L("Whitespace lives in your menu bar and on the desktop. Launch it automatically each time you log in? You can change this anytime from the menu-bar menu.")
+                alert.addButton(withTitle: L("Open at Login"))
+                alert.addButton(withTitle: L("Not Now"))
+                if alert.runModal() == .alertFirstButtonReturn {
+                    LoginItem.setEnabled(true)
+                    self.menuBar.refreshLoginItem()
+                }
+            }
+            if needUpdates {
+                let alert = NSAlert()
+                alert.messageText = L("Keep Whitespace up to date automatically?")
+                alert.informativeText = L("New versions download in the background and install on relaunch — no interruptions. You can change this anytime from the menu-bar menu.")
+                alert.addButton(withTitle: L("Enable Auto-Updates"))
+                alert.addButton(withTitle: L("Not Now"))
+                let updater = self.updaterController.updater
+                if alert.runModal() == .alertFirstButtonReturn {
+                    updater.automaticallyChecksForUpdates = true
+                    updater.automaticallyDownloadsUpdates = true
+                } else {
+                    // Answered here — Sparkle shouldn't re-ask with its own
+                    // permission dialog later.
+                    updater.automaticallyChecksForUpdates = false
+                }
             }
             if !self.firstSessionDock { NSApp.setActivationPolicy(.accessory) }
         }

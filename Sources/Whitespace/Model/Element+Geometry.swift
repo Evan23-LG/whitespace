@@ -47,6 +47,21 @@ extension Element {
         return rect
     }
 
+    /// Scene point → element-local point (rotation undone, origin at the
+    /// element's top-left). Calendar widgets use it to resolve which day a
+    /// click landed on.
+    func localPoint(from rawPoint: CGPoint) -> CGPoint {
+        var p = rawPoint
+        if abs(angle) > 0.0001 {
+            let bb = boundingRect
+            let c = CGPoint(x: bb.midX, y: bb.midY)
+            let s = sin(-angle), co = cos(-angle)
+            let dx = rawPoint.x - c.x, dy = rawPoint.y - c.y
+            p = CGPoint(x: c.x + dx * co - dy * s, y: c.y + dx * s + dy * co)
+        }
+        return CGPoint(x: p.x - x, y: p.y - y)
+    }
+
     /// Hit test in scene space, with tolerance for thin strokes/lines.
     func hitTest(_ rawPoint: CGPoint, tolerance: CGFloat = 8) -> Bool {
         // Map the point into the element's unrotated frame.
@@ -63,7 +78,7 @@ extension Element {
         let box = boundingRect.insetBy(dx: -tolerance, dy: -tolerance)
         guard box.contains(p) else { return false }
         switch type {
-        case "rectangle", "diamond", "text", "image", "frame":
+        case "rectangle", "diamond", "text", "image", "frame", "calendar":
             // Filled/box-like: bounding box hit is good enough.
             return true
         case "ellipse":

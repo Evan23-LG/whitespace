@@ -55,11 +55,7 @@ struct LoadedDocument {
 
 enum DocumentStore {
     static var defaultURL: URL {
-        let dir = FileManager.default
-            .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Whitespace", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("desktop.excalidraw")
+        AppPaths.supportDir.appendingPathComponent("desktop.excalidraw")
     }
 
     /// Convenience for callers that only need the elements (legacy autosave

@@ -12,13 +12,26 @@ esac
 swift build -c release
 
 APP="Whitespace.app"
+BUNDLE_ID="com.zachpowers.whitespace"
+if [ "${WS_CALENDAR_PREVIEW:-0}" = 1 ]; then
+    APP="Whitespace Calendar Preview.app"
+    BUNDLE_ID="com.zachpowers.whitespace.calendarpreview"
+fi
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 cp .build/release/Whitespace "$APP/Contents/MacOS/Whitespace"
 
+# Keep both editions on the upstream Sparkle channel.
+FWSRC=".build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
+mkdir -p "$APP/Contents/Frameworks"
+ditto "$FWSRC" "$APP/Contents/Frameworks/Sparkle.framework"
+if ! otool -l "$APP/Contents/MacOS/Whitespace" | grep -q 'path @executable_path/../Frameworks '; then
+    install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/MacOS/Whitespace"
+fi
+
 # Bundled resources (hand-drawn Excalifont for exact Excalidraw text metrics).
-[ -f Resources/Excalifont.ttf ] && cp Resources/Excalifont.ttf "$APP/Contents/Resources/"
+cp Resources/Excalifont.ttf "$APP/Contents/Resources/"
 cp Resources/Translations.json LICENSE THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/"
 if [ "$EDITION" = bundled ]; then
     cp Resources/Xiaolai-Regular.ttf Resources/Xiaolai-OFL.txt "$APP/Contents/Resources/"
@@ -40,8 +53,11 @@ if [ -f AppIcon.png ]; then
     ICON_PLIST="    <key>CFBundleIconFile</key>        <string>AppIcon</string>"
 fi
 
-WS_VERSION="${WS_VERSION:-0.7.1}"
+WS_VERSION="${WS_VERSION:-0.1.0}"
 WS_BUILD="${WS_BUILD:-8}"
+# Auto-update feed + Sparkle public key (private key lives in the login Keychain).
+SU_FEED="${SU_FEED:-https://raw.githubusercontent.com/zpphxd/whitespace/main/appcast.xml}"
+SU_PUBKEY="NoBaHIsyf2s3IFodl6O06TMR5uyyuR6qQo3KutcVFyA="
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -50,14 +66,18 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <dict>
     <key>CFBundleName</key>            <string>Whitespace</string>
     <key>CFBundleDisplayName</key>     <string>Whitespace</string>
-    <key>CFBundleIdentifier</key>      <string>com.zachpowers.whitespace</string>
+    <key>CFBundleIdentifier</key>      <string>${BUNDLE_ID}</string>
     <key>CFBundleVersion</key>         <string>${WS_BUILD}</string>
     <key>CFBundleShortVersionString</key><string>${WS_VERSION}</string>
     <key>CFBundlePackageType</key>     <string>APPL</string>
     <key>CFBundleExecutable</key>      <string>Whitespace</string>
-    <key>LSMinimumSystemVersion</key>  <string>13.0</string>
+    <key>LSMinimumSystemVersion</key>  <string>14.0</string>
     <key>LSUIElement</key>             <true/>
     <key>NSHighResolutionCapable</key> <true/>
+    <key>SUFeedURL</key>               <string>${SU_FEED}</string>
+    <key>SUPublicEDKey</key>          <string>${SU_PUBKEY}</string>
+    <key>SUEnableAutomaticChecks</key> <true/>
+    <key>SUScheduledCheckInterval</key><integer>86400</integer>
     <key>WhitespaceEdition</key>        <string>${EDITION}</string>
 ${ICON_PLIST}
 </dict>
@@ -66,9 +86,9 @@ PLIST
 
 # Never assume access to the upstream developer's signing identity.
 if [ -n "${DEVID:-}" ]; then
-    codesign --force --options runtime --sign "$DEVID" "$APP"
+    codesign --force --deep --options runtime --sign "$DEVID" "$APP"
 else
-    codesign --force --sign - "$APP"
+    codesign --force --deep --sign - "$APP"
 fi
 codesign --verify --deep --strict "$APP"
 echo "Built $APP ($EDITION)"

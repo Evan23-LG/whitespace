@@ -6,7 +6,7 @@ import AppKit
 /// pipes. Saves a real `.excalidraw` (openable/runnable in Whitespace) and a
 /// PNG preview. Dev harness: `--build-arch <dir>`.
 enum ShowcaseBoard {
-    static func buildAndSave(to dir: String) {
+    @MainActor static func buildAndSave(to dir: String) {
         let els = elements()
         let url = URL(fileURLWithPath: dir).appendingPathComponent("Live-Architecture.excalidraw")
         DocumentStore.save(els, to: url)

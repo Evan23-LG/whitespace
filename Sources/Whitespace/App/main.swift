@@ -15,6 +15,13 @@ if CommandLine.arguments.contains("--login-test") {
 // harness flags below render too, so this must come first).
 Fonts.registerBundled()
 
+// Dev harness: print how this binary resolved its bundle identity and data dir.
+if CommandLine.arguments.contains("--print-env") {
+    let info = "bundleID=\(Bundle.main.bundleIdentifier ?? "nil") isDemoBuild=\(AppPaths.isDemoBuild) supportDir=\(AppPaths.supportDir.path) keychain=\(KeychainStore.service)\n"
+    FileHandle.standardError.write(Data(info.utf8))
+    exit(0)
+}
+
 // Dev harness: `--render-sample <path>` renders rough shapes to a PNG and exits.
 if let idx = CommandLine.arguments.firstIndex(of: "--render-sample"),
    idx + 1 < CommandLine.arguments.count {
@@ -29,6 +36,11 @@ if let idx = CommandLine.arguments.firstIndex(of: "--render-scene"),
 if let idx = CommandLine.arguments.firstIndex(of: "--render-stencils"),
    idx + 1 < CommandLine.arguments.count {
     StencilSheet.run(to: CommandLine.arguments[idx + 1])
+    exit(0)
+}
+if let idx = CommandLine.arguments.firstIndex(of: "--render-calendar"),
+   idx + 1 < CommandLine.arguments.count {
+    CalendarSample.run(to: CommandLine.arguments[idx + 1])
     exit(0)
 }
 // Excalidraw compatibility gate: open a fixture through the real load path,
@@ -170,7 +182,11 @@ if let idx = CommandLine.arguments.firstIndex(of: "--build-demo"),
 // instance is already running, hand off to it and exit.
 if let bundleID = Bundle.main.bundleIdentifier {
     let mine = ProcessInfo.processInfo.processIdentifier
-    let others = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+    // The two editions now share workspace.json and must not overwrite each
+    // other's autosaves.
+    let sharedIDs = [AppPaths.mainBundleID, AppPaths.demoBundleID]
+    let ids = sharedIDs.contains(bundleID) ? sharedIDs : [bundleID]
+    let others = ids.flatMap { NSRunningApplication.runningApplications(withBundleIdentifier: $0) }
         .filter { $0.processIdentifier != mine }
     if let existing = others.first {
         existing.activate(options: [.activateAllWindows])

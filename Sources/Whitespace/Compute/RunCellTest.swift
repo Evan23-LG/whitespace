@@ -4,7 +4,7 @@ import AppKit
 /// and print the captured output. `--run-cell-test <dir>`. Verifies both the
 /// execution engine and the cell rendering without needing the live UI.
 enum RunCellTest {
-    static func run(to dir: String) {
+    @MainActor static func run(to dir: String) {
         let snippets: [(String, String)] = [
             ("shell", "echo \"hello from the shell\"\nuname -m"),
             ("python", "import math\nprint('pi =', round(math.pi, 4))\nprint([x*x for x in range(5)])"),

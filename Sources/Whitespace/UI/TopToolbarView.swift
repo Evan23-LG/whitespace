@@ -75,6 +75,13 @@ struct TopToolbarView: View {
             .fixedSize()
             .help(L("Insert a code cell"))
 
+            Button { controller.insertCalendarAction?("") } label: {
+                Image(systemName: "calendar").frame(width: 30, height: 32)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .help(L("Insert a calendar (Big Desktop Calendar)"))
+
             Menu {
                 Button { controller.tool = .frame } label: { Label(Tool.frame.label, systemImage: Tool.frame.symbol) }
                 Button { controller.tool = .laser } label: { Label(Tool.laser.label, systemImage: Tool.laser.symbol) }

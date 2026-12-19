@@ -8,7 +8,7 @@ import AppKit
 /// (openable + runnable in Whitespace) plus a PNG preview.
 /// Dev harness: `--build-demo <dir>`.
 enum DemoBoard {
-    static func buildAndSave(to dir: String) {
+    @MainActor static func buildAndSave(to dir: String) {
         let els = elements()
         let base = URL(fileURLWithPath: dir)
         let doc = base.appendingPathComponent("Whitespace-Tour.excalidraw")

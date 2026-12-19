@@ -23,8 +23,9 @@ final class ElementRenderer {
     /// Ids of cell elements in the scene being drawn (so arrows can tell when
     /// they connect two cells and should render as a live pipe).
     private var cellIds: Set<String> = []
-
-    func invalidate(_ id: String) { cache.removeValue(forKey: id); freehandCache.removeValue(forKey: id) }
+    func invalidate(_ id: String) {
+        cache.removeValue(forKey: id); freehandCache.removeValue(forKey: id)
+    }
     func invalidateAll() {
         cache.removeAll(); freehandCache.removeAll()
         imageCache.removeAll()   // re-read linked images (file may have changed on disk)
@@ -100,6 +101,8 @@ final class ElementRenderer {
             drawFrame(e, opacity: opacity, in: ctx)
         case "cell":
             drawCell(e, opacity: opacity, in: ctx)
+        case "calendar":
+            drawCalendar(e, opacity: opacity, in: ctx)
         case "freedraw":
             drawFreehand(e, color: stroke, opacity: opacity, in: ctx)
         default:
@@ -429,6 +432,41 @@ final class ElementRenderer {
             CTLineDraw(line, ctx)
             y += lineH
         }
+        ctx.restoreGState()
+    }
+
+    // MARK: Calendar widget
+
+    // Export supplies a synchronous render against the pixels already drawn.
+    var calendarImage: ((Element, CGContext) -> CGImage?)?
+
+
+    /// A calendar element draws the cached snapshot of the original Big Desktop
+    /// Calendar (`CalendarSnapshotStore` renders it off-screen from
+    /// `CalendarRootView`; the editor window hosts the same view live).
+    private func drawCalendar(_ e: Element, opacity: CGFloat, in ctx: CGContext) {
+        let r = e.rect
+        guard r.width > 16, r.height > 16 else { return }
+
+        ctx.saveGState()
+        ctx.setAlpha(opacity)
+        guard let cg = calendarImage?(e, ctx) ?? CalendarSnapshotStore.shared.image(for: e.id),
+              cg.width > 0, cg.height > 0 else {
+            // Snapshot not ready yet (just inserted / just edited): quiet card.
+            let card = CGPath(roundedRect: r, cornerWidth: 16, cornerHeight: 16, transform: nil)
+            ctx.addPath(card); ctx.setFillColor(NSColor(hex: 0xFBFAF5).cgColor); ctx.fillPath()
+            ctx.addPath(card); ctx.setStrokeColor(NSColor(hex: 0xE3DDD0).cgColor); ctx.setLineWidth(1); ctx.strokePath()
+            ctx.restoreGState()
+            return
+        }
+        // Aspect-fit the snapshot inside the element box.
+        let iw = CGFloat(cg.width), ih = CGFloat(cg.height)
+        let k = min(r.width / iw, r.height / ih)
+        let w = iw * k, h = ih * k
+        let x = r.midX - w / 2, y = r.midY - h / 2
+        ctx.translateBy(x: x, y: y + h)
+        ctx.scaleBy(x: 1, y: -1)
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
         ctx.restoreGState()
     }
 

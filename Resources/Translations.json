@@ -2058,5 +2058,840 @@
     "zh-Hans": "分组 %@",
     "ja": "グループ %@",
     "ko": "그룹 %@"
+  },
+  "Insert a calendar (Big Desktop Calendar)": {
+    "zh-Hans": "插入年历",
+    "ja": "年間カレンダーを挿入",
+    "ko": "연간 달력 삽입"
+  },
+  "Edit Calendar…": {
+    "zh-Hans": "编辑日历…",
+    "ja": "カレンダーを編集…",
+    "ko": "달력 편집…"
+  },
+  "Calendar Settings…": {
+    "zh-Hans": "日历设置…",
+    "ja": "カレンダー設定…",
+    "ko": "달력 설정…"
+  },
+  "Calendar Look": {
+    "zh-Hans": "日历外观",
+    "ja": "カレンダーの外観",
+    "ko": "달력 모양"
+  },
+  "Transparent Background": {
+    "zh-Hans": "透明背景",
+    "ja": "背景を透明にする",
+    "ko": "투명 배경"
+  },
+  "Editing calendar in place — click outside or press Esc to finish": {
+    "zh-Hans": "正在编辑日历，点击外部或按 Esc 完成",
+    "ja": "編集中。外側をクリックするか Esc で終了",
+    "ko": "편집 중 · 바깥을 클릭하거나 Esc로 완료"
+  },
+  "Big Desktop Calendar Settings": {
+    "zh-Hans": "年历设置",
+    "ja": "年間カレンダー設定",
+    "ko": "연간 달력 설정"
+  },
+  "Look": {
+    "zh-Hans": "外观",
+    "ja": "外観",
+    "ko": "모양"
+  },
+  "Calendar": {
+    "zh-Hans": "日历",
+    "ja": "カレンダー",
+    "ko": "달력"
+  },
+  "THE BIG DESKTOP CALENDAR": {
+    "zh-Hans": "年度计划",
+    "ja": "年間計画",
+    "ko": "연간 계획"
+  },
+  "Big wall calendar": {
+    "zh-Hans": "蓝色挂历",
+    "ja": "青の壁掛け",
+    "ko": "파란 벽걸이"
+  },
+  "Big wall · Neutral": {
+    "zh-Hans": "原色挂历",
+    "ja": "ナチュラル",
+    "ko": "내추럴 벽걸이"
+  },
+  "Big wall · Gray": {
+    "zh-Hans": "灰色挂历",
+    "ja": "グレー",
+    "ko": "회색 벽걸이"
+  },
+  "Big wall · Pink": {
+    "zh-Hans": "粉色挂历",
+    "ja": "ピンク",
+    "ko": "분홍 벽걸이"
+  },
+  "Paper planner": {
+    "zh-Hans": "纸质手账",
+    "ja": "紙の手帳",
+    "ko": "종이 플래너"
+  },
+  "Midnight glass": {
+    "zh-Hans": "午夜玻璃",
+    "ja": "夜のガラス",
+    "ko": "미드나잇 글라스"
+  },
+  "Swiss grid": {
+    "zh-Hans": "瑞士网格",
+    "ja": "スイスグリッド",
+    "ko": "스위스 그리드"
+  },
+  "Wallpaper tinted": {
+    "zh-Hans": "壁纸取色",
+    "ja": "壁紙の色",
+    "ko": "배경화면 색상"
+  },
+  "Background opacity": {
+    "zh-Hans": "背景不透明度",
+    "ja": "背景の不透明度",
+    "ko": "배경 불투명도"
+  },
+  "Solid": {
+    "zh-Hans": "不透明",
+    "ja": "不透明",
+    "ko": "불투명"
+  },
+  "Half": {
+    "zh-Hans": "半透明",
+    "ja": "半透明",
+    "ko": "반투명"
+  },
+  "Ghost": {
+    "zh-Hans": "透明",
+    "ja": "透明",
+    "ko": "투명"
+  },
+  "Text contrast": {
+    "zh-Hans": "文字对比度",
+    "ja": "文字のコントラスト",
+    "ko": "텍스트 대비"
+  },
+  "Auto": {
+    "zh-Hans": "自动",
+    "ja": "自動",
+    "ko": "자동"
+  },
+  "Dark ink": {
+    "zh-Hans": "深色字",
+    "ja": "濃い文字",
+    "ko": "어두운 글자"
+  },
+  "Light ink": {
+    "zh-Hans": "浅色字",
+    "ja": "明るい文字",
+    "ko": "밝은 글자"
+  },
+  "Next 7 days panel": {
+    "zh-Hans": "未来七天侧栏",
+    "ja": "今後7日間のパネル",
+    "ko": "향후 7일 패널"
+  },
+  "Sticky notes": {
+    "zh-Hans": "便利贴",
+    "ja": "付箋",
+    "ko": "메모지"
+  },
+  "Holiday stickers": {
+    "zh-Hans": "节日贴纸",
+    "ja": "祝日のシール",
+    "ko": "공휴일 스티커"
+  },
+  "Countdowns": {
+    "zh-Hans": "倒计时",
+    "ja": "カウントダウン",
+    "ko": "카운트다운"
+  },
+  "Year progress": {
+    "zh-Hans": "年度进度",
+    "ja": "今年の進捗",
+    "ko": "연간 진행률"
+  },
+  "Cross off past days": {
+    "zh-Hans": "划掉过去的日期",
+    "ja": "過ぎた日を消す",
+    "ko": "지난 날짜 지우기"
+  },
+  "Line up weekends in columns": {
+    "zh-Hans": "按星期对齐",
+    "ja": "曜日ごとに揃える",
+    "ko": "요일별 정렬"
+  },
+  "Busy heatmap": {
+    "zh-Hans": "忙碌热力图",
+    "ja": "予定のヒートマップ",
+    "ko": "일정 히트맵"
+  },
+  "Year": {
+    "zh-Hans": "年份",
+    "ja": "年",
+    "ko": "연도"
+  },
+  "Go to Today": {
+    "zh-Hans": "回到今天",
+    "ja": "今日に戻る",
+    "ko": "오늘로 이동"
+  },
+  "Today": {
+    "zh-Hans": "今天",
+    "ja": "今日",
+    "ko": "오늘"
+  },
+  "Tomorrow": {
+    "zh-Hans": "明天",
+    "ja": "明日",
+    "ko": "내일"
+  },
+  "Next 7 days": {
+    "zh-Hans": "未来七天",
+    "ja": "今後7日間",
+    "ko": "향후 7일"
+  },
+  "Nothing planned": {
+    "zh-Hans": "暂无安排",
+    "ja": "予定なし",
+    "ko": "일정 없음"
+  },
+  "Desktop": {
+    "zh-Hans": "桌面",
+    "ja": "デスクトップ",
+    "ko": "데스크톱"
+  },
+  "Search the year": {
+    "zh-Hans": "搜索全年",
+    "ja": "年間を検索",
+    "ko": "연간 검색"
+  },
+  "All stickers": {
+    "zh-Hans": "全部贴纸",
+    "ja": "全シール",
+    "ko": "모든 스티커"
+  },
+  "Sticky": {
+    "zh-Hans": "便利贴",
+    "ja": "付箋",
+    "ko": "메모"
+  },
+  "New color": {
+    "zh-Hans": "新颜色",
+    "ja": "新しい色",
+    "ko": "새 색상"
+  },
+  "Sticker kit": {
+    "zh-Hans": "贴纸集",
+    "ja": "シールセット",
+    "ko": "스티커 모음"
+  },
+  "drag anything onto a day": {
+    "zh-Hans": "拖到任意日期",
+    "ja": "日付にドラッグ",
+    "ko": "날짜로 드래그"
+  },
+  "Put this year's holidays on the calendar for me": {
+    "zh-Hans": "显示今年的节日",
+    "ja": "今年の祝日を表示",
+    "ko": "올해 공휴일 표시"
+  },
+  "Switch the look": {
+    "zh-Hans": "切换外观",
+    "ja": "外観を変更",
+    "ko": "모양 변경"
+  },
+  "Settings (or right-click anywhere)": {
+    "zh-Hans": "设置（或右键点击）",
+    "ja": "設定（右クリック）",
+    "ko": "설정 (우클릭)"
+  },
+  "More in Settings…": {
+    "zh-Hans": "更多设置…",
+    "ja": "その他の設定…",
+    "ko": "추가 설정…"
+  },
+  "Write anything for this day…": {
+    "zh-Hans": "写下今天的想法…",
+    "ja": "この日のメモ…",
+    "ko": "오늘의 메모…"
+  },
+  "New event": {
+    "zh-Hans": "新建日程",
+    "ja": "新しい予定",
+    "ko": "새 일정"
+  },
+  "Edit event": {
+    "zh-Hans": "编辑日程",
+    "ja": "予定を編集",
+    "ko": "일정 편집"
+  },
+  "Event": {
+    "zh-Hans": "日程",
+    "ja": "予定",
+    "ko": "일정"
+  },
+  "What's happening?": {
+    "zh-Hans": "有什么安排？",
+    "ja": "予定を入力",
+    "ko": "일정 입력"
+  },
+  "Starts": {
+    "zh-Hans": "开始",
+    "ja": "開始",
+    "ko": "시작"
+  },
+  "Ends": {
+    "zh-Hans": "结束",
+    "ja": "終了",
+    "ko": "종료"
+  },
+  "Big Desktop Calendar only": {
+    "zh-Hans": "仅此日历",
+    "ja": "このカレンダーのみ",
+    "ko": "이 달력만"
+  },
+  "Block out days": {
+    "zh-Hans": "划定日期范围",
+    "ja": "期間を指定",
+    "ko": "기간 지정"
+  },
+  "Edit sticker": {
+    "zh-Hans": "编辑贴纸",
+    "ja": "シールを編集",
+    "ko": "스티커 편집"
+  },
+  "Add a time": {
+    "zh-Hans": "添加时间",
+    "ja": "時刻を追加",
+    "ko": "시간 추가"
+  },
+  "Make it all day": {
+    "zh-Hans": "设为全天",
+    "ja": "終日にする",
+    "ko": "종일로 설정"
+  },
+  "Add a location": {
+    "zh-Hans": "添加地点",
+    "ja": "場所を追加",
+    "ko": "장소 추가"
+  },
+  "Add notes": {
+    "zh-Hans": "添加备注",
+    "ja": "メモを追加",
+    "ko": "메모 추가"
+  },
+  "Count down to this": {
+    "zh-Hans": "设为倒计时",
+    "ja": "カウントダウン",
+    "ko": "카운트다운 설정"
+  },
+  "Close": {
+    "zh-Hans": "关闭",
+    "ja": "閉じる",
+    "ko": "닫기"
+  },
+  "COUNTDOWNS": {
+    "zh-Hans": "倒计时",
+    "ja": "カウントダウン",
+    "ko": "카운트다운"
+  },
+  "PLAN YOUR YEAR": {
+    "zh-Hans": "年度规划",
+    "ja": "年間計画",
+    "ko": "연간 계획"
+  },
+  "One big challenge, six days off your routine, and four habits to build.": {
+    "zh-Hans": "一项挑战，六次小冒险，四个新习惯。",
+    "ja": "挑戦1つ、小さな冒険6回、新しい習慣4つ。",
+    "ko": "도전 하나, 작은 모험 여섯 번, 새 습관 네 가지."
+  },
+  "1  MISOGI": {
+    "zh-Hans": "1 项挑战",
+    "ja": "1つの挑戦",
+    "ko": "도전 1개"
+  },
+  "6  MINI ADVENTURES": {
+    "zh-Hans": "6 次小冒险",
+    "ja": "6つの小さな冒険",
+    "ko": "작은 모험 6개"
+  },
+  "4  HABITS": {
+    "zh-Hans": "4 个习惯",
+    "ja": "4つの習慣",
+    "ko": "습관 4개"
+  },
+  "Pick the day": {
+    "zh-Hans": "选择日期",
+    "ja": "日付を選択",
+    "ko": "날짜 선택"
+  },
+  "Click a day to write on it": {
+    "zh-Hans": "点击日期写备注",
+    "ja": "日付をクリックしてメモ",
+    "ko": "날짜를 클릭해 메모 작성"
+  },
+  "Drag across days to block them out": {
+    "zh-Hans": "横拖选择多天",
+    "ja": "ドラッグして期間を指定",
+    "ko": "드래그로 기간 선택"
+  },
+  "Hold Shift over a day to peek at it": {
+    "zh-Hans": "按住 Shift 悬停预览",
+    "ja": "Shift を押して日付をプレビュー",
+    "ko": "Shift를 눌러 날짜 미리보기"
+  },
+  "Drag a sticker from the kit onto any day": {
+    "zh-Hans": "拖动贴纸到日期上",
+    "ja": "日付にシールをドラッグ",
+    "ko": "날짜에 스티커 드래그"
+  },
+  "Saves automatically  ·  drop files on any day to pin them  ·  Esc to close": {
+    "zh-Hans": "自动保存 · 拖入文件以固定 · Esc 关闭",
+    "ja": "自動保存 · ファイルをドロップして固定 · Esc で閉じる",
+    "ko": "자동 저장 · 파일을 놓아 고정 · Esc로 닫기"
+  },
+  "Nothing here yet. Click the day to add something.": {
+    "zh-Hans": "暂无内容，点击日期添加。",
+    "ja": "日付をクリックして追加。",
+    "ko": "날짜를 클릭해 추가하세요."
+  },
+  "Year complete": {
+    "zh-Hans": "本年结束",
+    "ja": "今年は終了",
+    "ko": "한 해 완료"
+  },
+  "%@ days left": {
+    "zh-Hans": "剩余 %@ 天",
+    "ja": "残り%@日",
+    "ko": "%@일 남음"
+  },
+  "%@ days": {
+    "zh-Hans": "%@ 天",
+    "ja": "%@日",
+    "ko": "%@일"
+  },
+  "Plan the week, see the year": {
+    "zh-Hans": "安排本周，纵览全年",
+    "ja": "今週の予定と一年の見通し",
+    "ko": "이번 주 계획과 한 해 보기"
+  },
+  "Double-click the calendar to edit it": {
+    "zh-Hans": "双击日历即可编辑",
+    "ja": "ダブルクリックで編集",
+    "ko": "달력을 두 번 클릭해 편집"
+  },
+  "At 0%, only the grid, text and stickers remain.": {
+    "zh-Hans": "调至 0% 可隐藏底纸，保留网格、文字和贴纸。",
+    "ja": "0% で背景を透明にします。",
+    "ko": "0%에서는 배경이 투명해집니다."
+  },
+  "Auto adjusts text to the background.": {
+    "zh-Hans": "自动模式会根据背景明暗调整字色。",
+    "ja": "背景に合わせて文字色を自動調整します。",
+    "ko": "배경에 맞게 글자색을 조정합니다."
+  },
+  "Calendar data is saved with this board.": {
+    "zh-Hans": "日历数据随白板保存。",
+    "ja": "このボードに保存されます。",
+    "ko": "이 보드에 달력이 저장됩니다."
+  },
+  "Travel": {
+    "zh-Hans": "旅行",
+    "ja": "旅行",
+    "ko": "여행"
+  },
+  "Time off": {
+    "zh-Hans": "休假",
+    "ja": "休暇",
+    "ko": "휴가"
+  },
+  "Focus": {
+    "zh-Hans": "专注",
+    "ja": "集中",
+    "ko": "집중"
+  },
+  "Deadline": {
+    "zh-Hans": "截止",
+    "ja": "締切",
+    "ko": "마감"
+  },
+  "Big day": {
+    "zh-Hans": "重要日",
+    "ja": "記念日",
+    "ko": "기념일"
+  },
+  "Design sprint": {
+    "zh-Hans": "设计冲刺",
+    "ja": "設計週間",
+    "ko": "디자인 스프린트"
+  },
+  "Write the spec": {
+    "zh-Hans": "写需求文档",
+    "ja": "仕様書を書く",
+    "ko": "사양 작성"
+  },
+  "Design review": {
+    "zh-Hans": "设计评审",
+    "ja": "デザイン確認",
+    "ko": "디자인 검토"
+  },
+  "Ship v0.1": {
+    "zh-Hans": "发布 v0.1",
+    "ja": "v0.1 公開",
+    "ko": "v0.1 출시"
+  },
+  "Team offsite": {
+    "zh-Hans": "团队出游",
+    "ja": "チーム合宿",
+    "ko": "팀 워크숍"
+  },
+  "Public launch": {
+    "zh-Hans": "正式上线",
+    "ja": "一般公開",
+    "ko": "공개 출시"
+  },
+  "Outline the year wall": {
+    "zh-Hans": "梳理年度计划",
+    "ja": "年間計画を作る",
+    "ko": "연간 계획 작성"
+  },
+  "Design review at 10:00": {
+    "zh-Hans": "10:00 设计评审",
+    "ja": "10:00 デザイン確認",
+    "ko": "10시 디자인 검토"
+  },
+  "Pack for the offsite": {
+    "zh-Hans": "收拾行李",
+    "ja": "荷造り",
+    "ko": "짐 싸기"
+  },
+  "Read 20 min": {
+    "zh-Hans": "阅读 20 分钟",
+    "ja": "読書20分",
+    "ko": "독서 20분"
+  },
+  "Move 30 min": {
+    "zh-Hans": "运动 30 分钟",
+    "ja": "運動30分",
+    "ko": "운동 30분"
+  },
+  "Sticker": {
+    "zh-Hans": "贴纸",
+    "ja": "シール",
+    "ko": "스티커"
+  },
+  "Sticker color": {
+    "zh-Hans": "贴纸颜色",
+    "ja": "シールの色",
+    "ko": "스티커 색"
+  },
+  "Habits": {
+    "zh-Hans": "习惯",
+    "ja": "習慣",
+    "ko": "습관"
+  },
+  "Pinned files": {
+    "zh-Hans": "固定文件",
+    "ja": "固定ファイル",
+    "ko": "고정 파일"
+  },
+  "Color": {
+    "zh-Hans": "颜色",
+    "ja": "色",
+    "ko": "색상"
+  },
+  "Name it, like Client visits or Gym": {
+    "zh-Hans": "命名，例如拜访客户或健身",
+    "ja": "名前を入力（例：運動）",
+    "ko": "이름 입력 (예: 운동)"
+  },
+  "Search for a place or address": {
+    "zh-Hans": "搜索地点或地址",
+    "ja": "場所や住所を検索",
+    "ko": "장소 또는 주소 검색"
+  },
+  "Notes, details, links… Only shown when you open it.": {
+    "zh-Hans": "备注、详情、链接… 打开后可见。",
+    "ja": "メモやリンクは開いた時だけ表示されます。",
+    "ko": "메모와 링크는 열 때만 보입니다."
+  },
+  "What's happening? (optional)": {
+    "zh-Hans": "日程标题（可选）",
+    "ja": "予定名（任意）",
+    "ko": "일정 이름 (선택)"
+  },
+  "Birthday": {
+    "zh-Hans": "生日",
+    "ja": "誕生日",
+    "ko": "생일"
+  },
+  "Whose birthday?": {
+    "zh-Hans": "谁的生日？",
+    "ja": "誰の誕生日？",
+    "ko": "누구의 생일인가요?"
+  },
+  "Your Misogi": {
+    "zh-Hans": "年度挑战",
+    "ja": "今年の挑戦",
+    "ko": "올해의 도전"
+  },
+  "The one big, hard thing this year": {
+    "zh-Hans": "今年最大的挑战",
+    "ja": "今年一番の挑戦",
+    "ko": "올해 가장 큰 도전"
+  },
+  "Holiday": {
+    "zh-Hans": "节日",
+    "ja": "祝日",
+    "ko": "공휴일"
+  },
+  "Holiday name": {
+    "zh-Hans": "节日名称",
+    "ja": "祝日名",
+    "ko": "공휴일 이름"
+  },
+  "Sunday check: what deserves your energy this week?": {
+    "zh-Hans": "本周想把精力放在哪里？",
+    "ja": "今週は何に集中しますか？",
+    "ko": "이번 주에는 무엇에 집중할까요?"
+  },
+  "Done today": {
+    "zh-Hans": "今日已完成",
+    "ja": "本日達成",
+    "ko": "오늘 완료"
+  },
+  "Mark achieved": {
+    "zh-Hans": "标记完成",
+    "ja": "達成にする",
+    "ko": "완료 표시"
+  },
+  "Achieved": {
+    "zh-Hans": "已完成",
+    "ja": "達成",
+    "ko": "완료"
+  },
+  "Write on It": {
+    "zh-Hans": "编写便签",
+    "ja": "書き込む",
+    "ko": "메모 쓰기"
+  },
+  "Unstick from Date": {
+    "zh-Hans": "解除日期关联",
+    "ja": "日付から外す",
+    "ko": "날짜에서 분리"
+  },
+  "Remove Sticky Note": {
+    "zh-Hans": "移除便利贴",
+    "ja": "付箋を削除",
+    "ko": "메모지 삭제"
+  },
+  "Open Day": {
+    "zh-Hans": "打开日期",
+    "ja": "日付を開く",
+    "ko": "날짜 열기"
+  },
+  "New Event…": {
+    "zh-Hans": "新建日程…",
+    "ja": "予定を追加…",
+    "ko": "새 일정…"
+  },
+  "New Sticker Color…": {
+    "zh-Hans": "新建贴纸颜色…",
+    "ja": "シール色を追加…",
+    "ko": "스티커 색 추가…"
+  },
+  "Mini Sticker": {
+    "zh-Hans": "小贴纸",
+    "ja": "ミニシール",
+    "ko": "미니 스티커"
+  },
+  "Block Out Days From Here…": {
+    "zh-Hans": "从这天开始划定范围…",
+    "ja": "この日から期間を指定…",
+    "ko": "이 날부터 기간 지정…"
+  },
+  "Stop Counting Down": {
+    "zh-Hans": "取消倒计时",
+    "ja": "カウントダウンを停止",
+    "ko": "카운트다운 중지"
+  },
+  "Count Down to This Day": {
+    "zh-Hans": "倒计时到这天",
+    "ja": "この日までカウントダウン",
+    "ko": "이 날까지 카운트다운"
+  },
+  "Add Sticky Note Here": {
+    "zh-Hans": "在此添加便利贴",
+    "ja": "ここに付箋を追加",
+    "ko": "여기에 메모 추가"
+  },
+  "Stick a Sticky Note on This Day": {
+    "zh-Hans": "在当天添加便利贴",
+    "ja": "この日に付箋を追加",
+    "ko": "이 날에 메모 추가"
+  },
+  "Plan Your Year…": {
+    "zh-Hans": "年度规划…",
+    "ja": "年間計画…",
+    "ko": "연간 계획…"
+  },
+  "Search the Year…": {
+    "zh-Hans": "搜索全年…",
+    "ja": "年間を検索…",
+    "ko": "연간 검색…"
+  },
+  "Theme": {
+    "zh-Hans": "主题",
+    "ja": "テーマ",
+    "ko": "테마"
+  },
+  "Save This Year as an Image…": {
+    "zh-Hans": "将年历保存为图片…",
+    "ja": "年間カレンダーを画像で保存…",
+    "ko": "연간 달력을 이미지로 저장…"
+  },
+  "Settings…": {
+    "zh-Hans": "设置…",
+    "ja": "設定…",
+    "ko": "설정…"
+  },
+  "Back": {
+    "zh-Hans": "返回",
+    "ja": "戻る",
+    "ko": "뒤로"
+  },
+  "New Folder": {
+    "zh-Hans": "新建文件夹",
+    "ja": "新規フォルダ",
+    "ko": "새 폴더"
+  },
+  "Open in Finder": {
+    "zh-Hans": "在访达中打开",
+    "ja": "Finderで開く",
+    "ko": "Finder에서 열기"
+  },
+  "Show in Finder": {
+    "zh-Hans": "在访达中显示",
+    "ja": "Finderで表示",
+    "ko": "Finder에서 보기"
+  },
+  "Move to Trash": {
+    "zh-Hans": "移到废纸篓",
+    "ja": "ゴミ箱に入れる",
+    "ko": "휴지통으로 이동"
+  },
+  "Note": {
+    "zh-Hans": "备注",
+    "ja": "メモ",
+    "ko": "메모"
+  },
+  "All day": {
+    "zh-Hans": "全天",
+    "ja": "終日",
+    "ko": "종일"
+  },
+  "Yesterday": {
+    "zh-Hans": "昨天",
+    "ja": "昨日",
+    "ko": "어제"
+  },
+  "In %@ days": {
+    "zh-Hans": "%@ 天后",
+    "ja": "%@日後",
+    "ko": "%@일 후"
+  },
+  "%@ days ago": {
+    "zh-Hans": "%@ 天前",
+    "ja": "%@日前",
+    "ko": "%@일 전"
+  },
+  "Holiday source": {
+    "zh-Hans": "节日来源",
+    "ja": "祝日の取得元",
+    "ko": "공휴일 출처"
+  },
+  "United States · Original": {
+    "zh-Hans": "美国 · 原版",
+    "ja": "米国 · オリジナル",
+    "ko": "미국 · 원본"
+  },
+  "United States · Apple": {
+    "zh-Hans": "美国 · Apple",
+    "ja": "米国 · Apple",
+    "ko": "미국 · Apple"
+  },
+  "Japan": {
+    "zh-Hans": "日本",
+    "ja": "日本",
+    "ko": "일본"
+  },
+  "China": {
+    "zh-Hans": "中国大陆",
+    "ja": "中国本土",
+    "ko": "중국 본토"
+  },
+  "South Korea": {
+    "zh-Hans": "韩国",
+    "ja": "韓国",
+    "ko": "대한민국"
+  },
+  "Custom subscription": {
+    "zh-Hans": "自定义订阅",
+    "ja": "カスタム購読",
+    "ko": "사용자 구독"
+  },
+  "Updating holidays…": {
+    "zh-Hans": "正在更新节日…",
+    "ja": "祝日を更新中…",
+    "ko": "공휴일 업데이트 중…"
+  },
+  "Update failed. Cached holidays are unchanged.": {
+    "zh-Hans": "更新失败，已保留原有缓存。",
+    "ja": "更新できません。前回のデータを保持します。",
+    "ko": "업데이트 실패. 기존 데이터를 유지합니다."
+  },
+  "Choose a public all-day ICS calendar.": {
+    "zh-Hans": "请使用公开的全天事件 ICS 链接。",
+    "ja": "終日予定の公開 ICS を指定してください。",
+    "ko": "공개된 종일 일정 ICS를 입력하세요."
+  },
+  "No holidays in this feed for the selected year.": {
+    "zh-Hans": "订阅源未提供这一年的节日。",
+    "ja": "この年の祝日データはありません。",
+    "ko": "선택한 연도의 공휴일이 없습니다."
+  },
+  "Updated %@": {
+    "zh-Hans": "更新于 %@",
+    "ja": "更新日時 %@",
+    "ko": "업데이트 %@"
+  },
+  "Refresh now": {
+    "zh-Hans": "立即刷新",
+    "ja": "今すぐ更新",
+    "ko": "지금 새로고침"
+  },
+  "Subscribe": {
+    "zh-Hans": "订阅",
+    "ja": "購読",
+    "ko": "구독"
+  },
+  "One public link per Mac, shared by custom calendars.": {
+    "zh-Hans": "本机的自定义日历共用一个公开链接。",
+    "ja": "この Mac のカスタム購読は同じ公開リンクを使用します。",
+    "ko": "이 Mac의 사용자 달력은 하나의 공개 링크를 공유합니다."
+  },
+  "Copy subscription link": {
+    "zh-Hans": "复制订阅链接",
+    "ja": "購読リンクをコピー",
+    "ko": "구독 링크 복사"
+  },
+  "Remove shared subscription": {
+    "zh-Hans": "移除本机共享订阅",
+    "ja": "共有購読を削除",
+    "ko": "공유 구독 삭제"
   }
 }
